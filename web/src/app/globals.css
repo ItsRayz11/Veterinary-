@@ -331,6 +331,26 @@ output {
     opacity: 0;
   }
 }
+/* A refused form (sign-in, register): a short, decaying sideways nudge that answers the press.
+   Reduced motion: the global rule below cuts it to nothing; the error text still says what failed. */
+@keyframes refuse {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  45% {
+    transform: translateX(5px);
+  }
+  70% {
+    transform: translateX(-3px);
+  }
+  85% {
+    transform: translateX(1px);
+  }
+}
 /* Bottom sheet (mobile "More" menu). */
 @keyframes sheet-in {
   from {
@@ -368,6 +388,9 @@ output {
      left content washed out in captures). */
   .reveal {
     animation: none;
+  }
+  .refuse {
+    animation: refuse var(--dur-enter) var(--ease-out);
   }
   .sheet[open] {
     animation: sheet-in 320ms var(--ease-out);
