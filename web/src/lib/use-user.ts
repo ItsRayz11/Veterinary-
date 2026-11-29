@@ -22,8 +22,10 @@ export function useUser(): User | null | undefined {
   useEffect(() => {
     let live = true;
     const load = () =>
-      apiFetch<User>("/auth/me")
-        .then((u) => live && setUser(u))
+      // /auth/session answers 200 for everyone (user null when signed out), so signed-out
+      // visitors get no error status logged on every page; /auth/me answers 403 to them.
+      apiFetch<{ user: User | null }>("/auth/session")
+        .then((r) => live && setUser(r?.user ?? null))
         .catch(() => live && setUser(null));
     load();
     window.addEventListener("auth-changed", load);

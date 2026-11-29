@@ -10,7 +10,7 @@ export function Logo() {
         <circle cx="11" cy="11" r="4" fill="currentColor" />
       </svg>
       <span className="text-[17px] font-semibold leading-none tracking-[-0.01em] text-text">
-        VetRef
+        VetSphere
       </span>
     </span>
   );

@@ -443,7 +443,9 @@ def test_a_paused_source_is_not_checked_and_never_fails_the_daily_alert(monkeypa
     daily sync stops failing; resuming it brings the checks and the alert back."""
     source = DataSource.objects.get(slug="farad")
     DataSource.objects.filter(pk=source.pk).update(
-        consecutive_failures=datasources.FAILURES_BEFORE_ALERT + 5, last_error="TimeoutError"
+        consecutive_failures=datasources.FAILURES_BEFORE_ALERT + 5,
+        last_error="TimeoutError",
+        import_enabled=True,  # only imported sources fail the run; monitored ones just warn
     )
     assert any(p.startswith("farad:") for p in datasources.source_problems())
 
@@ -457,3 +459,10 @@ def test_a_paused_source_is_not_checked_and_never_fails_the_daily_alert(monkeypa
 
     DataSource.objects.filter(pk=source.pk).update(paused=False)
     assert any(p.startswith("farad:") for p in datasources.source_problems())
+
+    # Turned into a monitored-only source: a warning, not a failure, even after a failed import.
+    DataSource.objects.filter(pk=source.pk).update(
+        import_enabled=False, last_import_result="failed: HTTP 500"
+    )
+    assert not any(p.startswith("farad:") for p in datasources.source_problems())
+    assert any(w.startswith("farad:") for w in datasources.source_warnings())

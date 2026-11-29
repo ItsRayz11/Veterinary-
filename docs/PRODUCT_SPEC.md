@@ -28,5 +28,5 @@ Development seeds are clearly labeled and cannot be `verified`. Real Pakistan da
 
 ## Open items
 - Competitor analysis (Plumb's, VIN, Drugs.com vet, VetScraft, regional apps): needs hands-on review.
-- Owner decisions: hosting budget, domain/brand name (working title "VetRef"), who the qualified veterinarian reviewers are (governance depends on this).
+- Owner decisions: hosting budget, domain/brand name (decided 2026-11-29: VetSphere, vetsphere.xyz; formerly the working title "VetRef"), who the qualified veterinarian reviewers are (governance depends on this).
 - Legal review of DRAP/CDSCO bulk-data reuse.

@@ -15,7 +15,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-UA = "VetRefBot/1.0 (https://github.com/ItsRayz11/Veterinary-; image import)"
+UA = "VetSphereBot/1.0 (https://github.com/ItsRayz11/Veterinary-; image import)"
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "public" / "species"
 CREDITS = ROOT / "src" / "lib" / "image-credits.json"

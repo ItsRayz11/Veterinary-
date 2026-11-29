@@ -24,7 +24,7 @@ Priority order: Accuracy > Data integrity > Safety > Architecture > Usability > 
 - [ ] pg_trgm/FTS search on Postgres; CI Postgres service container (see DEPLOYMENT.md)
 - [x] Auth endpoints (session-based register/login/logout/me, throttled, no self-assigned privileged roles) + role permission classes
 - [x] Admin foundation: Django admin, user role admin, immutable AuditLog
-- [ ] CI: `.github/workflows/ci.yml` written but never run (no GitHub remote yet)
+- [x] CI: runs on every push and pull request (green on `main` as of 2026-11-28)
 - [x] Tooling: ruff, pytest(-django), eslint, prettier, vitest, typecheck (all passing locally)
 - [x] Logging + uniform API error envelope + `/api/v1/health/`
 - [x] Design tokens (light/dark) + first component (StatusBadge)

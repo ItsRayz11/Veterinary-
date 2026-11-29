@@ -126,7 +126,7 @@ class ArticleRevision(models.Model):
 
 
 class TopicBasis(models.TextChoices):
-    CATALOGUE_GAP = "catalogue_gap", "Gap found in VetRef data (checkable)"
+    CATALOGUE_GAP = "catalogue_gap", "Gap found in VetSphere data (checkable)"
     MODEL = "model_suggestion", "General AI suggestion (not trend data)"
     VERIFIED_TREND = "verified_trend", "From a registered trend source"
 

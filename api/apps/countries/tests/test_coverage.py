@@ -98,3 +98,80 @@ def test_countries_endpoint_and_staff_report(gb_product):
     gb = next(c for c in client.get("/api/v1/countries/").json() if c["iso2"] == "GB")
     assert gb["indexable"] is False and gb["registrations"] == 1
     assert client.get("/api/v1/countries/GB/").json()["coverage"]["blockers"]
+
+
+def test_official_generic_without_clinical_content_is_not_indexed(gb_product):
+    """A generic page that only repeats a regulator listing (no overview, no reviewed dose or
+    safety note) stays out of search engines even in a ready country; its product pages, which
+    carry the registration details, are still indexed."""
+    from apps.clinical.models import ClinicalNote
+
+    gb, product, _ = gb_product
+    gb.index_mode = Country.IndexMode.ALWAYS
+    gb.save()
+    cache.clear()
+    client = APIClient()
+    generic = product.generic
+    url = f"/api/v1/generics/{generic.slug}/"
+
+    assert client.get(url).json()["status"]["indexable"] is False
+    listed = client.get("/api/v1/generics/").json()["results"]
+    assert next(g for g in listed if g["slug"] == generic.slug)["unverified"] is True
+    assert client.get(f"/api/v1/products/{product.slug}/").json()["status"]["indexable"] is True
+
+    note = ClinicalNote.objects.create(
+        generic=generic,
+        kind="warning",
+        text="Example warning",
+        review_status=ReviewStatus.IMPORTED_UNVERIFIED,
+    )
+    assert client.get(url).json()["status"]["indexable"] is False  # unreviewed note: not content
+    ClinicalNote.objects.filter(pk=note.pk).update(review_status=ReviewStatus.VERIFIED)
+    assert client.get(url).json()["status"]["indexable"] is True
+
+    ClinicalNote.objects.filter(pk=note.pk).update(
+        is_development_data=True, review_status=ReviewStatus.OFFICIAL_REGULATORY
+    )
+    assert client.get(url).json()["status"]["indexable"] is False  # dev data never counts
+
+    ClinicalNote.objects.all().delete()
+    Generic.objects.filter(pk=generic.pk).update(mechanism="Reviewed mechanism text.")
+    assert client.get(url).json()["status"]["indexable"] is True  # shown as the Overview too
+    Generic.objects.filter(pk=generic.pk).update(
+        mechanism="", description="Reviewed overview text."
+    )
+    assert client.get(url).json()["status"]["indexable"] is True
+
+    Generic.objects.filter(pk=generic.pk).update(
+        description="", review_status=ReviewStatus.VERIFIED
+    )
+    assert client.get(url).json()["status"]["indexable"] is True  # signed off: always indexed
+
+
+def test_product_specific_dose_does_not_make_the_drug_page_indexable(gb_product):
+    """The drug page shows only generic-level doses; a dose tied to one product is shown on that
+    product's page, so it must not count as content for the generic."""
+    from decimal import Decimal
+
+    from apps.clinical.models import DoseRegimen, Route
+    from apps.species.models import Species
+    from apps.units.models import Unit
+
+    gb, product, _ = gb_product
+    gb.index_mode = Country.IndexMode.ALWAYS
+    gb.save()
+    cache.clear()
+    fields = dict(
+        generic=product.generic,
+        species=Species.objects.get(slug="cattle"),
+        route=Route.objects.create(code="PO", name="Oral"),
+        dose_unit=Unit.objects.get(code="mg/kg"),
+        dose_min=Decimal("1"),
+        dose_max=Decimal("2"),
+        review_status=ReviewStatus.OFFICIAL_REGULATORY,
+    )
+    dose = DoseRegimen.objects.create(product=product, **fields)
+    url = f"/api/v1/generics/{product.generic.slug}/"
+    assert APIClient().get(url).json()["status"]["indexable"] is False
+    DoseRegimen.objects.filter(pk=dose.pk).update(product=None)
+    assert APIClient().get(url).json()["status"]["indexable"] is True

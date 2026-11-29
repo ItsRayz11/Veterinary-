@@ -51,3 +51,19 @@ def test_login_is_rate_limited(api):
     ]
     assert 429 in codes
     assert codes[0] == 400
+
+
+@pytest.mark.django_db
+def test_session_answers_200_for_everyone_and_is_never_cached(api):
+    """Signed-out pages ask /auth/session (200, user null) instead of /auth/me (403), so browsers
+    log no error on every page load. /auth/me stays strict."""
+    r = api.get("/api/v1/auth/session/")
+    assert r.status_code == 200 and r.json() == {"user": None}
+    assert "no-store" in r["Cache-Control"] and "private" in r["Cache-Control"]
+    assert api.get("/api/v1/auth/me/").status_code in (401, 403)
+
+    api.post("/api/v1/auth/register/", {"username": "s", "email": "s@x.com", "password": PW})
+    r = api.get("/api/v1/auth/session/")
+    assert r.status_code == 200 and "no-store" in r["Cache-Control"]
+    assert r.json()["user"] == api.get("/api/v1/auth/me/").json()
+    assert api.post("/api/v1/auth/session/").status_code == 405

@@ -20,7 +20,7 @@ from collections.abc import Callable
 from apps.core import licensing
 from apps.core.reference_data import UNIVERSITY_SOURCES
 
-USER_AGENT = "VetRefBot/1.0 (https://github.com/ItsRayz11/Veterinary-; data import)"
+USER_AGENT = "VetSphereBot/1.0 (https://github.com/ItsRayz11/Veterinary-; data import)"
 WIKIPEDIA = "en.wikipedia.org"
 WIKIDATA = "www.wikidata.org"
 

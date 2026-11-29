@@ -186,7 +186,7 @@ class DataSource(TimeStampedModel):
         help_text="NAME of the server environment variable holding the key. Never the key itself.",
     )
     import_destination = models.CharField(
-        max_length=60, blank=True, help_text="VetRef module the data feeds, e.g. pharma.product"
+        max_length=60, blank=True, help_text="VetSphere module the data feeds, e.g. pharma.product"
     )
     priority = models.PositiveSmallIntegerField(default=50, help_text="1 = most trusted")
     rate_limit_per_hour = models.PositiveSmallIntegerField(default=60)

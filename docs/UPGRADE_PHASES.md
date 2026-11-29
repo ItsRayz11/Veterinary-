@@ -1,6 +1,6 @@
 # In-place upgrade: phases, rollout and rollback
 
-Everything here extends the running VetRef system: same repo, database, auth, routes and review
+Everything here extends the running VetSphere system: same repo, database, auth, routes and review
 workflow. `/admin-panel` remains the admin destination; Django admin remains the advanced editor.
 
 ## Audit summary (what was reused)
@@ -54,8 +54,8 @@ Collapsible, searchable, responsive sidebar; Dashboard with real counts; `?secti
   render. Contributors submit (throttled, max 5 open); editors publish. Clinical articles (flagged
   by the author/editor or auto-flagged by wording) need a veterinarian reviewer or admin and
   cited references. Editing a published article returns it to review. Revisions are kept.
-- Editorial assistant: gap ideas from VetRef data (labelled "catalogue gap") and, if an AI route
-  exists, model ideas (labelled "general AI suggestion, not trend data"). VetRef has no trend feed,
+- Editorial assistant: gap ideas from VetSphere data (labelled "catalogue gap") and, if an AI route
+  exists, model ideas (labelled "general AI suggestion, not trend data"). VetSphere has no trend feed,
   so nothing is labelled as trend data. AI drafts are saved unpublished, AI-assisted and
   clinical-flagged.
 - `apps/marketplace` (migration `marketplace/0001`): `Retailer`, `RetailerOffer` (history kept),
@@ -115,7 +115,7 @@ Collapsible, searchable, responsive sidebar; Dashboard with real counts; `?secti
   (Claude Code and similar) with an OpenAI-compatible path ending in /v1 for some models, keys
   and the live model list in a separate console, and terms that restrict batch/synthetic content,
   bulk marketing or SEO text, mostly single-turn general Q&A, and rate-limit bypassing, with
-  quotas and suspension at its discretion. VetRef's server-side tasks may breach those terms, so
+  quotas and suspension at its discretion. VetSphere's server-side tasks may breach those terms, so
   it is NOT enabled and no base URL is preset. Technically it fits: the OpenAI-compatible base is
   `https://agentrouter.org/v1` (`POST /v1/chat/completions`, `Authorization: Bearer`), keys and the
   live model list come from its console, and `/models` is undocumented, so "Test connection"

@@ -23,7 +23,8 @@ createServer(async (req, res) => {
   if (req.method !== "GET")
     return json(res, 405, { detail: "Method not allowed (mock API is read-only)." });
 
-  // Signed-out visitor: same as the real API (DRF session auth answers 403).
+  // Signed-out visitor: same as the real API (session answers 200 + null, /auth/me answers 403).
+  if (url.pathname.startsWith("/api/v1/auth/session")) return json(res, 200, { user: null });
   if (url.pathname.startsWith("/api/v1/auth/me")) {
     return json(res, 403, { detail: "Authentication credentials were not provided." });
   }

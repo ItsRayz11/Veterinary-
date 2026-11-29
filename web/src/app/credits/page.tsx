@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Image and data credits",
   description:
-    "Sources and licences for the photographs, flags, maps, icons and text used on VetRef.",
+    "Sources and licences for the photographs, flags, maps, icons and text used on VetSphere.",
   alternates: { canonical: "/credits" },
 };
 

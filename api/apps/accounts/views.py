@@ -85,3 +85,18 @@ def logout_view(request):
 @permission_classes([IsAuthenticated])
 def me(request):
     return Response(UserSerializer(request.user, context={"request": request}).data)
+
+
+@untyped_schema
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def session(request):
+    """Who is signed in, for any visitor: `{"user": null}` when signed out. The web app asks this on
+    every page, so a signed-out visitor must not get an error status (browsers log those).
+    `/auth/me/` stays strict for callers that need an authenticated user."""
+    data = None
+    if request.user.is_authenticated:
+        data = UserSerializer(request.user, context={"request": request}).data
+    response = Response({"user": data})
+    response["Cache-Control"] = "private, no-store"
+    return response

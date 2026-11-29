@@ -1,10 +1,11 @@
-/* VetRef service worker.
+/* VetSphere service worker.
  *
  * Purpose: make public reference pages and the calculators usable offline and repeat visits fast.
  * Never cached: the API (/api/), accounts, admin, exams, the assistant and auth pages, so private
  * or fast-changing data is always fetched fresh from the network.
  */
 const VERSION = "v1";
+// "vetref-" (the old working name) stays as the cache prefix so cleanup still finds old caches.
 const STATIC_CACHE = `vetref-static-${VERSION}`;
 const PAGE_CACHE = `vetref-pages-${VERSION}`;
 const OFFLINE_URL = "/offline";
@@ -175,7 +176,7 @@ self.addEventListener("push", (event) => {
   } catch {
     /* not JSON: fall back to a generic notice */
   }
-  const title = typeof data.title === "string" ? data.title.slice(0, 80) : "VetRef";
+  const title = typeof data.title === "string" ? data.title.slice(0, 80) : "VetSphere";
   const body = typeof data.body === "string" ? data.body.slice(0, 160) : "";
   const url = typeof data.url === "string" && /^\/(?!\/)/.test(data.url) ? data.url : "/";
   event.waitUntil(

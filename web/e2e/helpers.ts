@@ -42,6 +42,7 @@ export async function mockSearch(
 
 /** Pretends the visitor is signed in. The API is never contacted for this. */
 export async function mockSignedIn(page: Page) {
+  await page.route("**/api/v1/auth/session**", (route) => json(route, { user: MOCK_USER }));
   await page.route("**/api/v1/auth/me**", (route) => json(route, MOCK_USER));
 }
 

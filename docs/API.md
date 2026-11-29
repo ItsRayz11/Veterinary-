@@ -19,7 +19,7 @@ Base path `/api/v1/`. The machine-readable contract is the OpenAPI schema at `/a
 | Prices | `products/<slug>/prices/` (history, current, analytics), `products/<slug>/packs/`, `prices/submissions/` | read public; submit needs login |
 | Study | `study/subjects|questions|past-papers|flashcards|lessons|books/`, `study/exams/...`, `study/progress/`, bookmarks and reports | mostly public read; exams, flashcard reviews, progress need login |
 | Opportunities | `listings/<jobs|scholarships>/`, `.../<id>/`, `.../submit/`, `.../<id>/report/` | read public; submit/report need login |
-| Auth | `auth/csrf|register|login|logout|me/` | as named |
+| Auth | `auth/csrf|register|login|logout|me|session/` | as named; `session/` answers 200 to everyone (`{"user": null}` when signed out, never cached), `me/` answers 403 when signed out |
 | Staff | `staff/summary|review-queue|price-submissions|question-reports|listings|imports|automation|audit-log/...` | role-gated (editor/reviewer/moderator/admin; audit log and manual runs admin only) |
 | Scheduler | `cron/<link-check|feeds>/` | `Bearer CRON_SECRET` only |
 | Health | `health/` | public |

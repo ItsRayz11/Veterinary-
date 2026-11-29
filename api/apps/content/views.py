@@ -255,9 +255,9 @@ def _similar(title: str, existing: list[str]) -> bool:
 @api_view(["POST"])
 @permission_classes([IsEditor])
 def suggest_topics(request):
-    """Gap-based ideas from VetRef's own data, plus model ideas if an AI route is configured.
+    """Gap-based ideas from VetSphere's own data, plus model ideas if an AI route is configured.
 
-    Each idea says what it is based on. Nothing here is trend data: VetRef has no trend feed
+    Each idea says what it is based on. Nothing here is trend data: VetSphere has no trend feed
     registered, so no suggestion is labelled as one.
     """
     existing = list(Article.objects.values_list("title", flat=True)) + list(
@@ -276,7 +276,7 @@ def suggest_topics(request):
             TopicSuggestion.objects.create(
                 title=title,
                 basis=TopicBasis.CATALOGUE_GAP,
-                rationale=f"VetRef tracks {sp.name} but no article or idea mentions it yet.",
+                rationale=f"VetSphere tracks {sp.name} but no article or idea mentions it yet.",
             )
         )
     trend_note = ""

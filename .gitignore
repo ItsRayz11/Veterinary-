@@ -24,3 +24,6 @@ graphify-out/
 
 .vercel
 .env*
+
+# Playwright MCP screenshots and snapshots (local QA only)
+.playwright-mcp/

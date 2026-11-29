@@ -23,7 +23,10 @@ class Command(BaseCommand):
         parser.add_argument(
             "--alert",
             action="store_true",
-            help="exit with an error if a source is failing or stale (the scheduler then notifies)",
+            help=(
+                "exit with an error if an imported source is failing or stale (the scheduler "
+                "then notifies); monitored-only sources that fail are printed as warnings"
+            ),
         )
         parser.add_argument(
             "--force", action="store_true", help="import even if the file has not changed"
@@ -42,6 +45,8 @@ class Command(BaseCommand):
             flag = " [update available]" if source.update_available else ""
             self.stdout.write(f"{source.slug}: {state}{flag}")
         if opts["alert"]:
+            for line in datasources.source_warnings():
+                self.stderr.write(self.style.NOTICE(line))
             problems = datasources.source_problems()
             for line in problems:
                 self.stderr.write(self.style.WARNING(line))

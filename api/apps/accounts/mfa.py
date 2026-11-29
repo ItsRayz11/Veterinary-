@@ -23,7 +23,7 @@ from rest_framework.exceptions import PermissionDenied
 
 from .models import RecoveryCode, Role, TotpDevice
 
-ISSUER = "VetRef"
+ISSUER = "VetSphere"
 STEP_SECONDS = 30
 WINDOW = 1  # accept the previous and next step to tolerate clock drift
 RECOVERY_CODES = 10
@@ -67,6 +67,8 @@ def _fernet() -> Fernet:
     key = getattr(settings, "MFA_ENCRYPTION_KEY", "")
     if key:
         return Fernet(key.encode("utf-8"))
+    # "vetref" is the old working name; it is part of the key, so changing it breaks every
+    # stored 2FA secret. Keep it.
     derived = hashlib.sha256(f"vetref-mfa|{settings.SECRET_KEY}".encode()).digest()
     return Fernet(base64.urlsafe_b64encode(derived))
 

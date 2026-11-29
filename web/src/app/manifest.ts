@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "VetRef: Veterinary Reference",
-    short_name: "VetRef",
+    name: "VetSphere: Veterinary Drug Reference",
+    short_name: "VetSphere",
     description:
       "Veterinary drug reference, brands, calculators and education for veterinary professionals.",
     start_url: "/",

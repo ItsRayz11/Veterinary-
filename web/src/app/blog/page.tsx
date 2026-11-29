@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Articles",
-  description: "Articles on veterinary medicines, study and practice from the VetRef community.",
+  description: "Articles on veterinary medicines, study and practice from the VetSphere community.",
   alternates: { canonical: "/blog" },
 };
 

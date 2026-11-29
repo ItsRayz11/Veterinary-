@@ -198,8 +198,8 @@ export function MarketTab({ admin }: { admin: boolean }) {
         <section className="space-y-2" aria-label="Exchange rates">
           <h3 className="font-semibold">Indicative exchange rates</h3>
           <p className="text-sm text-muted">
-            Entered by an admin from a source you note here. VetRef never fetches or invents rates;
-            without a rate, no conversion is shown.
+            Entered by an admin from a source you note here. VetSphere never fetches or invents
+            rates; without a rate, no conversion is shown.
           </p>
           <CrudSection<Fx>
             path="/staff/fx-rates"

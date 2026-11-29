@@ -67,7 +67,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <PublicChrome>
         <header className="chrome-bar sticky top-0 z-30 border-b">
           <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
-            <Link href="/" aria-label="VetRef home" className="-ml-1 rounded-md p-1">
+            <Link href="/" aria-label="VetSphere home" className="-ml-1 rounded-md p-1">
               <Logo />
             </Link>
             <nav aria-label="Primary" className="hidden items-center gap-1 text-sm lg:flex">

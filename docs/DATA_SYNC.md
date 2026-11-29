@@ -11,7 +11,7 @@
 | GBIF / WOAH | not integrated | taxonomy and educational references only, never doses or authorisations | |
 
 ## Running
-- Scheduled: GitHub Actions `Data source sync` (daily 06:00 UTC) runs `manage.py sync_data_sources` then `--alert`; it needs the repo secrets `DATABASE_URL` and `SECRET_KEY` and the repo variable `DATA_SYNC_ENABLED=true`. A failing or stale source fails the run, and GitHub emails the owner.
+- Scheduled: GitHub Actions `Data source sync` (daily 06:00 UTC) runs `manage.py sync_data_sources` then `--alert`; it needs the repo secrets `DATABASE_URL` and `SECRET_KEY` and the repo variable `DATA_SYNC_ENABLED=true`. An import-enabled source that is unreachable 3 checks in a row, stale or failing to import fails the run, and GitHub emails the owner. A monitored-only source (`import_enabled` off) that keeps failing is printed as a warning and does not fail the run.
 - Vercel Cron keeps only the cheap reachability checks (`/api/v1/cron/data-sources/`); a full import is too long for a 30 s function.
 - Manual: `python manage.py sync_data_sources --source uk-vmd-pid --force`; Admin > Data sources has "Check selected sources now".
 - A source needs `import_enabled` and confirmed terms. Everything imported is "Imported, not reviewed".

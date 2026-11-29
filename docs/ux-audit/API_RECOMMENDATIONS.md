@@ -4,6 +4,8 @@ Kept separate from the web work on purpose. Nothing here changes authentication 
 
 ## `GET /api/v1/auth/me` answers 403 to signed-out visitors
 
+**Resolved 2026-11-29 with option C:** `GET /api/v1/auth/session/` (200, `{"user": null}` when signed out, `Cache-Control: private, no-store`); the web app's `useUser` uses it and `/auth/me` stays strict. Lighthouse best-practices measured 100 on a local production build.
+
 **Observed.** Every page load for a signed-out visitor requests `/api/v1/auth/me`; the API answers `403` (`IsAuthenticated` with DRF session auth). Browsers log each one as a console error. Consequences measured in Phase 2:
 
 - Lighthouse best-practices is 96 instead of 100 on every page, and the only failing audit is `errors-in-console`, caused by this one request.
