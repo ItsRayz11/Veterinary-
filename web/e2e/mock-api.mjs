@@ -25,6 +25,9 @@ createServer(async (req, res) => {
 
   // Signed-out visitor: same as the real API (session answers 200 + null, /auth/me answers 403).
   if (url.pathname.startsWith("/api/v1/auth/session")) return json(res, 200, { user: null });
+  // Same as an API with no email provider configured: reset is not offered.
+  if (url.pathname.startsWith("/api/v1/auth/password-reset"))
+    return json(res, 200, { available: false });
   if (url.pathname.startsWith("/api/v1/auth/me")) {
     return json(res, 403, { detail: "Authentication credentials were not provided." });
   }

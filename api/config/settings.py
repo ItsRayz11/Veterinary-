@@ -152,6 +152,8 @@ REST_FRAMEWORK = {
         "client_error": "30/hour",
         "submit_listing": "20/hour",
         "report": "30/hour",
+        "password_reset": "5/hour",
+        "password_reset_confirm": "20/hour",
     },
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 25,
@@ -227,6 +229,32 @@ for _origins in (CORS_ALLOWED_ORIGINS, CSRF_TRUSTED_ORIGINS):
     _origins[:] = [o.strip().rstrip("/") for o in _origins]
     if OFFICIAL_ORIGIN not in _origins:
         _origins.append(OFFICIAL_ORIGIN)
+
+# Where links in emails point (password reset). Never taken from the request's Host header.
+WEB_ORIGIN = env("WEB_ORIGIN", default=OFFICIAL_ORIGIN).rstrip("/")
+
+# Email (password reset). Off until an SMTP provider is configured; any provider works
+# (Resend, Brevo, Postmark, SES SMTP...). Without EMAIL_HOST the reset is not offered.
+EMAIL_HOST = env("EMAIL_HOST", default="")
+EMAIL_PORT = env.int("EMAIL_PORT", default=587)
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="VetSphere <no-reply@vetsphere.xyz>")
+EMAIL_BACKEND = (
+    "django.core.mail.backends.smtp.EmailBackend"
+    if EMAIL_HOST
+    else "django.core.mail.backends.console.EmailBackend"
+)
+# The console fallback (email printed to the log) is for local testing only: in production it
+# would put live reset links in the logs, so it is ignored unless DEBUG is on.
+PASSWORD_RESET_ENABLED = bool(EMAIL_HOST) or (
+    DEBUG and env.bool("PASSWORD_RESET_CONSOLE", default=False)
+)
+# Every reset request takes at least this long, sent or not, so timing reveals no accounts.
+PASSWORD_RESET_MIN_SECONDS = 1.5
+PASSWORD_RESET_TIMEOUT = 3600  # links work for one hour (and only once)
 
 if not DEBUG:
     SESSION_COOKIE_SECURE = True

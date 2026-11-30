@@ -102,6 +102,8 @@ describe("service worker", () => {
     "/account",
     "/login",
     "/register",
+    "/forgot-password",
+    "/reset-password?uid=MQ&token=abc",
     "/ask",
     "/study/exams/12",
     "/study/flashcards",

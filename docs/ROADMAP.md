@@ -219,3 +219,11 @@ Verification after all three rounds: 262 API tests (CI-equivalent environment, `
 - [x] SHOW_UNVERIFIED_IMPORTS default now off (pending records are not public)
 - [ ] Staging validation of UK VMD / Health Canada on a throwaway database, then owner approval before any production import, publication or ad activation
 - [ ] DailyMed terms to confirm; Green Book, EMA, CDSCO adapters
+
+## Phase 18: Quality pass, new sign-in screens, password reset (2026-11-29/30)
+- [x] Honest drug pages (empty sections collapsed, official generics indexed only with reviewed content), quiet monitored-only sync warnings, `/auth/session`, VetSphere name (PR #9)
+- [x] Redesigned sign-in, register and two-factor screens; two independent cross-checks, all findings fixed (PR #9)
+- [x] Password reset by email: same answer and minimum response time for known and unknown emails, 1-hour single-use links to `WEB_ORIGIN`, separate send/confirm rate limits, reset clears a sign-in lock, audited, never signs in by itself; console mode only with DEBUG
+- [ ] Switch on reset in production: choose an SMTP provider, verify the sending domain (SPF/DKIM), set `EMAIL_*` on the API project (see DEPLOYMENT.md)
+- [x] Region check: functions `iad1`, Neon `aws-us-east-2`, already co-located; no move (see DEPLOYMENT.md "Region")
+- [ ] Reviewed clinical content (overviews, doses, safety notes): needs qualified veterinary reviewers and cited sources; not generated

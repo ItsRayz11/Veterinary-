@@ -72,3 +72,8 @@ def failure(username: str) -> None:
 def success(username: str) -> None:
     fail_key, _ = _keys(username)
     cache.delete(fail_key)
+
+
+def clear(username: str) -> None:
+    """Remove both the failure count and an active lock (after a password reset by email)."""
+    cache.delete_many(list(_keys(username)))
