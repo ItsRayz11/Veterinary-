@@ -53,6 +53,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("registered");
   const [attempt, setAttempt] = useState(0);
+  // Back from the code step: the credentials form remounts empty, so start typing in Username.
+  const [returned, setReturned] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const register = mode === "register";
@@ -144,7 +146,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
                 autoComplete="one-time-code"
                 autoFocus
                 required
-                className="text-center font-mono text-lg tracking-[0.3em]"
+                className="text-center font-mono text-lg! tracking-[0.3em]"
               />
             </Field>
             <Button type="submit" loading={busy} className="w-full">
@@ -155,6 +157,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
               onClick={() => {
                 setNeedsCode(false);
                 setError(null);
+                setPassword("");
+                setShowPassword(false);
+                setReturned(true);
               }}
               className="w-full text-sm text-primary underline"
             >
@@ -188,6 +193,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
+              autoFocus={returned}
               required
               error={fe.username}
             />
@@ -223,7 +229,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
                 onClick={() => setShowPassword((v) => !v)}
                 aria-pressed={showPassword}
                 aria-controls="password"
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label="Show password"
                 className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-[var(--radius-md)] text-muted hover:text-text"
               >
                 <span className="relative block size-[18px]" aria-hidden="true">

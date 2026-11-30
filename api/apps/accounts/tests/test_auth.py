@@ -67,3 +67,15 @@ def test_session_answers_200_for_everyone_and_is_never_cached(api):
     assert r.status_code == 200 and "no-store" in r["Cache-Control"]
     assert r.json()["user"] == api.get("/api/v1/auth/me/").json()
     assert api.post("/api/v1/auth/session/").status_code == 405
+
+
+@pytest.mark.django_db
+def test_weak_password_error_belongs_to_the_password_field(api):
+    """Password-rule failures come back under `password`, so the form marks that field invalid
+    instead of only showing a general error."""
+    r = api.post(
+        "/api/v1/auth/register/", {"username": "w", "email": "w@x.com", "password": "12345678"}
+    )
+    assert r.status_code == 400
+    errors = r.json()["error"]["details"]
+    assert "password" in errors and "non_field_errors" not in errors
