@@ -4,6 +4,16 @@ import { expect } from "./fixtures";
 
 /** Runs axe-core (WCAG 2.0/2.1/2.2 A and AA plus best-practice) and fails with a readable summary. */
 export async function scan(page: Page, label: string) {
+  // Measure what people see once the page has settled: during an entrance fade, text is briefly
+  // semi-transparent and its contrast is (correctly) lower, which made results depend on timing.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
     .analyze();

@@ -20,6 +20,10 @@ export const EXPECTED_PAGE_ERRORS: { pattern: RegExp; why: string }[] = [
     pattern: /\?_rsc=[\w-]+ due to access control checks\.?$/,
     why: "WebKit: Next.js prefetch aborted by navigation",
   },
+  {
+    pattern: /\/api\/v1\/auth\/session due to access control checks\.?$/,
+    why: "WebKit: the header's signed-in check aborted by navigation (the app handles it)",
+  },
 ];
 
 export interface Observed {
