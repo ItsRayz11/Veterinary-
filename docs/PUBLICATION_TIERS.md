@@ -27,7 +27,7 @@ States (`publication_state`): monitor only, 1 confirm terms, 2 approve field map
 Every registration shows regulator, jurisdiction, regulatory status, source link, last checked date, clinical-review state and the licence attribution (`provenance` in the product API, `ProvenanceList` in the web app).
 
 ## Country indexing
-`Country.index_mode` (auto/never/always), `index_min_registrations` (default 300), `index_min_provenance_pct` (default 95). A page is `indexable` if clinically reviewed, or an official listing registered in an indexable country. Non-indexable pages stay reachable, get `noindex` and are left out of the sitemap. Report: admin panel > Country coverage, `GET /api/v1/staff/country-coverage/`.
+`Country.index_mode` (auto/never/always), `index_min_registrations` (default 300), `index_min_provenance_pct` (default 95). A page is `indexable` if clinically reviewed, or an official listing registered in an indexable country. An official-listing generic (drug page) also needs clinical content of its own: an overview, or a publicly visible dose or safety note; otherwise it only repeats its product pages, which are indexed instead. Drug pages also hide empty Overview/Dosing/Safety sections behind one "Not reviewed yet" note. Non-indexable pages stay reachable, get `noindex` and are left out of the sitemap. Report: admin panel > Country coverage, `GET /api/v1/staff/country-coverage/`.
 
 ## Search
 Zero-result searches are counted (normalised text + counter only, no user data; `SearchMiss`). Admin panel > Failed searches. Matching covers generic, synonym, ingredient, brand and company, ignores form/strength/salt words, falls back to typo suggestions, popular generics and countries.

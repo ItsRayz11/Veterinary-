@@ -4,16 +4,10 @@ import { test as base, expect, type Page } from "@playwright/test";
  * Failures that are part of normal, correct behaviour. Anything else that fails (any other 4xx/5xx
  * response, an uncaught page error, a console.error) fails the test, so real regressions stay visible.
  *
- * `GET /api/v1/auth/me` answers 403 to signed-out visitors by design (DRF session auth); the app
- * treats it as "not signed in". Browsers log it as a console error, which is why it is named here.
+ * Currently none: signed-out visitors are detected with `GET /api/v1/auth/session` (200, user
+ * null), so a normal page load logs no failed request at all.
  */
-export const EXPECTED_FAILURES: { status: number; path: string; why: string }[] = [
-  {
-    status: 403,
-    path: "/api/v1/auth/me",
-    why: "signed-out visitor: the API answers 403 and the app shows Sign in / Register",
-  },
-];
+export const EXPECTED_FAILURES: { status: number; path: string; why: string }[] = [];
 
 /**
  * Page errors that are framework behaviour, not application failures. WebKit reports a Next.js

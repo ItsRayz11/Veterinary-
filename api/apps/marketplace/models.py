@@ -109,7 +109,7 @@ class RetailerOffer(TimeStampedModel):
 
 
 class FxRate(TimeStampedModel):
-    """Admin-entered indicative rate. VetRef never fetches or invents exchange rates."""
+    """Admin-entered indicative rate. VetSphere never fetches or invents exchange rates."""
 
     currency = models.CharField(max_length=3, unique=True)
     usd_per_unit = models.DecimalField(max_digits=18, decimal_places=8)

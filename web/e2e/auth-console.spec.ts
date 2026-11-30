@@ -2,24 +2,20 @@ import { expect, test } from "./fixtures";
 import { headerSignIn, json, mockSearch, setQuery } from "./helpers";
 
 /**
- * `GET /api/v1/auth/me` answers 403 to signed-out visitors by design. These tests pin down that
- * (a) the app handles it as "not signed in" and (b) only that one failure is treated as expected,
- * so a genuine failure still fails a test instead of hiding behind the known noise.
+ * Signed-out visitors are detected with `GET /api/v1/auth/session` (200, user null). These tests
+ * pin down that (a) a signed-out page load logs no failed request at all and (b) a genuine failure
+ * of that check is still reported, while the header falls back to Sign in / Register.
  */
 test.describe("auth console behaviour", () => {
-  test("signed-out: the single 403 is expected, handled, and the UI is correct", async ({
-    page,
-    observed,
-  }) => {
+  test("signed-out: no failed request, and the UI is correct", async ({ page, observed }) => {
     await page.goto("/");
     await expect(headerSignIn(page)).toBeVisible();
     await expect(page.getByRole("link", { name: "Register" })).toBeVisible();
-    // No visible error banner or crash screen from the expected 403 (Next keeps an empty
-    // route-announcer alert in the DOM, so only alerts that actually say something count).
+    // No visible error banner or crash screen (Next keeps an empty route-announcer alert in the
+    // DOM, so only alerts that actually say something count).
     await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
 
-    expect(observed.expected.length, "the signed-out check ran").toBeGreaterThanOrEqual(1);
-    expect(new Set(observed.expected)).toEqual(new Set(["403 /api/v1/auth/me"]));
+    expect(observed.expected).toEqual([]);
     expect(observed.unexpected).toEqual([]);
   });
 
@@ -35,15 +31,11 @@ test.describe("auth console behaviour", () => {
     await expect.poll(() => observed.unexpected.join()).toContain("500 /api/v1/search");
   });
 
-  test("the same path with another status is still unexpected", async ({
-    page,
-    observed,
-    tolerate,
-  }) => {
-    tolerate(/500 \/api\/v1\/auth\/me/);
-    await page.route("**/api/v1/auth/me**", (route) => json(route, { detail: "boom" }, 500));
+  test("a failed session check is still reported", async ({ page, observed, tolerate }) => {
+    tolerate(/500 \/api\/v1\/auth\/session/);
+    await page.route("**/api/v1/auth/session**", (route) => json(route, { detail: "boom" }, 500));
     await page.goto("/");
-    await expect.poll(() => observed.unexpected.join()).toContain("500 /api/v1/auth/me");
+    await expect.poll(() => observed.unexpected.join()).toContain("500 /api/v1/auth/session");
     // The header still falls back to the signed-out controls instead of breaking.
     await expect(headerSignIn(page)).toBeVisible();
   });

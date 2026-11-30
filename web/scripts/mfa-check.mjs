@@ -83,7 +83,8 @@ async function attempt(code) {
   await p.click("button[type=submit]");
   await new Promise((r) => setTimeout(r, 2500));
   const t = await text(p);
-  const signedIn = !(await p.$("#code")) && !t.includes("Sign in\nUsername");
+  // Signed in = neither the code field nor the sign-in form is still on the page.
+  const signedIn = !(await p.$("#code")) && !(await p.$("#username"));
   await ctx.close();
   return { asked, signedIn, t };
 }

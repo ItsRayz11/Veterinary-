@@ -350,21 +350,39 @@ STALE_AFTER = timedelta(days=14)
 FAILURES_BEFORE_ALERT = 3
 
 
+def _unreachable(s: DataSource) -> str:
+    return f"{s.slug}: unreachable {s.consecutive_failures} checks in a row ({s.last_error})"
+
+
 def source_problems(now=None) -> list[str]:
-    """Human-readable alerts: sources failing repeatedly, or import-enabled ones gone stale.
-    A source an admin paused is left out until it is resumed."""
+    """Human-readable alerts that fail the scheduled run: import-enabled sources failing
+    repeatedly or gone stale, and failed imports. A source an admin paused is left out until it
+    is resumed. Unreachable monitored-only sources are in `source_warnings` instead."""
     now = now or timezone.now()
     out = []
     for s in DataSource.objects.filter(enabled=True, paused=False):
-        if s.consecutive_failures >= FAILURES_BEFORE_ALERT:
-            out.append(
-                f"{s.slug}: unreachable {s.consecutive_failures} checks in a row ({s.last_error})"
-            )
+        if s.import_enabled and s.consecutive_failures >= FAILURES_BEFORE_ALERT:
+            out.append(_unreachable(s))
         if s.import_enabled and (not s.last_imported_at or now - s.last_imported_at > STALE_AFTER):
             out.append(f"{s.slug}: last successful import is older than {STALE_AFTER.days} days")
-        if s.last_import_result.startswith("failed"):
+        if s.import_enabled and s.last_import_result.startswith("failed"):
             out.append(f"{s.slug}: last import failed ({s.last_import_result})")
     return out
+
+
+def source_warnings() -> list[str]:
+    """Monitored-only sources (nothing imported from them) that keep failing their check. Shown
+    on every run but they do not fail it: an unreachable government site would otherwise turn
+    the daily workflow red every day and hide real import failures."""
+    return [
+        f"{_unreachable(s)}; monitored only, not imported"
+        for s in DataSource.objects.filter(
+            enabled=True,
+            paused=False,
+            import_enabled=False,
+            consecutive_failures__gte=FAILURES_BEFORE_ALERT,
+        ).order_by("slug")
+    ]
 
 
 __all__ = [

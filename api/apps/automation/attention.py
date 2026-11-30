@@ -182,7 +182,7 @@ def staff_digest(now=None) -> dict:
     items = rep["items"]
     sent = 0
     if any(i["severity"] != "info" for i in items):
-        title = f"VetRef: {len(items)} item{'s' if len(items) != 1 else ''} need attention"
+        title = f"VetSphere: {len(items)} item{'s' if len(items) != 1 else ''} need attention"
         body = "; ".join(i["text"] for i in items[:2])
         for user in _staff_recipients():
             sent += push.notify(user, title, body, "/admin-panel")

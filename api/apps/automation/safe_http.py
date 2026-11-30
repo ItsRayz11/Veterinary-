@@ -17,7 +17,7 @@ import urllib.request
 from urllib.parse import urljoin, urlparse
 from urllib.robotparser import RobotFileParser
 
-USER_AGENT = "VetRefBot/1.0 (+contact via site; respects robots.txt)"
+USER_AGENT = "VetSphereBot/1.0 (+contact via site; respects robots.txt)"
 MAX_REDIRECTS = 3
 DEFAULT_TIMEOUT = 10
 DEFAULT_MAX_BYTES = 1_000_000

@@ -79,14 +79,23 @@ export function describedBy(id: string, error?: string, hint?: string) {
 export function TextInput({
   error,
   hint,
+  className = "",
+  describedById,
   ...rest
-}: InputHTMLAttributes<HTMLInputElement> & { id: string; error?: string; hint?: string }) {
+}: InputHTMLAttributes<HTMLInputElement> & {
+  id: string;
+  error?: string;
+  hint?: string;
+  /** Extra ids for aria-describedby (for example a live checklist under the field). */
+  describedById?: string;
+}) {
+  const described = [describedBy(rest.id, error, hint), describedById].filter(Boolean).join(" ");
   return (
     <input
       {...rest}
       aria-invalid={!!error}
-      aria-describedby={describedBy(rest.id, error, hint)}
-      className={CONTROL}
+      aria-describedby={described || undefined}
+      className={`${CONTROL} ${className}`}
     />
   );
 }

@@ -89,8 +89,8 @@ def product_offers(request, slug):
             ],
             "note": (
                 "Offers are listed by participating retailers. Stock is shown only when the "
-                "retailer or VetRef staff confirmed it recently; otherwise it is Unknown. "
-                "VetRef does not sell these products and has no checkout."
+                "retailer or VetSphere staff confirmed it recently; otherwise it is Unknown. "
+                "VetSphere does not sell these products and has no checkout."
             ),
         }
     )

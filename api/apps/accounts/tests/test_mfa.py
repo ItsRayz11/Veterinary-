@@ -53,7 +53,7 @@ def test_setup_then_confirm_turns_it_on_and_returns_recovery_codes(db):
     user = User.objects.create_user("u", password=PASSWORD)
     c = logged_in_client(user)
     setup = c.post("/api/v1/auth/mfa/setup/", {}, format="json").json()
-    assert setup["secret"] and setup["otpauth_uri"].startswith("otpauth://totp/VetRef:u")
+    assert setup["secret"] and setup["otpauth_uri"].startswith("otpauth://totp/VetSphere:u")
     assert mfa.enabled(User.objects.get(pk=user.pk)) is False  # not until a code is proven
     bad = c.post("/api/v1/auth/mfa/confirm/", {"code": "000000"}, format="json")
     assert bad.status_code == 400

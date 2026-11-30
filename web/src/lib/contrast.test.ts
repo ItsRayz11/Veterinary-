@@ -28,6 +28,8 @@ const dark = tokens(css.slice(css.indexOf("prefers-color-scheme: dark"), css.ind
 // Every foreground/background pair the UI actually renders text with (AA body text = 4.5).
 const PAIRS: [string, string][] = [
   ["text", "bg"],
+  // Selected role card on the register form: its note line sits on the primary tint.
+  ["text-muted", "primary-tint"],
   ["text", "surface"],
   ["text", "surface-2"],
   ["text-2", "bg"],

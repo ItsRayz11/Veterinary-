@@ -155,3 +155,34 @@ def test_source_problems_flags_failures_and_stale_imports():
     ds.save()
     problems = datasources.source_problems()
     assert len(problems) == 2 and all(p.startswith("uk-vmd-pid") for p in problems)
+
+
+@pytest.mark.django_db
+def test_unreachable_check_only_source_warns_without_failing_the_run(monkeypatch):
+    """A source that is only monitored (not imported) being unreachable must not fail the daily
+    workflow every day; it is reported as a warning instead. Import sources still fail it."""
+    import io
+
+    from django.core.management.base import CommandError
+
+    from apps.automation import datasources
+    from apps.automation.models import DataSource
+
+    monkeypatch.setattr(datasources, "check_source", lambda source, cache=None: source)
+    ds = DataSource.objects.get(slug="uk-vmd-pid")
+    ds.consecutive_failures, ds.last_error, ds.import_enabled = 17, "timed out", False
+    ds.save()
+    assert datasources.source_problems() == []
+    assert datasources.source_warnings() == [
+        "uk-vmd-pid: unreachable 17 checks in a row (timed out); monitored only, not imported"
+    ]
+    err = io.StringIO()
+    call_command("sync_data_sources", "--alert", "--source", "uk-vmd-pid", stderr=err)
+    assert "monitored only" in err.getvalue()
+
+    from django.utils import timezone
+
+    ds.import_enabled, ds.last_imported_at = True, timezone.now()
+    ds.save()
+    with pytest.raises(CommandError):
+        call_command("sync_data_sources", "--alert", "--source", "uk-vmd-pid", stderr=io.StringIO())

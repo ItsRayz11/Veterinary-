@@ -1,4 +1,5 @@
 from django.contrib.auth import authenticate, password_validation
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from . import mfa
@@ -52,9 +53,13 @@ class RegisterSerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, attrs):
-        password_validation.validate_password(
-            attrs["password"], User(**{k: v for k, v in attrs.items() if k != "password"})
-        )
+        try:
+            password_validation.validate_password(
+                attrs["password"], User(**{k: v for k, v in attrs.items() if k != "password"})
+            )
+        except DjangoValidationError as exc:
+            # Reported under `password` so the form marks that field, not a general error.
+            raise serializers.ValidationError({"password": list(exc.messages)}) from exc
         return attrs
 
     def create(self, validated_data):

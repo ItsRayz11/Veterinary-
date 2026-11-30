@@ -38,11 +38,11 @@ const newsreader = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "VetRef: Veterinary Reference", template: "%s | VetRef" },
+  title: { default: "VetSphere: Veterinary Drug Reference", template: "%s | VetSphere" },
   description:
     "Veterinary drug reference, brands, calculators and education for veterinary professionals.",
-  applicationName: "VetRef",
-  appleWebApp: { capable: true, title: "VetRef", statusBarStyle: "default" },
+  applicationName: "VetSphere",
+  appleWebApp: { capable: true, title: "VetSphere", statusBarStyle: "default" },
   icons: { apple: "/icons/apple-touch-icon.png" },
 };
 

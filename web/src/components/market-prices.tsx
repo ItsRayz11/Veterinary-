@@ -167,7 +167,7 @@ export function RetailerOffers({ slug }: { slug: string }) {
   if (!data || data.results.length === 0)
     return (
       <EmptyState title="No participating retailers have listed this product yet.">
-        Availability is unknown. Retailers can join through VetRef staff.
+        Availability is unknown. Retailers can join through VetSphere staff.
       </EmptyState>
     );
   const where = [...new Set(data.results.map((o) => o.country))].sort();

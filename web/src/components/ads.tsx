@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useSyncExternalStore, type ReactN
 import type { AdsConfig, AdZone } from "@/lib/ads";
 
 type Consent = "unknown" | "granted" | "denied";
+// Old working name kept on purpose: renaming the key would forget every visitor's choice.
 const KEY = "vetref-ad-consent";
 
 const Ctx = createContext<{ config: AdsConfig; consent: Consent; set: (c: Consent) => void }>({
@@ -63,7 +64,7 @@ function ConsentBanner() {
     >
       <div className="mx-auto flex max-w-5xl flex-col gap-3 sm:flex-row sm:items-center">
         <p className="flex-1">
-          VetRef shows clearly labelled adverts outside clinical and regulatory information. They
+          VetSphere shows clearly labelled adverts outside clinical and regulatory information. They
           may use cookies. Adverts never change the content. You can decline and still use
           everything.
         </p>

@@ -279,7 +279,7 @@ def notifications(request):
     if request.method == "POST":
         status["delivered"] = push.notify(
             request.user,
-            "VetRef test notification",
+            "VetSphere test notification",
             "Notifications from the review panel reach this device.",
             "/admin-panel",
         )

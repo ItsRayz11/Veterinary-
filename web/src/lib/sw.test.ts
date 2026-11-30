@@ -96,6 +96,7 @@ describe("service worker", () => {
 
   it.each([
     "/api/v1/auth/me",
+    "/api/v1/auth/session",
     "/admin-panel",
     "/admin/login/",
     "/account",

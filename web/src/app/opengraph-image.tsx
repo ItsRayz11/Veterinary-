@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "VetRef: veterinary drug reference, brands, calculators and education";
+export const alt = "VetSphere: veterinary drug reference, brands, calculators and education";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -32,7 +32,7 @@ export default function OpengraphImage() {
           <circle cx="11" cy="11" r="9.25" fill="none" stroke={PRIMARY} strokeWidth="1.5" />
           <circle cx="11" cy="11" r="4" fill={PRIMARY} />
         </svg>
-        <div style={{ fontSize: 52, fontWeight: 600 }}>VetRef</div>
+        <div style={{ fontSize: 52, fontWeight: 600 }}>VetSphere</div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
         <div style={{ fontSize: 84, lineHeight: 1.05, letterSpacing: -2 }}>
