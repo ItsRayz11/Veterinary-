@@ -55,12 +55,21 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [attempt, setAttempt] = useState(0);
   // Back from the code step: the credentials form remounts empty, so start typing in Username.
   const [returned, setReturned] = useState(false);
+  // "Forgot password?" appears only once email reset is switched on in the API.
+  const [resetAvailable, setResetAvailable] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const register = mode === "register";
 
   const fe = error?.fields ?? {};
   const fieldKeys = Object.keys(fe).filter((k) => k !== "non_field_errors" && k !== "detail");
+
+  useEffect(() => {
+    if (register) return;
+    apiFetch<{ available: boolean }>("/auth/password-reset")
+      .then((r) => setResetAvailable(Boolean(r?.available)))
+      .catch(() => setResetAvailable(false));
+  }, [register]);
 
   // A refused submit: nudge the card and move focus to what needs fixing.
   useEffect(() => {
@@ -272,6 +281,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
               </div>
             )}
           </Field>
+          {!register && resetAvailable && (
+            <p className="-mt-3 text-right text-sm">
+              <Link className="text-primary underline" href="/forgot-password">
+                Forgot password?
+              </Link>
+            </p>
+          )}
           {register && (
             <fieldset className="space-y-2" aria-describedby={fe.role ? "role-err" : "role-hint"}>
               <legend className="text-sm font-medium">I am a</legend>
@@ -325,7 +341,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 const PHOTO = "buffalo";
 
 /** Form on the left; on wide screens, one licensed photograph and what an account is for. */
-function AuthLayout({ register, children }: { register: boolean; children: ReactNode }) {
+export function AuthLayout({ register, children }: { register: boolean; children: ReactNode }) {
   const credit = speciesCredit(PHOTO);
   return (
     <div className="mx-auto grid max-w-5xl items-start gap-10 py-2 sm:py-6 lg:grid-cols-[minmax(0,26rem)_1fr] lg:gap-14">

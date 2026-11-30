@@ -32,6 +32,7 @@ const NEVER_CACHE = [
   /^\/account/,
   /^\/login/,
   /^\/register/,
+  /^\/(forgot|reset)-password/, // reset links carry a one-time token
   /^\/ask/,
   /^\/study\/exams\//,
   /^\/study\/flashcards/,

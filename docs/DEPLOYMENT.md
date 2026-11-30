@@ -41,6 +41,13 @@ Project Root Directory = `web`. Env vars: `API_URL` (server-side proxy target an
 ## Optional AI assistant
 Set `ANTHROPIC_API_KEY` (and optionally `ASSISTANT_MODEL`) on the API project to switch on `/ask`. Without a key the page lists matching reviewed records and says the assistant is off. Each question costs API tokens; the per-user limit is 20 per hour (`REST_FRAMEWORK` rate `assistant`). Review `AssistantLog` in the Django admin regularly.
 
+## Password reset email (optional)
+"Forgot password?" stays hidden until the API can send email. Set these on the API project, then redeploy:
+`EMAIL_HOST`, `EMAIL_PORT` (587), `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` (true), `DEFAULT_FROM_EMAIL` (for example `VetSphere <no-reply@vetsphere.xyz>`), and optionally `WEB_ORIGIN` (default `https://vetsphere.xyz`; links in emails always use it, never the request's Host). Any SMTP provider works (Resend, Brevo, Postmark, Amazon SES); verify the sending domain with the provider (SPF/DKIM DNS records) or mail lands in spam. Links expire after 1 hour and work once; requests are limited to 5 per hour per IP. Locally, `PASSWORD_RESET_CONSOLE=true` prints the email in the API log instead of sending it.
+
+## Region
+Functions run in `iad1` (Washington DC) and the database is Neon `aws-us-east-2` (Ohio): a few milliseconds apart, which is the right pairing. Moving only the functions nearer South Asia would put an ocean between every query and the database and make pages slower. Serving South Asia faster means moving the database too (a new Neon project in an Asian region plus a data migration), or caching public pages at the CDN edge.
+
 ## Scheduler
 Set `CRON_SECRET` on the API project; Vercel Cron (`api/vercel.json`) then calls `/api/v1/cron/link-check/` daily and `/api/v1/cron/feeds/` every 6 hours with that secret. Without it the endpoints refuse every call.
 
