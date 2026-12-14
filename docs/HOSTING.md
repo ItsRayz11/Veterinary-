@@ -20,7 +20,7 @@ Active CPU does not count). The pause also took down another project on the same
 
 | Part | Host | Why it stays inside the free limits |
 |---|---|---|
-| Web (Next.js) | Vercel Hobby, **a team with no other project** | Public pages are cached (ISR) and rebuilt at most once an hour; crawlers get the cached copy, which costs no function CPU. |
+| Web (Next.js) | Vercel Hobby team shared with one other low-traffic project (owner's choice, Dec 2026); watch its Usage page | Public pages are cached (ISR) and rebuilt at most once an hour; crawlers get the cached copy, which costs no function CPU. |
 | API (Django) | Render free web service (`render.yaml`), region `ohio` | Off Vercel. Sleeps after about 15 minutes idle and wakes in about a minute; with cached pages it is called rarely. |
 | Daily jobs | GitHub Actions (`.github/workflows/scheduled-tasks.yml`) | Run the commands directly against the database; no host compute. |
 | Data import | GitHub Actions (`data-sync.yml`) | Unchanged. |
@@ -64,7 +64,7 @@ GitHub turns off scheduled workflows in a public repository after 60 days withou
 - Do not add `force-dynamic` to a public page. If a page must render per request, say why in a comment
   and make sure its API reads are cached.
 - Do not add Vercel crons or keep-alive pings. Scheduled work goes in a GitHub workflow.
-- Keep the web project on its own Vercel team; never put another project on it.
+- The web project shares its Vercel team with one other project. Add no further projects there, and if either one's usage is projected above 50 % of a limit, move one of them to its own team.
 - After each deploy that changes data fetching, check Vercel's Usage page after 1 and 7 days.
   If any limit is projected above 50 % for the month, fix the cause before it pauses.
 - Turn on Vercel's bot protection (Firewall → Bot management) and Render's usage alerts if offered.
@@ -83,3 +83,15 @@ GitHub turns off scheduled workflows in a public repository after 60 days withou
    digest), then set the repository variable `SCHEDULED_TASKS_ENABLED=true`. Start one manual run
    from the Actions tab to check it.
 5. Remove or keep paused the old `veterinaryapi` Vercel project so nothing runs there.
+
+## Live setup notes (December 2026)
+
+- The Render service was created in the dashboard, not from the Blueprint, so `render.yaml` is a reference
+  only. Set these by hand in Render → Settings: Auto-Deploy "After CI checks pass" and a build filter on
+  `api/**` and `render.yaml`. Without them every push to `main` rebuilds the API.
+- The web project, the Render API and the GitHub secret `DATABASE_URL` (daily jobs and data sync) must all
+  point at the same database. When the database changes, update all three.
+- `SECRET_KEY`, `MFA_ENCRYPTION_KEY` and the VAPID keys were replaced in the move. Staff enrol MFA again
+  at their next sign-in; recovery codes from before the move no longer work.
+- The old Vercel projects (`veterinary-`, `veterinaryapi`) are still connected to the repository and
+  report failed checks on pull requests. Disconnect them in that team's Git settings or ignore them.
