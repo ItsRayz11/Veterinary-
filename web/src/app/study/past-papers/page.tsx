@@ -4,7 +4,9 @@ import type { PastPaper } from "@/components/study/types";
 import { Breadcrumbs, EmptyState } from "@/components/ui/primitives";
 import { DocumentCard, MetadataBadge } from "@/components/ui/visual";
 
-export const dynamic = "force-dynamic";
+// Cached and rebuilt at most hourly: crawlers and visitors are served the saved page, so
+// they never wake the API or use function CPU (docs/HOSTING.md).
+export const revalidate = 3600;
 
 export const metadata: Metadata = { title: "Past-paper index" };
 

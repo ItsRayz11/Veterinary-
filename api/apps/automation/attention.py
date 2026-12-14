@@ -12,8 +12,8 @@ from django.utils import timezone
 
 from .models import DataSource, JobRun, RunStatus, SourceHealth
 
-# Every scheduled task runs once a day (api/vercel.json). A task with no run for longer than this
-# has stopped firing (cron secret rotated, project paused, schedule removed).
+# Every scheduled task runs once a day (.github/workflows/scheduled-tasks.yml). A task with no run
+# for longer than this has stopped firing (workflow disabled, secrets missing, schedule removed).
 MISSED_AFTER = timedelta(hours=26)
 STALE_ERROR_DAYS = 14
 BROKEN_SOURCE_FAILURES = 3

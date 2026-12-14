@@ -7,9 +7,11 @@ import { Flag } from "@/components/ui/flag";
 import { CategoryIcon, type CategoryName } from "@/components/ui/icons";
 import { SpeciesPhoto, speciesCredit } from "@/components/ui/species-photo";
 import { SectionHeader } from "@/components/ui/visual";
-import { apiGet } from "@/lib/api";
+import { apiGet, isOutage } from "@/lib/api";
 
-export const dynamic = "force-dynamic";
+// Cached and rebuilt at most hourly: crawlers and visitors are served the saved page, so
+// they never wake the API or use function CPU (docs/HOSTING.md).
+export const revalidate = 3600;
 
 interface SpeciesRow {
   slug: string;
@@ -69,11 +71,16 @@ const LEARN: { href: string; title: string; desc: string; category: CategoryName
 /** Species shown in the hero plate, in this order, when the catalogue has them and a photo exists. */
 const PLATE_ORDER = ["cattle", "dog", "cat", "poultry", "horse", "sheep", "goat"];
 
-/** A homepage block must never take the page down when the data service is unavailable. */
+/**
+ * One failing block (a 4xx from its endpoint) must not take the page down. An unreachable data
+ * service is different: throwing makes Next keep serving the last good cached homepage instead of
+ * caching an empty one for an hour.
+ */
 async function safeGet<T>(path: string): Promise<T[]> {
   try {
     return await apiGet<T[]>(path);
-  } catch {
+  } catch (e) {
+    if (isOutage(e)) throw e;
     return [];
   }
 }

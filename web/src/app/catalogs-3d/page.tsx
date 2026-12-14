@@ -5,7 +5,9 @@ import { ModelViewer } from "@/components/model-viewer";
 import { Breadcrumbs, EmptyState } from "@/components/ui/primitives";
 import { apiGet } from "@/lib/api";
 
-export const dynamic = "force-dynamic";
+// Cached and rebuilt at most hourly: crawlers and visitors are served the saved page, so
+// they never wake the API or use function CPU (docs/HOSTING.md).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "3D catalogs",
@@ -38,8 +40,8 @@ interface Plans {
 
 export default async function Page() {
   const [{ results }, plans] = await Promise.all([
-    apiGet<{ results: Catalog[] }>("/catalogs-3d/", 60),
-    apiGet<Plans>("/catalog-plans/", 60),
+    apiGet<{ results: Catalog[] }>("/catalogs-3d/"),
+    apiGet<Plans>("/catalog-plans/"),
   ]);
   return (
     <div className="space-y-6">

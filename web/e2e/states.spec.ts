@@ -33,12 +33,15 @@ async function openFromMoreSheet(page: Page, label: string) {
 }
 
 test.describe("slow data service", () => {
+  // A fresh stack per test: most pages are cached, and only an uncached data read is really slow.
+  // Universities reads search params, so it renders per request, but its API reads are cached, so a
+  // second visit in the same stack would be instant.
   let stack: Stack;
-  test.beforeAll(async () => {
+  test.beforeEach(async () => {
     test.setTimeout(150_000);
     stack = await startStack({ delayMs: 2000 });
   });
-  test.afterAll(async () => stack?.stop());
+  test.afterEach(async () => stack?.stop());
 
   test("a tap shows progress straight away, then the page arrives and progress goes", async ({
     browser,
@@ -86,8 +89,8 @@ test.describe("slow data service", () => {
     await page.goto("/");
     await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toBeVisible();
     await page.waitForTimeout(1000);
-    // Phones reach Jobs through the tab bar's More sheet.
-    await openFromMoreSheet(page, "Jobs");
+    // Phones reach Universities through the tab bar's More sheet (Jobs is cached, so it is instant).
+    await openFromMoreSheet(page, "Universities");
     const bar = page.getByTestId("nav-progress");
     await expect(bar).toHaveCount(1);
     const anim = await bar.evaluate((e) => getComputedStyle(e, "::before").animationName);
@@ -104,13 +107,21 @@ test.describe("data service down", () => {
   });
   test.afterAll(async () => stack?.stop());
 
-  test("a data page explains what happened and offers a way forward; pages without data still work", async ({
+  test("cached pages stay up; an uncached data page explains what happened and offers a way forward", async ({
     browser,
   }) => {
     const ctx = await browser.newContext({ baseURL: stack.baseURL, serviceWorkers: "block" });
     const page = await ctx.newPage();
 
-    const res = await page.goto("/species");
+    // Cached pages keep working through an outage: the hourly rebuild fails and the last good copy stays.
+    const cached = await page.goto("/species");
+    expect(cached!.status(), "a cached page survives the outage").toBe(200);
+    await expect(page.getByRole("alert").filter({ hasText: "Something went wrong" })).toHaveCount(
+      0,
+    );
+
+    // A page not cached yet has nothing to fall back on.
+    const res = await page.goto("/species/fixture-not-cached-yet");
     expect(res!.status(), "outage is not disguised as success").toBeGreaterThanOrEqual(500);
     const alert = page.getByRole("alert").filter({ hasText: "Something went wrong" });
     await expect(alert).toContainText("could not be loaded");

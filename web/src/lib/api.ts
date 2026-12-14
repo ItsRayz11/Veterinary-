@@ -15,6 +15,14 @@ export class ApiError extends Error {
 const TIMEOUT_MS = 10_000;
 
 /**
+ * Seconds a server-side API read stays cached. Hourly keeps the API (which sleeps when idle on its
+ * free host) and the web functions out of the path of crawlers and repeat visits; content changes
+ * show within the hour (docs/HOSTING.md). Pass a smaller value only with a reason, or 0 for reads that
+ * must be live (search).
+ */
+export const API_REVALIDATE = 3600;
+
+/**
  * A 404 is a genuine "no such record" only when the Django API itself answered: DRF replies with
  * JSON and the response carries no `x-vercel-error`. A platform 404 (no deployment behind
  * API_URL, wrong host or prefix) is a plain-text/HTML page, which means the service is down or
@@ -27,7 +35,12 @@ function isApiNotFound(res: Response): boolean {
   );
 }
 
-export async function apiGet<T>(path: string, revalidate = 60): Promise<T> {
+/** True when the data service could not be reached or failed (not a "no such record" answer). */
+export function isOutage(e: unknown): boolean {
+  return e instanceof ApiError && e.status >= 500;
+}
+
+export async function apiGet<T>(path: string, revalidate = API_REVALIDATE): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}/api/v1${path}`, {
@@ -249,7 +262,7 @@ export interface Page<T> {
 }
 
 /** Every row of a paginated list endpoint (follows `?page=`, capped so a bad count cannot loop). */
-export async function apiGetAll<T>(path: string, revalidate = 60): Promise<T[]> {
+export async function apiGetAll<T>(path: string, revalidate = API_REVALIDATE): Promise<T[]> {
   const sep = path.includes("?") ? "&" : "?";
   const out: T[] = [];
   for (let page = 1; page <= 40; page++) {

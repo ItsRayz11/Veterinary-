@@ -5,6 +5,13 @@ import { IconChip } from "@/components/ui/icons";
 import { Breadcrumbs, EmptyState } from "@/components/ui/primitives";
 import { FeatureCard } from "@/components/ui/visual";
 
+// Built on first visit, then cached and rebuilt at most hourly (on-demand ISR, docs/HOSTING.md).
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  return [];
+}
+
 interface ClassDetail {
   slug: string;
   name: string;

@@ -3,6 +3,8 @@ import { adsConfig } from "./src/lib/ads";
 import { securityHeaders } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
+  // e2e/stack.ts runs isolated copies of the build (their own page cache) from another folder.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   images: {
     // University photos and logos are openly licensed Wikimedia Commons files, served through
     // /_next/image so the CSP can keep `img-src 'self'`.

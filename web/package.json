@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/wake-api.mjs",
     "build": "next build",
+    "build:mock": "node scripts/build-with-mock-api.mjs",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",

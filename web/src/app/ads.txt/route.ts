@@ -1,6 +1,8 @@
 import { adsTxt } from "@/lib/ads";
 
-export const dynamic = "force-dynamic";
+// Cached and rebuilt at most hourly: crawlers and visitors are served the saved page, so
+// they never wake the API or use function CPU (docs/HOSTING.md).
+export const revalidate = 3600;
 
 export function GET() {
   const body = adsTxt();

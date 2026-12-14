@@ -6,7 +6,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-import { ApiError, apiGet } from "./api";
+import { API_REVALIDATE, ApiError, apiGet, isOutage } from "./api";
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
@@ -32,6 +32,21 @@ describe("apiGet", () => {
     const init = (fn.mock.calls[0] as unknown as [string, RequestInit & { next?: object }])[1];
     expect(init.next).toEqual({ revalidate: 120 });
     expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("caches API reads for an hour by default, so crawlers do not wake the API", async () => {
+    const fn = stub(json([]));
+    await apiGet("/species/");
+    const init = (fn.mock.calls[0] as unknown as [string, RequestInit & { next?: object }])[1];
+    expect(init.next).toEqual({ revalidate: API_REVALIDATE });
+    expect(API_REVALIDATE).toBe(3600);
+  });
+
+  it("tells an outage apart from a missing record", () => {
+    expect(isOutage(new ApiError("down", 503))).toBe(true);
+    expect(isOutage(new ApiError("bad", 502))).toBe(true);
+    expect(isOutage(new ApiError("forbidden", 403))).toBe(false);
+    expect(isOutage(new Error("other"))).toBe(false);
   });
 
   it("treats a JSON 404 from the API as a missing resource", async () => {

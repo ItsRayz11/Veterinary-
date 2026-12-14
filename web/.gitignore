@@ -15,6 +15,8 @@
 
 # next.js
 /.next/
+# per-test build copies made by e2e/stack.ts
+/.next-e2e-*/
 /out/
 
 # production

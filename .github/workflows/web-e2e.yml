@@ -55,8 +55,8 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
       - run: npm ci
-      - name: Build
-        run: npm run build
+      - name: Build against the mock API (public pages are prerendered from it)
+        run: npm run build:mock
       - name: Install ${{ matrix.browser }} and its system dependencies
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Browser tests (responsive layout, search, navigation, auth console, axe)
