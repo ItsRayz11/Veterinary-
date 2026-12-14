@@ -25,6 +25,14 @@ jobs:
           SECRET_KEY: ci-only-not-a-secret-but-long-enough-to-pass-the-deploy-check-0123456789
           ALLOWED_HOSTS: api.example.com
       - run: pytest -q
+      # The API runs under gunicorn on Render (render.yaml): serve it the same way and hit /health.
+      - name: Serve with gunicorn (as on Render)
+        run: |
+          python manage.py migrate --noinput
+          python manage.py createcachetable
+          gunicorn config.wsgi --bind 127.0.0.1:8000 --workers 2 --threads 4 --timeout 60 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/api/v1/health/ && exit 0; sleep 1; done
+          exit 1
 
   # Same suite on Postgres (what production uses). Informational until it has been seen green;
   # then remove `continue-on-error` so it gates merges too.
@@ -61,4 +69,5 @@ jobs:
       - run: npm ci
       - run: npm run lint && npm run format && npm run typecheck
       - run: npm test
-      - run: npm run build
+      # Public pages are prerendered from the API, so build against the synthetic mock API.
+      - run: npm run build:mock

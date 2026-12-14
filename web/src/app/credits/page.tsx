@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { apiGetAll, type UniversityBrief } from "@/lib/api";
+import { apiGetAll, isOutage, type UniversityBrief } from "@/lib/api";
 import credits from "@/lib/image-credits.json";
 import { Breadcrumbs, DataTable, PageHeader, Section, td, th } from "@/components/ui/primitives";
 
-export const dynamic = "force-dynamic";
+// Cached and rebuilt at most hourly: crawlers and visitors are served the saved page, so
+// they never wake the API or use function CPU (docs/HOSTING.md).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Image and data credits",
@@ -28,8 +30,10 @@ export default async function CreditsPage() {
   let unis: UniversityBrief[] = [];
   try {
     unis = (await apiGetAll<UniversityBrief>("/universities/")).filter((u) => u.image);
-  } catch {
-    // The data service being down must not take the credits page down.
+  } catch (e) {
+    // An outage keeps the last good cached page (throwing stops an empty one replacing it);
+    // any other API error just leaves the university photos out.
+    if (isOutage(e)) throw e;
   }
 
   return (

@@ -5,8 +5,6 @@ import { Flag } from "@/components/ui/flag";
 import { Breadcrumbs, EmptyState, PageHeader } from "@/components/ui/primitives";
 import { UniversityCard } from "@/components/ui/university-card";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: "Veterinary universities",
   description:

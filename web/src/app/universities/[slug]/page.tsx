@@ -10,6 +10,13 @@ import { UniversityImageBox } from "@/components/ui/university-card";
 import { DocumentCard, MetadataBadge, RelatedResources } from "@/components/ui/visual";
 import { SITE_URL } from "@/lib/site";
 
+// Built on first visit, then cached and rebuilt at most hourly (on-demand ISR, docs/HOSTING.md).
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({
   params,
 }: PageProps<"/universities/[slug]">): Promise<Metadata> {

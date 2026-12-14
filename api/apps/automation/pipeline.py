@@ -5,9 +5,9 @@ store eligible images) -> assess (group, completeness, duplicates, change detect
 recommendation). It never changes a record's review status: publication stays with a person
 (`apps.core.review`) or with a fully approved regulator DataSource (`publishing.py`).
 
-It runs as the `review-pipeline` task (Vercel cron, `manage.py run_task review-pipeline`, or the
-admin "Run now" button). Re-running is harmless; a run that hits its time budget simply leaves the
-rest for the next one (never-assessed records first).
+It runs as the `review-pipeline` task (scheduled GitHub workflow, `manage.py run_task
+review-pipeline`, or the admin "Run now" button). Re-running is harmless; a run that hits its
+time budget simply leaves the rest for the next one (never-assessed records first).
 """
 
 import time

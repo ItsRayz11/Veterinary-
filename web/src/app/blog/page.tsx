@@ -4,7 +4,9 @@ import { apiGet } from "@/lib/api";
 import type { ArticleSummary } from "@/lib/content";
 import { Breadcrumbs, EmptyState } from "@/components/ui/primitives";
 
-export const dynamic = "force-dynamic";
+// Cached and rebuilt at most hourly: crawlers and visitors are served the saved page, so
+// they never wake the API or use function CPU (docs/HOSTING.md).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Articles",
@@ -13,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default async function BlogIndex() {
-  const { results } = await apiGet<{ results: ArticleSummary[] }>("/articles/", 60);
+  const { results } = await apiGet<{ results: ArticleSummary[] }>("/articles/");
   return (
     <div className="space-y-4">
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Articles" }]} />

@@ -9,6 +9,13 @@ import { ProductTable } from "@/components/product-table";
 import { IconChip } from "@/components/ui/icons";
 import { Breadcrumbs, EmptyState, Section } from "@/components/ui/primitives";
 
+// Built on first visit, then cached and rebuilt at most hourly (on-demand ISR, docs/HOSTING.md).
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({
   params,
 }: PageProps<"/companies/[slug]">): Promise<Metadata> {

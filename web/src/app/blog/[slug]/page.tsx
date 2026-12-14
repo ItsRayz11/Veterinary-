@@ -7,7 +7,12 @@ import { apiGet } from "@/lib/api";
 import type { ArticleDetail } from "@/lib/content";
 import { SITE_URL } from "@/lib/site";
 
-export const dynamic = "force-dynamic";
+// Built on first visit, then cached and rebuilt at most hourly (on-demand ISR, docs/HOSTING.md).
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): Promise<Metadata> {
   const { slug } = await params;

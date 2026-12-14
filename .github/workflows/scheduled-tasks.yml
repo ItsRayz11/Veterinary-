@@ -1,0 +1,54 @@
+name: Scheduled tasks
+
+# The daily automation jobs (link checks, feeds, data-source checks, university sync, review pipeline,
+# staff digest). They run here, directly against the production database, instead of as cron calls
+# into the API host: a free host should never spend its compute on scheduled work (docs/HOSTING.md).
+# Off until the repository variable SCHEDULED_TASKS_ENABLED is "true" and the secrets DATABASE_URL and
+# SECRET_KEY exist; a manual run needs only the secrets. A failed task fails the run, and GitHub emails
+# the repository owner. Each run is recorded in the Django admin (JobRun), as before.
+on:
+  schedule:
+    - cron: "15 3 * * *" # daily 03:15 UTC (off the hour: scheduled runs are delayed at busy times)
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "One task to run now (empty = all)"
+        default: ""
+
+concurrency: { group: scheduled-tasks, cancel-in-progress: false }
+
+jobs:
+  run:
+    if: github.event_name == 'workflow_dispatch' || vars.SCHEDULED_TASKS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults: { run: { working-directory: api } }
+    env:
+      DEBUG: "false"
+      SECRET_KEY: ${{ secrets.SECRET_KEY }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      ALLOWED_HOSTS: localhost
+      CACHE_URL: dbcache://django_cache
+      # Only the staff digest uses these (web push); without them it skips the push.
+      VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+      VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+      VAPID_SUBJECT: https://vetsphere.xyz
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: api/requirements.txt }
+      - run: pip install -r requirements.txt
+      - name: Run tasks
+        env:
+          ONLY: ${{ inputs.task }}
+        run: |
+          tasks="link-check feeds data-sources universities-sync review-pipeline staff-digest"
+          [ -n "$ONLY" ] && tasks="$ONLY"
+          failed=0
+          for t in $tasks; do
+            echo "::group::$t"
+            python manage.py run_task "$t" || failed=1
+            echo "::endgroup::"
+          done
+          exit $failed

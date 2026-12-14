@@ -47,6 +47,11 @@ createServer(async (req, res) => {
   // A record that does not exist: the real API answers JSON 404, which the app turns into notFound().
   if (UNKNOWN_SLUG.test(url.pathname)) return json(res, 404, { detail: "Not found." });
 
+  // Endpoints that answer an object, not a bare list (public pages are prerendered from these at build).
+  if (url.pathname === "/api/v1/articles/" || url.pathname === "/api/v1/catalogs-3d/")
+    return json(res, 200, { count: 0, next: null, results: [] });
+  if (url.pathname === "/api/v1/catalog-plans/") return json(res, 200, { results: [], note: "" });
+
   // Every other list endpoint the tested pages read renders its empty state.
   return json(res, 200, []);
 }).listen(PORT, "127.0.0.1", () => console.log(`mock API on ${PORT}`));

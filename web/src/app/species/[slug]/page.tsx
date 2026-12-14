@@ -6,6 +6,13 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { RelatedResources } from "@/components/ui/visual";
 import { Alert, Breadcrumbs, DataTable, td, th } from "@/components/ui/primitives";
 
+// Built on first visit, then cached and rebuilt at most hourly (on-demand ISR, docs/HOSTING.md).
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  return [];
+}
+
 interface SpeciesDetail {
   slug: string;
   name: string;

@@ -57,7 +57,7 @@ export default async function DrugPage({ params, searchParams }: PageProps<"/dru
   if (species) qs.set("species", species);
   const [g, countries] = await Promise.all([
     apiGet<GenericDetail>(`/generics/${slug}/${qs.size ? `?${qs}` : ""}`),
-    apiGet<{ iso2: string; name: string }[]>("/countries/", 300),
+    apiGet<{ iso2: string; name: string }[]>("/countries/"),
   ]);
 
   const speciesInDoses = [...new Map(g.doses.map((d) => [d.species, d.species_name])).entries()];

@@ -5,6 +5,13 @@ import { SourcesList } from "@/components/sources-list";
 import { StatusLine } from "@/components/status-line";
 import { Breadcrumbs, Section } from "@/components/ui/primitives";
 
+// Built on first visit, then cached and rebuilt at most hourly (on-demand ISR, docs/HOSTING.md).
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  return [];
+}
+
 interface LessonDetail {
   slug: string;
   title: string;

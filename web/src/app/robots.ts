@@ -4,7 +4,11 @@ import { SITE_URL } from "@/lib/site";
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
-      { userAgent: "*", allow: "/", disallow: ["/admin-panel", "/account", "/study/exams/"] },
+      {
+        userAgent: "*",
+        allow: "/",
+        disallow: ["/admin-panel", "/account", "/study/exams/", "/search"],
+      },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,
   };
