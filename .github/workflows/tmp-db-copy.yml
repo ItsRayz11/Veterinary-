@@ -1,0 +1,38 @@
+# Temporary, one-off: copy the production database (secret DATABASE_URL) into the database Render uses
+# (secret RENDER_DATABASE_URL). The dump stays on the runner and is deleted; nothing is uploaded.
+name: tmp db copy
+on: { push: { branches: [tmp/db-check] } }
+permissions: { contents: read }
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    env:
+      SRC: ${{ secrets.DATABASE_URL }}
+      DST: ${{ secrets.RENDER_DATABASE_URL }}
+    steps:
+      - name: Guard
+        run: |
+          case "$DST" in *ep-floral-dream*) ;; *) echo "unexpected target"; exit 1;; esac
+          case "$SRC" in *ep-floral-dream*) echo "source is the target"; exit 1;; esac
+      - name: Dump production (direct endpoint, read-only)
+        run: |
+          docker run --rm --network host -e U="${SRC/-pooler/}" -v "$RUNNER_TEMP:/w" postgres:18 \
+            sh -c 'PGOPTIONS="-c default_transaction_read_only=on" pg_dump -Fc --no-owner --no-acl -d "$U" -f /w/prod.dump'
+          ls -la "$RUNNER_TEMP/prod.dump"
+      - name: Replace target schema and restore
+        run: |
+          docker run --rm --network host -e U="${DST/-pooler/}" -v "$RUNNER_TEMP:/w" postgres:18 sh -c '
+            set -e
+            psql "$U" -v ON_ERROR_STOP=1 -q -c "drop schema public cascade; create schema public;"
+            pg_restore --no-owner --no-acl --exit-on-error -d "$U" /w/prod.dump'
+      - name: Verify and reset MFA enrolments (old encryption key is not available)
+        run: |
+          docker run --rm --network host -e S="${SRC/-pooler/}" -e D="${DST/-pooler/}" postgres:18 sh -c '
+            set -e
+            for t in pharma_product sources_sourcelink core_auditlog accounts_user django_migrations; do
+              a=$(psql "$S" -tAc "select count(*) from $t"); b=$(psql "$D" -tAc "select count(*) from $t")
+              echo "$t source=$a target=$b"; [ "$a" = "$b" ] || { echo MISMATCH; exit 1; }
+            done
+            psql "$D" -v ON_ERROR_STOP=1 -c "delete from accounts_recoverycode; delete from accounts_totpdevice;"'
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/prod.dump"
