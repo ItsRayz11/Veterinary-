@@ -1,40 +1,8 @@
-import type { Metadata } from "next";
-import { DoseCalculator } from "@/components/dose-calculator";
-import { CalcArt } from "@/components/ui/calc-art";
-import { Alert, Breadcrumbs } from "@/components/ui/primitives";
+import { DoseView, metadata } from "./dose-view";
 
-export const metadata: Metadata = {
-  title: "Dose calculator",
-  description: "Calculate total mg and mL from body weight, mg/kg dose and product concentration.",
-  alternates: { canonical: "/calculators/dose-calculator" },
-};
+export { metadata };
 
-const num = (v: string | string[] | undefined) =>
-  typeof v === "string" && /^\d+(\.\d+)?$/.test(v) ? v : "";
-
-export default async function Page({ searchParams }: PageProps<"/calculators/dose-calculator">) {
-  const sp = await searchParams;
-  const label = typeof sp.label === "string" ? sp.label.slice(0, 120) : "";
-  return (
-    <div className="mx-auto max-w-2xl space-y-4">
-      <Breadcrumbs
-        items={[{ label: "Home", href: "/" }, { label: "Calculators" }, { label: "Dose" }]}
-      />
-      <div className="flex items-center gap-4">
-        <span className="tone-teal flex h-16 w-20 shrink-0 items-center justify-center rounded-xl bg-[var(--tone-bg)]">
-          <CalcArt slug="dose-calculator" className="h-12 w-16" />
-        </span>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Dose calculator</h1>
-      </div>
-      <Alert tone="warn" title="Decision support only">
-        The calculator does simple arithmetic on the values you enter. It does not choose a drug or
-        dose. Confirm every dose against the source and the product label.
-      </Alert>
-      <DoseCalculator
-        presetDose={num(sp.dose)}
-        presetDoseMax={num(sp.dose_max)}
-        presetLabel={num(sp.dose) ? label : ""}
-      />
-    </div>
-  );
+// Static. Links with presets (?dose=…) go to ./preset through a rewrite in next.config.ts.
+export default function Page() {
+  return <DoseView sp={{}} />;
 }

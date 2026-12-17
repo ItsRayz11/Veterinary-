@@ -43,7 +43,30 @@ const nextConfig: NextConfig = {
     ];
   },
   // The /api/v1/* bridge to the Django API lives in src/proxy.ts (it also forwards the real
-  // client IP for throttling), so no rewrites are configured here.
+  // client IP for throttling).
+  //
+  // Pages that take filters in the query string are cached without them; only addresses that carry
+  // a filter are rewritten to a per-request copy. Reading searchParams in the main page would make
+  // every visit (and every crawler hit) render on the server, which uses up the free hosting plan.
+  // The query string passes through to the destination unchanged.
+  async rewrites() {
+    const q = (key: string) => [{ type: "query" as const, key }];
+    return {
+      beforeFiles: [
+        { source: "/drugs/:slug", has: q("country"), destination: "/drugs/:slug/filtered" },
+        { source: "/drugs/:slug", has: q("species"), destination: "/drugs/:slug/filtered" },
+        { source: "/countries/:iso2", has: q("page"), destination: "/countries/:iso2/paged" },
+        { source: "/universities", has: q("country"), destination: "/universities/by-country" },
+        {
+          source: "/calculators/dose-calculator",
+          has: q("dose"),
+          destination: "/calculators/dose-calculator/preset",
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
 };
 
 export default nextConfig;
