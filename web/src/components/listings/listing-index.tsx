@@ -3,13 +3,11 @@ import { Building2, CalendarClock, MapPin } from "lucide-react";
 import { IconChip } from "@/components/ui/icons";
 import { EmptyState } from "@/components/ui/primitives";
 import { MetadataBadge } from "@/components/ui/visual";
-import { FUNDING, JOB_TYPES, LABELS, LEVELS, label, type Kind, type Listing } from "@/lib/listings";
+import { FUNDING, LABELS, LEVELS, jobType, label, type Kind, type Listing } from "@/lib/listings";
 
 function badges(l: Listing): string[] {
   const parts =
-    l.kind === "jobs"
-      ? [label(JOB_TYPES, l.job_type)]
-      : [label(LEVELS, l.level), label(FUNDING, l.funding)];
+    l.kind === "jobs" ? [jobType(l.job_type)] : [label(LEVELS, l.level), label(FUNDING, l.funding)];
   return parts.filter(Boolean);
 }
 
@@ -24,8 +22,9 @@ export function ListingIndex({ kind, items }: { kind: Kind; items: Listing[] }) 
         </Link>
       </div>
       <p className="text-sm text-muted">
-        Listings are submitted by users and checked by moderators. Always confirm details with the
-        employer or provider and never pay to apply.
+        Listings come from users, checked by a moderator, or are collected automatically from
+        official notices. Always confirm details with the employer or provider and never pay to
+        apply.
       </p>
       {items.length === 0 ? (
         <EmptyState title={`No ${L.plural.toLowerCase()} are listed right now.`}>

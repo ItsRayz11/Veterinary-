@@ -1,0 +1,114 @@
+[
+ {
+  "name": "ILRI news",
+  "organization": "International Livestock Research Institute",
+  "url": "https://www.ilri.org/news",
+  "type": "page",
+  "link_pattern": "ilri\\.org/news/(?!in-the-media)",
+  "vet_only": true
+ },
+ {
+  "name": "The Brooke news",
+  "organization": "Brooke",
+  "url": "https://www.thebrooke.org/what-we-do/news-case-studies",
+  "type": "page",
+  "link_pattern": "/news-case-studies/.+",
+  "vet_only": true
+ },
+ {
+  "name": "ICARDA news",
+  "organization": "ICARDA",
+  "url": "https://icarda.org/media/news",
+  "type": "page",
+  "link_pattern": "/media/news/.+",
+  "vet_only": false
+ },
+ {
+  "name": "FAO newsroom",
+  "organization": "FAO",
+  "url": "https://www.fao.org/newsroom/en",
+  "type": "page",
+  "link_pattern": "/newsroom/(detail|story)/",
+  "vet_only": false
+ },
+ {
+  "name": "Commonwealth Scholarships",
+  "organization": "Commonwealth Scholarship Commission in the UK",
+  "url": "https://cscuk.fcdo.gov.uk/feed/",
+  "type": "feed",
+  "link_pattern": "",
+  "vet_only": false
+ },
+ {
+  "name": "WSAVA news",
+  "organization": "World Small Animal Veterinary Association",
+  "url": "https://wsava.org/feed/",
+  "type": "feed",
+  "link_pattern": "",
+  "vet_only": true
+ },
+ {
+  "name": "WOAH Asia-Pacific",
+  "organization": "World Organisation for Animal Health, Asia-Pacific",
+  "url": "https://rr-asia.woah.org/en/feed/",
+  "type": "feed",
+  "link_pattern": "",
+  "vet_only": true
+ },
+ {
+  "name": "STAR-IDAZ news",
+  "organization": "STAR-IDAZ International Research Consortium",
+  "url": "https://www.star-idaz.net/news/",
+  "type": "page",
+  "link_pattern": "/news/[^/?]+/$",
+  "vet_only": true
+ },
+ {
+  "name": "EAAP",
+  "organization": "European Federation of Animal Science",
+  "url": "https://www.eaap.org/feed/",
+  "type": "feed",
+  "link_pattern": "",
+  "vet_only": true
+ },
+ {
+  "name": "British Veterinary Association news",
+  "organization": "British Veterinary Association",
+  "url": "https://www.bva.co.uk/news-and-blog/news/",
+  "type": "page",
+  "link_pattern": "/news-and-blog/news-article/|/news-and-blog/news/.+",
+  "vet_only": true
+ },
+ {
+  "name": "IDRC news",
+  "organization": "International Development Research Centre",
+  "url": "https://idrc-crdi.ca/en/news",
+  "type": "page",
+  "link_pattern": "/en/news/.+",
+  "vet_only": false
+ },
+ {
+  "name": "VSF International",
+  "organization": "Vétérinaires Sans Frontières International",
+  "url": "https://www.vsf-international.org/feed/",
+  "type": "feed",
+  "link_pattern": "",
+  "vet_only": true
+ },
+ {
+  "name": "Snow Leopard Trust",
+  "organization": "Snow Leopard Trust",
+  "url": "https://www.snowleopard.org/feed/",
+  "type": "feed",
+  "link_pattern": "",
+  "vet_only": false
+ },
+ {
+  "name": "Chevening",
+  "organization": "Chevening",
+  "url": "https://www.chevening.org/news/",
+  "type": "page",
+  "link_pattern": "/news/\\d*/?.+",
+  "vet_only": false
+ }
+]

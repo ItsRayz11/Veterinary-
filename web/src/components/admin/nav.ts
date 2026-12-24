@@ -7,6 +7,7 @@ import {
   Globe,
   Workflow,
   Newspaper,
+  Radio,
   Database,
   Download,
   Flag,
@@ -32,6 +33,7 @@ export type SectionKey =
   | "sources"
   | "coverage"
   | "misses"
+  | "newsroom"
   | "automation"
   | "ai"
   | "content"
@@ -88,6 +90,7 @@ export const NAV: NavGroup[] = [
   {
     label: "AI & automation",
     items: [
+      { key: "newsroom", label: "Newsroom", icon: Radio, access: "editor" },
       { key: "automation", label: "Automation & sources", icon: Zap, access: "all" },
       { key: "ai", label: "AI providers & usage", icon: Bot, access: "admin" },
     ],

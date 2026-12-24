@@ -20,7 +20,10 @@ from .schema import untyped_schema
 def coerce(model, name: str, value):
     f = model._meta.get_field(name)
     if isinstance(f, models.BooleanField):
-        return bool(value)
+        # "False" is what older open pages send back for a value they were given as text.
+        return (
+            value.strip().lower() in ("true", "1", "on") if isinstance(value, str) else bool(value)
+        )
     if isinstance(f, models.ForeignKey):
         if value in (None, ""):
             return None
@@ -60,7 +63,9 @@ def apply(instance, fields, data, *, creating=False, create_only=()) -> list[str
 
 def val(instance, name):
     v = getattr(instance, name)
-    return v.pk if isinstance(v, models.Model) else (str(v) if v is not None else None)
+    if isinstance(v, models.Model):
+        return v.pk
+    return v if v is None or isinstance(v, bool) else str(v)
 
 
 def crud_views(

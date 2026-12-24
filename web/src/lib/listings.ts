@@ -11,6 +11,8 @@ export interface Listing {
   apply_url: string;
   closes_on: string | null;
   expires_on: string | null;
+  /** Listed by the newsroom from an official page; no person checked it. */
+  automatic?: boolean;
   // jobs
   city?: string;
   job_type?: string;
@@ -49,3 +51,6 @@ export const FUNDING = [
 
 export const label = (pairs: readonly (readonly [string, string])[], v?: string) =>
   pairs.find(([k]) => k === v)?.[1] ?? v ?? "";
+
+/** Empty when the notice does not state it, so the page simply leaves it out. */
+export const jobType = (v?: string) => (v === "unspecified" ? "" : label(JOB_TYPES, v));

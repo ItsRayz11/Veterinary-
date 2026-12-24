@@ -48,6 +48,7 @@ def _public(item: Listing, kind: str) -> dict:
         "apply_url": item.apply_url,
         "closes_on": item.closes_on,
         "expires_on": item.expires_on,
+        "automatic": item.automatic and item.moderated_by_id is None,
     }
     if isinstance(item, Job):
         data.update({"city": item.city, "job_type": item.job_type})

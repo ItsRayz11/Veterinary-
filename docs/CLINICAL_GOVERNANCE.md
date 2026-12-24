@@ -4,7 +4,7 @@ Positioning: **Veterinary clinical reference and decision-support**, not an "AI 
 
 ## Non-negotiables
 1. No dose, withdrawal period, contraindication, interaction, price, or registration is published without >= 1 linked Source.
-2. Nothing scraped, imported, or AI-extracted is published automatically. It lands in staging and needs human approval.
+2. Nothing clinical that was scraped, imported, or AI-extracted is published automatically. It lands in staging and needs human approval. The one exception is low-risk newsroom content (see the last section).
 3. AI never generates or arithmetically computes clinical values. Arithmetic is deterministic code. If no verified data: "Verified information is currently unavailable."
 4. Edits to published clinical data create a new revision; history is never overwritten. Audit log records who, what, why, source.
 5. Seed/dev data is labeled `DEVELOPMENT DATA - NOT CLINICALLY VERIFIED` in the UI and cannot carry a verified status.
@@ -38,3 +38,7 @@ Dose/withdrawal changes show old vs new, source, reviewer, date. Regulatory with
 ## Imported, not reviewed (owner decision, 2026-09-30)
 Catalogue records created by an import (generics, companies, products from a public regulator list) carry the status `imported_unverified`. By the owner's decision they are **listed on the public site** (search, drug, product, company and country pages) with a visible "Imported, not reviewed" badge and notice, `noindex` on their pages, and no place in the sitemap. The switch is `SHOW_UNVERIFIED_IMPORTS`.
 Limits that do not change: this applies only to catalogue names, never to doses, withdrawal periods, interactions, clinical notes or prices; the assistant and the interaction checker use reviewed records only; an application is never shown as a registration; a reviewer can still promote a record (a public status needs a linked source, sign-off needs a veterinarian reviewer). Legal review of the source's terms is still outstanding (`DATA_SOURCES.md`, `INGESTION.md`).
+
+## Newsroom: low-risk content without a person (owner decision, 2026-12-23)
+Jobs, scholarships, admissions, events, university and livestock-sector news, and links to books and past papers may go live after the newsroom's own checks, with no human review ([NEWSROOM.md](NEWSROOM.md)). Each page says it was published automatically and links to its source.
+Limits that do not change: anything a reader could act on medically or for food safety (doses, treatment, diagnosis, vaccines, outbreaks, recalls, withdrawal periods, residues) is held until a veterinarian reviewer approves it. `Article.objects.public()` enforces this: a clinical article without a reviewer is never public. The newsroom never writes to clinical, drug, product or price records.

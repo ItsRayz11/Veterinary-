@@ -47,6 +47,28 @@ createServer(async (req, res) => {
   // A record that does not exist: the real API answers JSON 404, which the app turns into notFound().
   if (UNKNOWN_SLUG.test(url.pathname)) return json(res, 404, { detail: "Not found." });
 
+  // Drug pages are cached, so search results preload them: answer with an empty but complete record.
+  const generic = /^\/api\/v1\/generics\/(fixture-[a-z0-9-]+)\/?$/i.exec(url.pathname);
+  if (generic)
+    return json(res, 200, {
+      name: generic[1].toUpperCase(),
+      slug: generic[1],
+      drug_class: null,
+      description: "",
+      mechanism: "",
+      disclaimer: "",
+      status: { code: "needs_verification", label: "Fixture", is_development_data: true },
+      ...Object.fromEntries(
+        ["synonyms", "ingredients", "sources", "doses", "notes", "brands"].map((k) => [k, []]),
+      ),
+    });
+
+  // One country, so the Universities filter has something to tap (e2e/states.spec.ts).
+  const country = { iso2: "PK", name: "Fixture country", currency: "PKR", regulator: "" };
+  if (url.pathname === "/api/v1/countries/") return json(res, 200, [country]);
+  if (/^\/api\/v1\/countries\/pk\/$/i.test(url.pathname))
+    return json(res, 200, { ...country, products: [] });
+
   // Endpoints that answer an object, not a bare list (public pages are prerendered from these at build).
   if (url.pathname === "/api/v1/articles/" || url.pathname === "/api/v1/catalogs-3d/")
     return json(res, 200, { count: 0, next: null, results: [] });

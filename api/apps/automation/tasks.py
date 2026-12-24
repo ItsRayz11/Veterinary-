@@ -1,4 +1,5 @@
-"""Automation tasks. Each is idempotent, bounded, logged as a JobRun; none publishes anything."""
+"""Automation tasks. Each is idempotent, bounded and logged as a JobRun. Only `newsroom` publishes,
+and only what docs/NEWSROOM.md allows without a person."""
 
 import hashlib
 import html
@@ -26,7 +27,7 @@ LINK_CHECK_LIMIT = 25
 LINK_CHECK_BUDGET = 12
 PROBE_TIMEOUT = 5
 PROBE_DEADLINE = 8  # all requests for ONE source (robots, HEAD, GET, redirects) together
-STALE_RUN_MINUTES = 15
+STALE_RUN_MINUTES = 60  # longer than the newsroom, the longest task
 FEED_MAX_ITEMS = 30
 FEED_DEADLINE = 10  # robots.txt + the feed itself, redirects included, per feed
 MAX_URL = 1000  # matches Listing.apply_url
@@ -280,6 +281,13 @@ def staff_digest() -> dict:
     return run()
 
 
+def newsroom() -> dict:
+    """Read the registered websites; write, check and publish low-risk items (apps/newsroom)."""
+    from apps.newsroom.pipeline import run
+
+    return run()
+
+
 TASKS = {
     "link-check": check_source_links,
     "feeds": run_all_feeds,
@@ -287,7 +295,10 @@ TASKS = {
     "universities-sync": universities_sync,
     "review-pipeline": review_pipeline,
     "staff-digest": staff_digest,
+    "newsroom": newsroom,
 }
+# Too long for a web request; these run in GitHub Actions only.
+OFFLINE_TASKS = frozenset({"newsroom"})
 
 
 def run_task(name: str) -> JobRun:

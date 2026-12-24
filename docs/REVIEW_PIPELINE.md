@@ -24,7 +24,7 @@ Existing data: `python manage.py backfill_sources` (also run in the production b
   reviewer/admin only, no self-approval) and is re-checked per record at execution time.
 - Drugs, doses, clinical, education: never `safe_batch`. Regulator catalogue records stay under
   the DataSource tiers in `PUBLICATION_TIERS.md`. Per CLAUDE.md, scraped data is never published
-  without review, so nothing publishes unattended.
+  without review, so nothing publishes unattended here (low-risk news is separate: `NEWSROOM.md`).
 
 ## Images / Cloudflare R2
 Only https images with an open licence (and credit + file page for CC BY) are copied; raster

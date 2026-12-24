@@ -20,9 +20,12 @@ BROKEN_SOURCE_FAILURES = 3
 
 
 def scheduled_tasks() -> list[str]:
+    from apps.newsroom.models import NewsroomSettings
+
     from .tasks import TASKS
 
-    return sorted(TASKS)
+    off = set() if NewsroomSettings.load().enabled else {"newsroom"}
+    return sorted(set(TASKS) - off)
 
 
 def missed_runs(now=None) -> list[dict]:
@@ -64,6 +67,12 @@ def _pending_price_outliers() -> int:
         status=SubmissionStatus.PENDING, kind=SubmissionKind.NEW_PRICE
     ).select_related("country")[:100]
     return sum(1 for s in pending if screen_submission(s)["outlier"])
+
+
+def newsroom_attention(now=None) -> list[dict]:
+    from apps.newsroom.status import problems
+
+    return [{**p, "section": "newsroom"} for p in problems(now)]
 
 
 def report(now=None) -> dict:
@@ -122,6 +131,7 @@ def report(now=None) -> dict:
                 "text": f"{broken} source link(s) failed {BROKEN_SOURCE_FAILURES}+ checks in a row",
             }
         )
+    items += newsroom_attention(now)
     if outliers:
         items.append(
             {

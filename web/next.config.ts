@@ -6,6 +6,9 @@ const nextConfig: NextConfig = {
   // e2e/stack.ts runs isolated copies of the build (their own page cache) from another folder.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   images: {
+    // Photos never change under the same address: keep each resized copy for 31 days, so repeat
+    // visits and crawlers do not use up the free plan's image transformations.
+    minimumCacheTTL: 2678400,
     // University photos and logos are openly licensed Wikimedia Commons files, served through
     // /_next/image so the CSP can keep `img-src 'self'`.
     remotePatterns: [

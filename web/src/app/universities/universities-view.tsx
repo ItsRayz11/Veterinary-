@@ -18,7 +18,11 @@ interface CountryRow {
 }
 
 /** The universities list. `sp` holds ?country; empty on the cached page. */
-export async function UniversitiesView({ sp }: { sp: Record<string, string | string[] | undefined> }) {
+export async function UniversitiesView({
+  sp,
+}: {
+  sp: Record<string, string | string[] | undefined>;
+}) {
   const country = typeof sp.country === "string" ? sp.country.toUpperCase() : "";
   const [rows, countries] = await Promise.all([
     apiGetAll<UniversityBrief>(`/universities/${country ? `?country=${country}` : ""}`),

@@ -4,4 +4,4 @@ Follow the master roadmap phases in [docs/ROADMAP.md](docs/ROADMAP.md). Before s
 
 Layout: `web/` Next.js frontend (read [web/AGENTS.md](web/AGENTS.md): this Next.js version has breaking changes), `api/` Django backend, `infra/`, `docs/`.
 
-Hard rules: never invent medical data, doses, prices or references; nothing scraped is published without review; calculations are deterministic code; no country-specific hardcoding; no secrets in git.
+Hard rules: never invent medical data, doses, prices or references; nothing clinical that was scraped or AI-written is published without a vet's review (low-risk newsroom items may publish automatically, see docs/NEWSROOM.md); calculations are deterministic code; no country-specific hardcoding; no secrets in git.

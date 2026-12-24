@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "apps.ai",
     "apps.content",
     "apps.marketplace",
+    "apps.newsroom",
 ]
 
 MIDDLEWARE = [

@@ -51,6 +51,18 @@ def _public(a: Article, full=False) -> dict:
         "canonical_url": a.canonical_url,
         "ai_assisted": a.ai_assisted,
         "medical": a.medical,
+        # "automatic" = no person approved it; the page says so.
+        "review": "editor" if a.reviewed_by_id else "automatic",
+        "image": {
+            "url": a.image_url,
+            "alt": a.image_alt,
+            "page_url": a.image_page_url,
+            "credit": a.image_credit,
+            "license": a.image_license,
+            "license_url": a.image_license_url,
+        }
+        if a.image_url
+        else None,
     }
     if full:
         d["body"] = a.body

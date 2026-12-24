@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Building2 } from "lucide-react";
 import { Alert, Breadcrumbs } from "@/components/ui/primitives";
 import { PageTitle } from "@/components/ui/visual";
-import { FUNDING, JOB_TYPES, LABELS, LEVELS, label, type Kind, type Listing } from "@/lib/listings";
+import { FUNDING, LABELS, LEVELS, jobType, label, type Kind, type Listing } from "@/lib/listings";
 import { ReportButton } from "./report-button";
 
 export function ListingDetail({ kind, item }: { kind: Kind; item: Listing }) {
@@ -10,7 +10,7 @@ export function ListingDetail({ kind, item }: { kind: Kind; item: Listing }) {
   const facts: [string, string][] =
     kind === "jobs"
       ? [
-          ["Type", label(JOB_TYPES, item.job_type)],
+          ["Type", jobType(item.job_type)],
           ["Location", [item.city, item.country_name].filter(Boolean).join(", ")],
         ]
       : [
@@ -57,8 +57,10 @@ export function ListingDetail({ kind, item }: { kind: Kind; item: Listing }) {
           ))}
       </div>
       <Alert tone="warn" title="Check before you apply">
-        This listing was submitted by a user and checked by a moderator. We do not employ or fund
-        anyone here. Never pay a fee to apply.
+        {item.automatic
+          ? "This listing was collected automatically from the official notice and no person has checked it. Confirm every detail there."
+          : "This listing was submitted by a user and checked by a moderator."}{" "}
+        We do not employ or fund anyone here. Never pay a fee to apply.
       </Alert>
       <p>
         <a

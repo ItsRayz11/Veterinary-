@@ -27,11 +27,12 @@ class ArticleStatus(models.TextChoices):
 
 class ArticleQuerySet(models.QuerySet):
     def public(self):
-        now = timezone.now()
+        """Approved by a person, or published by the newsroom and not clinical. A clinical article
+        without a reviewer is never public, whatever its other fields say."""
         return self.filter(
+            models.Q(reviewed_by__isnull=False) | models.Q(auto_published=True, medical=False),
             status__in=[ArticleStatus.PUBLISHED, ArticleStatus.SCHEDULED],
-            publish_at__lte=now,
-            reviewed_by__isnull=False,
+            publish_at__lte=timezone.now(),
         )
 
 
@@ -61,6 +62,16 @@ class Article(TimeStampedModel):
         default=False, help_text="Clinical content: only a veterinarian reviewer/admin may publish"
     )
     references = models.TextField(blank=True, help_text="One https URL per line")
+    auto_published = models.BooleanField(
+        default=False, editable=False, help_text="Published by the newsroom, not by a person"
+    )
+    # Names match apps.automation.images.references, so the R2 copy works for articles too.
+    image_url = models.URLField(max_length=1000, blank=True)
+    image_alt = models.CharField(max_length=200, blank=True)
+    image_page_url = models.URLField(max_length=1000, blank=True)
+    image_credit = models.CharField(max_length=300, blank=True)
+    image_license = models.CharField(max_length=80, blank=True)
+    image_license_url = models.URLField(max_length=300, blank=True)
     reject_reason = models.CharField(max_length=300, blank=True)
     revision = models.PositiveIntegerField(default=1, editable=False)
 

@@ -23,6 +23,7 @@ Active CPU does not count). The pause also took down another project on the same
 | Web (Next.js) | Vercel Hobby team shared with one other low-traffic project (owner's choice, Dec 2026); watch its Usage page | Public pages are cached (ISR) and rebuilt at most once an hour; crawlers get the cached copy, which costs no function CPU. |
 | API (Django) | Render free web service (`render.yaml`), region `ohio` | Off Vercel. Sleeps after about 15 minutes idle and wakes in about a minute; with cached pages it is called rarely. |
 | Daily jobs | GitHub Actions (`.github/workflows/scheduled-tasks.yml`) | Run the commands directly against the database; no host compute. |
+| Newsroom (daily) | GitHub Actions (`.github/workflows/newsroom.yml`) | Its own job, so a slow website cannot delay the others ([NEWSROOM.md](NEWSROOM.md)). |
 | Data import | GitHub Actions (`data-sync.yml`) | Unchanged. |
 | Database | Neon (`aws-us-east-2`) | Unchanged; Render's `ohio` region is next to it. |
 
