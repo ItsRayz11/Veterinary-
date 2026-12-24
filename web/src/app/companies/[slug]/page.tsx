@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { apiGet, type CompanyDetail } from "@/lib/api";
 import { JsonLd } from "@/components/json-ld";
 import { SITE_URL } from "@/lib/site";
@@ -7,6 +6,7 @@ import { StatusLine } from "@/components/status-line";
 import { UnverifiedNotice } from "@/components/unverified-notice";
 import { ProductTable } from "@/components/product-table";
 import { IconChip } from "@/components/ui/icons";
+import { LinkChips } from "@/components/ui/visual";
 import { Breadcrumbs, EmptyState, Section } from "@/components/ui/primitives";
 
 // Built on first visit, then cached and rebuilt at most hourly (on-demand ISR, docs/HOSTING.md).
@@ -55,7 +55,7 @@ export default async function CompanyPage({ params }: PageProps<"/companies/[slu
       <header className="space-y-2">
         <div className="flex items-center gap-3">
           <IconChip category="companies" size="lg" />
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{c.name}</h1>
+          <h1 className="text-[30px] sm:text-[40px]">{c.name}</h1>
         </div>
         <p className="text-sm text-muted">
           {c.country}
@@ -99,18 +99,10 @@ export default async function CompanyPage({ params }: PageProps<"/companies/[slu
 
       {generics.length > 0 && (
         <Section id="portfolio" title="Generic portfolio">
-          <ul className="flex flex-wrap gap-2 text-sm">
-            {generics.map(([slug, name]) => (
-              <li key={slug}>
-                <Link
-                  href={`/drugs/${slug}`}
-                  className="rounded-sm bg-surface-2 px-2 py-1 underline"
-                >
-                  {name}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <LinkChips
+            label="Generics from this company"
+            items={generics.map(([slug, name]) => ({ href: `/drugs/${slug}`, label: name }))}
+          />
         </Section>
       )}
     </div>

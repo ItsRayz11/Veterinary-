@@ -42,7 +42,7 @@ export default async function CalculatorPage({ params }: PageProps<"/calculators
           <CalcArt slug={def.slug} className="h-12 w-16" />
         </span>
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{def.title}</h1>
+          <h1 className="text-[30px] sm:text-[40px]">{def.title}</h1>
           <p className="mt-1 text-sm text-muted">{def.description}</p>
         </div>
       </div>

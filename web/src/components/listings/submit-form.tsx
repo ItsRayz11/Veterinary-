@@ -66,7 +66,7 @@ export function SubmitForm({ kind }: { kind: Kind }) {
   const fe = error?.fields ?? {};
   return (
     <form onSubmit={submit} className="mx-auto max-w-xl space-y-3" noValidate>
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Post a {L.singular}</h1>
+      <h1 className="text-[30px] sm:text-[40px]">Post a {L.singular}</h1>
       <p className="text-sm text-muted">
         Post only real opportunities you can link to. Listings are moderated and expire at the
         closing date (or after 90 days).
@@ -154,7 +154,7 @@ export function SubmitForm({ kind }: { kind: Kind }) {
       <Field id="closes_on" label="Closing date (optional)" error={fe.closes_on}>
         <TextInput id="closes_on" name="closes_on" type="date" error={fe.closes_on} />
       </Field>
-      <Button type="submit" loading={busy}>
+      <Button type="submit" className="w-full sm:w-auto" loading={busy}>
         Submit for review
       </Button>
     </form>

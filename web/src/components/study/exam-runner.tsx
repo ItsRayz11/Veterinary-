@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Button, Field, Skeleton, TextInput } from "@/components/ui/forms";
-import { Alert, DataTable, td, th } from "@/components/ui/primitives";
+import { Alert, DataTable, td } from "@/components/ui/primitives";
 import { ClientApiError, apiFetch, apiSend } from "@/lib/client-api";
 import { useUser } from "@/lib/use-user";
 import type { ExamDetail, ExamQuestion } from "./types";
@@ -164,7 +164,7 @@ function Results({ exam }: { exam: ExamDetail }) {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Results</h1>
+        <h1 className="text-[30px] sm:text-[40px]">Results</h1>
         <p className="text-2xl font-semibold">
           {score}/{total}{" "}
           <span className="text-base text-muted">({Math.round((100 * score) / total)}%)</span>
@@ -175,14 +175,7 @@ function Results({ exam }: { exam: ExamDetail }) {
           {weak.map((t) => t.topic).join(", ")}
         </Alert>
       )}
-      <DataTable caption="Score by topic">
-        <thead>
-          <tr>
-            <th className={th}>Topic</th>
-            <th className={th}>Correct</th>
-            <th className={th}>Percent</th>
-          </tr>
-        </thead>
+      <DataTable caption="Score by topic" columns={["Topic", "Correct", "Percent"]}>
         <tbody>
           {topics.map((t) => (
             <tr key={t.topic}>

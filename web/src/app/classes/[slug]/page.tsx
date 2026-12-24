@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { apiGet } from "@/lib/api";
 import { IconChip } from "@/components/ui/icons";
 import { Breadcrumbs, EmptyState } from "@/components/ui/primitives";
-import { FeatureCard } from "@/components/ui/visual";
+import { LinkChips, LinkList } from "@/components/ui/visual";
 
 // Built on first visit, then cached and rebuilt at most hourly (on-demand ISR, docs/HOSTING.md).
 export const revalidate = 3600;
@@ -43,33 +42,24 @@ export default async function ClassPage({ params }: PageProps<"/classes/[slug]">
       />
       <div className="flex items-center gap-3">
         <IconChip category="classes" size="lg" />
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{c.name}</h1>
+        <h1 className="text-[30px] sm:text-[40px]">{c.name}</h1>
       </div>
       {c.children.length > 0 && (
-        <p className="flex flex-wrap gap-3 text-sm">
-          {c.children.map((k) => (
-            <Link key={k.slug} className="text-primary underline" href={`/classes/${k.slug}`}>
-              {k.name}
-            </Link>
-          ))}
-        </p>
+        <LinkChips
+          label={`Groups of ${c.name.toLowerCase()}`}
+          items={c.children.map((k) => ({ href: `/classes/${k.slug}`, label: k.name }))}
+        />
       )}
       {c.generics.length === 0 ? (
         <EmptyState title="No reviewed drugs in this class yet." />
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {c.generics.map((g) => (
-            <li key={g.slug}>
-              <FeatureCard
-                layout="row"
-                href={`/drugs/${g.slug}`}
-                category="medicines"
-                title={g.name}
-                desc={g.drug_class ?? undefined}
-              />
-            </li>
-          ))}
-        </ul>
+        <LinkList
+          items={c.generics.map((g) => ({
+            href: `/drugs/${g.slug}`,
+            title: g.name,
+            desc: g.drug_class && g.drug_class !== c.name ? g.drug_class : undefined,
+          }))}
+        />
       )}
     </div>
   );

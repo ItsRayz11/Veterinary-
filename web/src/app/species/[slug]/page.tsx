@@ -3,8 +3,8 @@ import Link from "next/link";
 import { apiGet } from "@/lib/api";
 import { SpeciesPhoto, speciesCredit } from "@/components/ui/species-photo";
 import { HelpTip } from "@/components/ui/help-tip";
-import { RelatedResources } from "@/components/ui/visual";
-import { Alert, Breadcrumbs, DataTable, td, th } from "@/components/ui/primitives";
+import { LinkChips, RelatedResources } from "@/components/ui/visual";
+import { Alert, Breadcrumbs, DataTable, td } from "@/components/ui/primitives";
 
 // Built on first visit, then cached and rebuilt at most hourly (on-demand ISR, docs/HOSTING.md).
 export const revalidate = 3600;
@@ -63,7 +63,7 @@ export default async function SpeciesPage({ params }: PageProps<"/species/[slug]
           className="h-24 w-32 shrink-0 rounded-xl sm:h-28 sm:w-40"
         />
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{s.name}</h1>
+          <h1 className="text-[30px] sm:text-[40px]">{s.name}</h1>
           {speciesCredit(s.slug) && (
             <p className="mt-1 text-xs text-muted">
               Photo: {speciesCredit(s.slug)!.credit}, {speciesCredit(s.slug)!.license}.{" "}
@@ -91,13 +91,10 @@ export default async function SpeciesPage({ params }: PageProps<"/species/[slug]
         </Alert>
       )}
       {s.children.length > 0 && (
-        <p className="flex flex-wrap gap-3 text-sm">
-          {s.children.map((c) => (
-            <Link key={c.slug} className="text-primary underline" href={`/species/${c.slug}`}>
-              {c.name}
-            </Link>
-          ))}
-        </p>
+        <LinkChips
+          label={`Kinds of ${s.name.toLowerCase()}`}
+          items={s.children.map((c) => ({ href: `/species/${c.slug}`, label: c.name }))}
+        />
       )}
       {s.authorized_medicines.length > 0 && (
         <section aria-labelledby="authorized" className="space-y-2">
@@ -110,15 +107,11 @@ export default async function SpeciesPage({ params }: PageProps<"/species/[slug]
               reviewer.
             </HelpTip>
           </h2>
-          <DataTable caption={`Medicines with a regulator-stated authorisation for ${s.name}`}>
-            <thead>
-              <tr>
-                <th className={th}>Drug</th>
-                <th className={th}>Class</th>
-                <th className={th}>Products</th>
-                <th className={th}>Countries</th>
-              </tr>
-            </thead>
+          <DataTable
+            caption={`Medicines with a regulator-stated authorisation for ${s.name}`}
+            rows={s.authorized_medicines.length}
+            columns={["Drug", "Class", "Products", "Countries"]}
+          >
             <tbody>
               {s.authorized_medicines.map((m) => (
                 <tr key={m.slug}>
@@ -146,14 +139,11 @@ export default async function SpeciesPage({ params }: PageProps<"/species/[slug]
               Doses are never copied from another species or inferred from a drug name.
             </HelpTip>
           </h2>
-          <DataTable caption={`Drugs with reviewed doses for ${s.name}`}>
-            <thead>
-              <tr>
-                <th className={th}>Drug</th>
-                <th className={th}>Class</th>
-                <th className={th}>Doses</th>
-              </tr>
-            </thead>
+          <DataTable
+            caption={`Drugs with reviewed doses for ${s.name}`}
+            rows={s.generics.length}
+            columns={["Drug", "Class", "Doses"]}
+          >
             <tbody>
               {s.generics.map((g) => (
                 <tr key={g.slug}>

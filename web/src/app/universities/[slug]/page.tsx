@@ -64,7 +64,7 @@ export default async function UniversityPage({ params }: PageProps<"/universitie
       <header className="glass overflow-hidden rounded-[var(--radius-xl)]">
         <div className="grid md:grid-cols-[1fr_20rem]">
           <div className="space-y-3 p-5 sm:p-8">
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{u.name}</h1>
+            <h1 className="text-[30px] sm:text-[40px]">{u.name}</h1>
             <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
               <Link
                 href={`/countries/${u.country}`}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { apiGetAll, isOutage, type UniversityBrief } from "@/lib/api";
 import credits from "@/lib/image-credits.json";
-import { Breadcrumbs, DataTable, PageHeader, Section, td, th } from "@/components/ui/primitives";
+import { Breadcrumbs, DataTable, PageHeader, Section, td } from "@/components/ui/primitives";
 
 // Cached and rebuilt at most hourly: crawlers and visitors are served the saved page, so
 // they never wake the API or use function CPU (docs/HOSTING.md).
@@ -91,15 +91,10 @@ export default async function CreditsPage() {
       </Section>
 
       <Section id="species" title="Species photographs">
-        <DataTable caption="Species photographs, authors and licences">
-          <thead>
-            <tr>
-              <th className={th}>Species</th>
-              <th className={th}>Author</th>
-              <th className={th}>Licence</th>
-              <th className={th}>Source</th>
-            </tr>
-          </thead>
+        <DataTable
+          caption="Species photographs, authors and licences"
+          columns={["Species", "Author", "Licence", "Source"]}
+        >
           <tbody>
             {species.map(([slug, c]) => (
               <tr key={slug}>
@@ -127,15 +122,10 @@ export default async function CreditsPage() {
 
       {unis.length > 0 && (
         <Section id="universities" title="University images">
-          <DataTable caption="University images, authors and licences">
-            <thead>
-              <tr>
-                <th className={th}>University</th>
-                <th className={th}>Author</th>
-                <th className={th}>Licence</th>
-                <th className={th}>Source</th>
-              </tr>
-            </thead>
+          <DataTable
+            caption="University images, authors and licences"
+            columns={["University", "Author", "Licence", "Source"]}
+          >
             <tbody>
               {unis.map((u) => (
                 <tr key={u.slug}>

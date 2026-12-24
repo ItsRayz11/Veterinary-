@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Field, Select, Skeleton } from "@/components/ui/forms";
-import { DataTable, EmptyState, td, th } from "@/components/ui/primitives";
+import { DataTable, EmptyState, td } from "@/components/ui/primitives";
 import { apiFetch } from "@/lib/client-api";
 
 interface Comparison {
@@ -93,16 +93,11 @@ export function PriceComparison({ slug }: { slug: string }) {
         const rows = p.rows.filter((r) => !country || r.country === country);
         if (!rows.length) return null;
         return (
-          <DataTable key={p.pack} caption={`Prices for ${p.pack}`}>
-            <thead>
-              <tr>
-                {["Country", "Type", "Price", `Per ${p.unit}`, "Indicative", "Date"].map((h) => (
-                  <th key={h} scope="col" className={th}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
+          <DataTable
+            key={p.pack}
+            caption={`Prices for ${p.pack}`}
+            columns={["Country", "Type", "Price", `Per ${p.unit}`, "Indicative", "Date"]}
+          >
             <tbody>
               {rows.map((r) => (
                 <tr key={`${r.country}-${r.price_type}`}>
@@ -184,16 +179,10 @@ export function RetailerOffers({ slug }: { slug: string }) {
           </Select>
         </Field>
       )}
-      <DataTable caption="Participating retailers">
-        <thead>
-          <tr>
-            {["Retailer", "Pack", "Price", "Stock", "Price date"].map((h) => (
-              <th key={h} scope="col" className={th}>
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
+      <DataTable
+        caption="Participating retailers"
+        columns={["Retailer", "Pack", "Price", "Stock", "Price date"]}
+      >
         <tbody>
           {shown.map((o, i) => (
             <tr key={i}>

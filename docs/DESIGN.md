@@ -18,14 +18,14 @@ The web app looks like a well-made reference book, not a marketing site. Colour 
 
 ## Tokens (`web/src/app/globals.css`)
 
-| Role | Light | Dark |
-| --- | --- | --- |
-| Page `--bg` | #f6f7f7 | #0d1213 |
-| Card `--surface` | #ffffff | #131a1b |
-| Raised / input `--surface-2` | #eef1f1 | #1b2425 |
-| Border `--border` | #dde3e3 | #2a3537 |
+| Role                                        | Light                       | Dark                        |
+| ------------------------------------------- | --------------------------- | --------------------------- |
+| Page `--bg`                                 | #f6f7f7                     | #0d1213                     |
+| Card `--surface`                            | #ffffff                     | #131a1b                     |
+| Raised / input `--surface-2`                | #eef1f1                     | #1b2425                     |
+| Border `--border`                           | #dde3e3                     | #2a3537                     |
 | Text `--text` / `--text-2` / `--text-muted` | #121a1c / #3e4b51 / #56646b | #e9eff0 / #b9c5c8 / #94a3a7 |
-| Accent `--primary` | #0b6e6e | #4fb8b3 |
+| Accent `--primary`                          | #0b6e6e                     | #4fb8b3                     |
 
 `src/lib/contrast.test.ts` enforces 4.5:1 for every text pair in both themes. Add new pairs there.
 
@@ -47,7 +47,17 @@ The web app looks like a well-made reference book, not a marketing site. Colour 
   grid; the country map is for `md` and up.
 - Show what exists. A count of zero is left out, and an empty section is not advertised: it is named
   once, quietly, as "in preparation". The menu still lists every section.
-- Lists of equal items are rows (icon, title, one line, arrow), not identical tall cards.
+- Lists of equal items are rows (icon, title, one line, arrow), not identical tall cards
+  (`LinkList` in `ui/visual.tsx`).
+- Tables never scroll sideways on phones. `DataTable` with `columns` turns each row into a titled
+  block with labelled values below `sm`; pass `rows` and a table over 12 rows gets "Show all". Empty
+  cells are left out. Admin tables draw their own header and keep the scrolling layout.
+- Filters and sibling links are chips (`LinkChips`): one swiped line on phones with the current one
+  first, wrapped from `sm`.
+- Breadcrumbs are one back link to the parent page on phones and the full trail from `sm`.
+- The footer's site map is for `md` and up; phones have the same links under **More**.
+- Text boxes use 16px text below `lg`, because iOS zooms the page into anything smaller. Buttons,
+  chips and rows are at least 44px tall; links inside a table block are at least 32px.
 
 ## Motion
 
@@ -60,4 +70,3 @@ colour or border step; press is a 0.97-0.985 scale. No looping motion.
   other browsers show the final state. Use it once or twice on a page, not on every section.
 - **Direct:** the dilution jar (`dilution-demo.tsx`) follows the visitor's own slider.
 - **Reduced motion:** scroll-linked motion is off; the hero entrance becomes a fade.
-

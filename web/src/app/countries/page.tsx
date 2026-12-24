@@ -17,11 +17,14 @@ export const metadata: Metadata = {
 interface CountryRow {
   iso2: string;
   name: string;
-  currency: string;
+  registrations?: number;
 }
 
 export default async function CountriesIndex() {
-  const rows = await apiGet<CountryRow[]>("/countries/");
+  // Countries with a product list first; the API's own order is kept within each group.
+  const rows = (await apiGet<CountryRow[]>("/countries/")).sort(
+    (a, b) => Number(!!b.registrations) - Number(!!a.registrations),
+  );
   return (
     <div className="space-y-4">
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Countries" }]} />
@@ -40,7 +43,11 @@ export default async function CountriesIndex() {
                 href={`/countries/${c.iso2}`}
                 category="countries"
                 title={c.name}
-                desc={`Prices in ${c.currency}`}
+                desc={
+                  c.registrations
+                    ? `${c.registrations.toLocaleString("en")} registrations`
+                    : "Product list in preparation"
+                }
                 lead={<Flag iso2={c.iso2} className="h-10 w-14" />}
               />
             </li>

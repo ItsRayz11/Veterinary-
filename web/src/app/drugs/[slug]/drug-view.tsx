@@ -8,7 +8,7 @@ import { SourcesList } from "@/components/sources-list";
 import { StatusLine } from "@/components/status-line";
 import { UnverifiedNotice } from "@/components/unverified-notice";
 import { IconChip } from "@/components/ui/icons";
-import { MetadataBadge, RelatedResources } from "@/components/ui/visual";
+import { LinkChips, MetadataBadge, RelatedResources } from "@/components/ui/visual";
 import {
   Alert,
   Breadcrumbs,
@@ -17,7 +17,6 @@ import {
   Section,
   SectionNav,
   td,
-  th,
 } from "@/components/ui/primitives";
 
 const KIND: Record<string, string> = {
@@ -101,22 +100,30 @@ export async function DrugView({
           }}
         />
       )}
-      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Drugs" }, { label: g.name }]} />
+      <Breadcrumbs
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Drug classes", href: "/classes" },
+          { label: g.name },
+        ]}
+      />
       <header className="space-y-2">
         <div className="flex items-center gap-3">
           <IconChip category="medicines" size="lg" />
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{g.name}</h1>
+          <h1 className="text-[30px] sm:text-[40px]">{g.name}</h1>
         </div>
         {g.drug_class && (
           <div>
             <MetadataBadge tone="teal">{g.drug_class}</MetadataBadge>
           </div>
         )}
-        <p className="text-sm text-muted">
-          {[g.drug_class, g.ingredients.length > 1 ? g.ingredients.join(" + ") : null]
+        <p className="text-sm text-muted empty:hidden">
+          {[
+            g.ingredients.length > 1 ? g.ingredients.join(" + ") : null,
+            g.synonyms.length ? `Also: ${g.synonyms.join(", ")}` : null,
+          ]
             .filter(Boolean)
-            .join(" · ") || "Generic medicine"}
-          {g.synonyms.length > 0 && ` · Also: ${g.synonyms.join(", ")}`}
+            .join(" · ") || (g.drug_class ? null : "Generic medicine")}
         </p>
         <StatusLine status={g.status} />
       </header>
@@ -162,44 +169,34 @@ export async function DrugView({
       {hasDosing && (
         <Section id="dosing" title="Dosing by species" category="calculators">
           {(speciesInDoses.length > 0 || species) && (
-            <p className="mb-2 flex flex-wrap gap-2 text-sm">
-              <Link
-                href={`/drugs/${g.slug}`}
-                className={species ? "text-primary underline" : "font-medium"}
-              >
-                All species
-              </Link>
-              {speciesInDoses.map(([s, name]) => (
-                <Link
-                  key={s}
-                  href={`/drugs/${g.slug}?species=${s}`}
-                  className={species === s ? "font-medium" : "text-primary underline"}
-                >
-                  {name}
-                </Link>
-              ))}
-            </p>
+            <div className="mb-3">
+              <LinkChips
+                label="Filter doses by species"
+                items={[
+                  { href: `/drugs/${g.slug}`, label: "All species", current: !species },
+                  ...speciesInDoses.map(([s, name]) => ({
+                    href: `/drugs/${g.slug}?species=${s}`,
+                    label: name,
+                    current: species === s,
+                  })),
+                ]}
+              />
+            </div>
           )}
           {g.doses.length ? (
-            <DataTable caption={`Reference doses for ${g.name}`}>
-              <thead>
-                <tr>
-                  {[
-                    "Species",
-                    "Indication",
-                    "Route",
-                    "Dose",
-                    "Frequency",
-                    "Duration",
-                    "Status",
-                    "",
-                  ].map((h, i) => (
-                    <th key={`${h}-${i}`} scope="col" className={th}>
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
+            <DataTable
+              caption={`Reference doses for ${g.name}`}
+              columns={[
+                "Species",
+                "Indication",
+                "Route",
+                "Dose",
+                "Frequency",
+                "Duration",
+                "Status",
+                "",
+              ]}
+            >
               <tbody>
                 {g.doses.map((d) => (
                   <tr key={d.id}>
@@ -282,34 +279,28 @@ export async function DrugView({
       )}
 
       <Section id="brands" title={`Brands (${g.brands.length})`} category="companies">
-        <p className="mb-2 flex flex-wrap gap-2 text-sm">
-          <Link
-            href={`/drugs/${g.slug}`}
-            className={country ? "text-primary underline" : "font-medium"}
-          >
-            All countries
-          </Link>
-          {countries.map((c) => (
-            <Link
-              key={c.iso2}
-              href={`/drugs/${g.slug}?country=${c.iso2}`}
-              className={country === c.iso2 ? "font-medium" : "text-primary underline"}
-            >
-              {c.name}
-            </Link>
-          ))}
-        </p>
+        {/* Offered only when there is something to choose between, or a filter to clear. */}
+        {(country || new Set(g.brands.flatMap((b) => b.countries)).size > 1) && (
+          <div className="mb-3">
+            <LinkChips
+              label="Filter brands by country"
+              items={[
+                { href: `/drugs/${g.slug}`, label: "All countries", current: !country },
+                ...countries.map((c) => ({
+                  href: `/drugs/${g.slug}?country=${c.iso2}`,
+                  label: c.name,
+                  current: country === c.iso2,
+                })),
+              ]}
+            />
+          </div>
+        )}
         {g.brands.length ? (
-          <DataTable caption={`Brands containing ${g.name}`}>
-            <thead>
-              <tr>
-                {["Brand", "Manufacturer", "Countries", "Status"].map((h) => (
-                  <th key={h} scope="col" className={th}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
+          <DataTable
+            caption={`Brands containing ${g.name}`}
+            rows={g.brands.length}
+            columns={["Brand", "Manufacturer", "Countries", "Status"]}
+          >
             <tbody>
               {g.brands.map((b) => (
                 <tr key={b.slug}>

@@ -92,10 +92,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                 clinical judgement or the product label.
               </p>
             </div>
+            {/* Phones have the same map in the "More" sheet, one tap away on every page. */}
             {SITE_MAP.map((g) => (
-              <nav key={g.title} aria-label={g.title}>
+              <nav key={g.title} aria-label={g.title} className="hidden md:block">
                 <h2 className="text-sm font-medium text-text">{g.title}</h2>
-                <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm md:grid-cols-1">
+                <ul className="mt-3 grid gap-y-1 text-sm">
                   {g.links.map((l) => (
                     <li key={l.href}>
                       <Link

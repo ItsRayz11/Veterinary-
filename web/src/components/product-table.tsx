@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { Brand } from "@/lib/api";
-import { CategoryIcon } from "@/components/ui/icons";
-import { td, th } from "@/components/ui/primitives";
+import { DataTable, td } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status-badge";
 
 const PAGE_SIZE = 50;
@@ -62,81 +61,62 @@ export function ProductTable({
         />
         <p className="text-sm text-muted" aria-live="polite">
           {filtered.length === products.length
-            ? `${products.length} products`
+            ? `${products.length} ${products.length === 1 ? "product" : "products"}`
             : `${filtered.length} of ${products.length} products`}
           {onePageOf > 0 && ` on this page, ${onePageOf.toLocaleString("en")} in all`}
         </p>
       </div>
 
-      <div className="card max-h-[70vh] overflow-auto">
-        <table className="data-table w-full min-w-[32rem] border-collapse text-left text-sm">
-          <caption className="sr-only">{caption}</caption>
-          <thead>
+      <DataTable
+        caption={caption}
+        rows={rows.length}
+        columns={[
+          "Brand",
+          "Generic",
+          ...(showManufacturer ? ["Manufacturer"] : []),
+          ...(showCountries ? ["Countries"] : []),
+        ]}
+      >
+        <tbody>
+          {rows.length === 0 && (
             <tr>
-              <th scope="col" className={th}>
-                Brand
-              </th>
-              <th scope="col" className={th}>
-                Generic
-              </th>
-              {showManufacturer && (
-                <th scope="col" className={th}>
-                  Manufacturer
-                </th>
-              )}
-              {showCountries && (
-                <th scope="col" className={th}>
-                  Countries
-                </th>
-              )}
+              <td className={td} colSpan={2 + Number(showManufacturer) + Number(showCountries)}>
+                No products match &ldquo;{query}&rdquo;.
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 && (
-              <tr>
-                <td className={td} colSpan={2 + Number(showManufacturer) + Number(showCountries)}>
-                  No products match &ldquo;{query}&rdquo;.
-                </td>
-              </tr>
-            )}
-            {rows.map((p) => (
-              <tr key={p.slug}>
-                <td className={td}>
-                  <CategoryIcon
-                    category="medicines"
-                    size={14}
-                    className="mr-1.5 inline-block align-[-2px] text-muted"
-                  />
-                  <Link className="text-primary underline" href={`/products/${p.slug}`}>
-                    {p.brand_name}
-                  </Link>
-                  {p.status.is_unverified_import && (
-                    <span className="ml-2 align-middle">
-                      <StatusBadge status="imported" />
-                    </span>
-                  )}
-                </td>
-                <td className={td}>
-                  <Link className="text-primary underline" href={`/drugs/${p.generic}`}>
-                    {p.generic_name}
-                  </Link>
-                </td>
-                {showManufacturer && (
-                  <td className={td}>
-                    <Link
-                      className="text-primary underline"
-                      href={`/companies/${p.manufacturer.slug}`}
-                    >
-                      {p.manufacturer.name}
-                    </Link>
-                  </td>
+          )}
+          {rows.map((p) => (
+            <tr key={p.slug}>
+              <td className={td}>
+                <Link className="text-primary underline" href={`/products/${p.slug}`}>
+                  {p.brand_name}
+                </Link>
+                {p.status.is_unverified_import && (
+                  <span className="ml-2 align-middle">
+                    <StatusBadge status="imported" />
+                  </span>
                 )}
-                {showCountries && <td className={td}>{p.countries.join(", ") || "–"}</td>}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+              </td>
+              <td className={td}>
+                <Link className="text-primary underline" href={`/drugs/${p.generic}`}>
+                  {p.generic_name}
+                </Link>
+              </td>
+              {showManufacturer && (
+                <td className={td}>
+                  <Link
+                    className="text-primary underline"
+                    href={`/companies/${p.manufacturer.slug}`}
+                  >
+                    {p.manufacturer.name}
+                  </Link>
+                </td>
+              )}
+              {showCountries && <td className={td}>{p.countries.join(", ") || "–"}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </DataTable>
 
       {pages > 1 && (
         <nav aria-label="Pagination" className="flex items-center justify-between text-sm">

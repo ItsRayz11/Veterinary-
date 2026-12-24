@@ -32,8 +32,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Search</h1>
-      <SearchBox key={q} autoFocus initialQuery={q} />
+      <h1 className="text-[30px] sm:text-[40px]">Search</h1>
+      <SearchBox key={q} autoFocus={!q} initialQuery={q} />
       {failed && (
         <Alert tone="danger">Search is unavailable right now. Please try again shortly.</Alert>
       )}
@@ -101,10 +101,17 @@ function Group({
       <ul className="mt-1 card divide-y divide-border">
         {items.map((i) => (
           <li key={i.href}>
-            <Link href={i.href} className="flex items-center gap-2 px-3 py-2 hover:bg-surface-2">
+            <Link
+              href={i.href}
+              className="flex min-h-12 items-center gap-3 px-4 py-2.5 hover:bg-surface-2 active:bg-surface-2"
+            >
               <CategoryIcon category={category} size={16} className="shrink-0 text-muted" />
-              <span className="font-medium">{i.main}</span>
-              {i.sub && <span className="ml-2 text-sm text-muted">{i.sub}</span>}
+              <span className="min-w-0">
+                <span className="font-medium">{i.main}</span>
+                {i.sub && (
+                  <span className="block text-sm text-muted sm:ml-2 sm:inline">{i.sub}</span>
+                )}
+              </span>
             </Link>
           </li>
         ))}
