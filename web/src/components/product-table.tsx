@@ -19,11 +19,14 @@ export function ProductTable({
   caption,
   showManufacturer = true,
   showCountries = false,
+  onePageOf = 0,
 }: {
   products: Brand[];
   caption: string;
   showManufacturer?: boolean;
   showCountries?: boolean;
+  /** Set to the full total when `products` is one page of a longer list: the labels then say so. */
+  onePageOf?: number;
 }) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
@@ -54,13 +57,14 @@ export function ProductTable({
             setQuery(e.target.value);
             setPage(0);
           }}
-          placeholder="Filter by brand, generic or manufacturer"
+          placeholder={onePageOf ? "Filter this page" : "Filter by brand, generic or manufacturer"}
           className="neo-inset min-h-11 w-full max-w-md rounded-lg border border-border px-3 text-sm focus:border-primary"
         />
         <p className="text-sm text-muted" aria-live="polite">
           {filtered.length === products.length
             ? `${products.length} products`
             : `${filtered.length} of ${products.length} products`}
+          {onePageOf > 0 && ` on this page, ${onePageOf.toLocaleString("en")} in all`}
         </p>
       </div>
 

@@ -67,7 +67,53 @@ createServer(async (req, res) => {
   const country = { iso2: "PK", name: "Fixture country", currency: "PKR", regulator: "" };
   if (url.pathname === "/api/v1/countries/") return json(res, 200, [country]);
   if (/^\/api\/v1\/countries\/pk\/$/i.test(url.pathname))
-    return json(res, 200, { ...country, products: [] });
+    return json(res, 200, { ...country, product_count: 0, page: 1, pages: 1, products: [] });
+
+  // Enough of each list for the home and study pages to show their real sections, not empty ones.
+  const rows = {
+    "/api/v1/species/": ["cattle", "sheep", "goat", "horse", "dog", "cat"].map((slug) => ({
+      slug,
+      name: `FIXTURE-${slug}`,
+      parent: null,
+    })),
+    "/api/v1/drug-classes/": [9, 4].map((n) => ({
+      slug: `fixture-class-${n}`,
+      name: `FIXTURE-class-${n}`,
+      parent: null,
+      generic_count: n,
+    })),
+    "/api/v1/study/books/": [1, 2, 3, 4, 5].map((n) => ({
+      title: `FIXTURE-book-${n}`,
+      authors: "FIXTURE author",
+      edition: "",
+      isbn: "",
+      subject: null,
+      url: `https://example.org/book-${n}`,
+      note: "FIXTURE note",
+    })),
+  }[url.pathname];
+  if (rows) return json(res, 200, rows);
+  // Their detail pages, which the links above preload.
+  const species = /^\/api\/v1\/species\/(cattle|sheep|goat|horse|dog|cat)\/$/.exec(url.pathname);
+  if (species)
+    return json(res, 200, {
+      slug: species[1],
+      name: `FIXTURE-${species[1]}`,
+      is_food_producing: false,
+      parent: null,
+      children: [],
+      generics: [],
+      authorized_medicines: [],
+    });
+  const drugClass = /^\/api\/v1\/drug-classes\/(fixture-class-\d)\/$/.exec(url.pathname);
+  if (drugClass)
+    return json(res, 200, {
+      slug: drugClass[1],
+      name: drugClass[1].toUpperCase(),
+      ancestors: [],
+      children: [],
+      generics: [],
+    });
 
   // Endpoints that answer an object, not a bare list (public pages are prerendered from these at build).
   if (url.pathname === "/api/v1/articles/" || url.pathname === "/api/v1/catalogs-3d/")

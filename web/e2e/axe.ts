@@ -6,10 +6,12 @@ import { expect } from "./fixtures";
 export async function scan(page: Page, label: string) {
   // Measure what people see once the page has settled: during an entrance fade, text is briefly
   // semi-transparent and its contrast is (correctly) lower, which made results depend on timing.
+  // Scroll-linked animations are skipped: they follow the scrollbar and never "finish".
   await page.evaluate(() =>
     Promise.all(
       document
         .getAnimations()
+        .filter((a) => a.timeline === document.timeline)
         .filter((a) => a.effect?.getTiming().iterations !== Infinity)
         .map((a) => a.finished.catch(() => undefined)),
     ),

@@ -229,7 +229,10 @@ export function DocumentCard({
   );
 }
 
-/** Country header: flag, name, regulator, outline map and real catalogue figures. */
+/**
+ * Country header: flag, name, regulator and real catalogue figures. A count of zero is left out (the
+ * page says below what is still in preparation), and the outline map is for wider screens.
+ */
 export function CountryHero({
   iso2,
   name,
@@ -269,15 +272,19 @@ export function CountryHero({
               )}
             </div>
           </div>
-          <dl className="mt-5 grid grid-cols-2 gap-3 sm:max-w-md">
-            <div className="card tone-teal p-3">
-              <dt className="flex items-center gap-1.5 text-xs text-muted">
-                <Pill size={14} aria-hidden="true" className="text-muted" />
-                Products listed
-              </dt>
-              <dd className="mt-1 text-2xl font-medium tabular-nums">{productCount}</dd>
-            </div>
-            {universityCount !== undefined && (
+          <dl className="mt-5 grid grid-cols-2 gap-3 empty:hidden sm:max-w-md">
+            {productCount > 0 && (
+              <div className="card p-3">
+                <dt className="flex items-center gap-1.5 text-xs text-muted">
+                  <Pill size={14} aria-hidden="true" className="text-muted" />
+                  Products listed
+                </dt>
+                <dd className="mt-1 text-2xl font-medium tabular-nums">
+                  {productCount.toLocaleString("en")}
+                </dd>
+              </div>
+            )}
+            {!!universityCount && (
               <div className="card card-link tone-blue relative p-3">
                 <dt className="flex items-center gap-1.5 text-xs text-muted">
                   <CategoryIcon category="universities" size={14} className="text-muted" />
@@ -294,7 +301,7 @@ export function CountryHero({
                 </dd>
               </div>
             )}
-            {currency && (
+            {currency && (productCount > 0 || !!universityCount) && (
               <div className="card tone-amber p-3">
                 <dt className="flex items-center gap-1.5 text-xs text-muted">
                   <Coins size={14} aria-hidden="true" className="text-muted" />
@@ -305,7 +312,7 @@ export function CountryHero({
             )}
           </dl>
         </div>
-        <figure className="mx-auto w-full max-w-[18rem] md:max-w-[22rem]">
+        <figure className="hidden w-full max-w-[22rem] md:block">
           <CountryMap iso2={iso2} name={name} />
           <figcaption className="mt-1 text-center text-xs text-muted">
             Outline: Natural Earth, public domain.{" "}
