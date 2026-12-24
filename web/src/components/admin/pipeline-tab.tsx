@@ -263,18 +263,20 @@ function GroupItems({
           const [it, itLabel] = IMAGE_TONE[i.image_state] ?? ["muted", i.image_state];
           return (
             <li key={`${i.model}-${i.id}`} className="flex min-w-0 items-start gap-2 p-2">
-              <input
-                type="checkbox"
-                className="mt-1 size-5 shrink-0"
-                checked={isSelected(i)}
-                onChange={() => toggle(i)}
-                aria-label={`Select ${i.label}`}
-              />
+              <label className="-my-1 -ml-1 flex size-11 shrink-0 cursor-pointer items-center justify-center lg:size-8">
+                <input
+                  type="checkbox"
+                  className="size-5"
+                  checked={isSelected(i)}
+                  onChange={() => toggle(i)}
+                  aria-label={`Select ${i.label}`}
+                />
+              </label>
               <div className="min-w-0 flex-1 text-sm">
                 <button
                   type="button"
                   onClick={() => onOpen(i)}
-                  className="break-words text-left font-medium text-primary underline"
+                  className="min-h-9 break-words text-left font-medium text-primary underline lg:min-h-0"
                 >
                   {i.label}
                 </button>
@@ -320,7 +322,9 @@ export function PipelineTab({
 }) {
   const [by, setBy] = useState<string>("recommendation");
   const [filters, setFilters] = useState<Record<string, string>>({});
+  const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
+  const [moreFilters, setMoreFilters] = useState(false);
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [facets, setFacets] = useState<Facets | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -329,6 +333,12 @@ export function PipelineTab({
   const [filterSel, setFilterSel] = useState<Record<string, string> | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [opening, setOpening] = useState<{ model: string; id: number } | null>(null);
+
+  // One request once typing stops, not one per letter.
+  useEffect(() => {
+    const t = setTimeout(() => setQ(search), 350);
+    return () => clearTimeout(t);
+  }, [search]);
 
   const active = { ...filters, ...(q.trim() ? { q: q.trim() } : {}) };
   const activeKey = JSON.stringify(active);
@@ -379,6 +389,7 @@ export function PipelineTab({
     : selected.size
       ? { kind: "ids", ids: [...selected.values()] }
       : null;
+  const chosen = Object.keys(filters).filter((k) => k !== "scope").length;
   const refresh = () => {
     setVersion((v) => v + 1);
     setSelected(new Map());
@@ -397,9 +408,9 @@ export function PipelineTab({
               <TextInput
                 id="pl-q"
                 type="search"
-                value={q}
+                value={search}
                 maxLength={100}
-                onChange={(e) => setQ(e.target.value)}
+                onChange={(e) => setSearch(e.target.value)}
               />
             </Field>
           </div>
@@ -422,6 +433,14 @@ export function PipelineTab({
               ))}
             </Select>
           </Field>
+          <Button
+            variant="secondary"
+            className="sm:hidden"
+            aria-expanded={moreFilters}
+            onClick={() => setMoreFilters(!moreFilters)}
+          >
+            {moreFilters ? "Fewer filters" : `More filters${chosen ? ` (${chosen} on)` : ""}`}
+          </Button>
           {(
             [
               ["model", "Record type", facets?.type],
@@ -430,23 +449,25 @@ export function PipelineTab({
               ["recommendation", "Recommended action", facets?.recommendation],
             ] as const
           ).map(([k, label, opts]) => (
-            <Field key={k} id={`pl-${k}`} label={label}>
-              <Select
-                id={`pl-${k}`}
-                value={filters[k] ?? ""}
-                onChange={(e) => setFilter(k, e.target.value)}
-              >
-                <option value="">All</option>
-                {opts?.map((g) => (
-                  <option key={g.key} value={g.key}>
-                    {g.label} ({g.count})
-                  </option>
-                ))}
-              </Select>
-            </Field>
+            <div key={k} className={moreFilters ? "" : "hidden sm:block"}>
+              <Field id={`pl-${k}`} label={label}>
+                <Select
+                  id={`pl-${k}`}
+                  value={filters[k] ?? ""}
+                  onChange={(e) => setFilter(k, e.target.value)}
+                >
+                  <option value="">All</option>
+                  {opts?.map((g) => (
+                    <option key={g.key} value={g.key}>
+                      {g.label} ({g.count})
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
           ))}
         </div>
-        {Object.keys(filters).filter((k) => k !== "scope").length > 0 && (
+        {chosen > 0 && (
           <Button
             variant="secondary"
             onClick={() => {
@@ -464,7 +485,7 @@ export function PipelineTab({
 
       {selection && (
         <div
-          className="sticky top-2 z-10 card flex flex-wrap items-center gap-2 p-3"
+          className="sticky top-[4.5rem] z-10 lg:top-2 card flex flex-wrap items-center gap-2 p-3"
           role="region"
           aria-label="Bulk actions"
         >
@@ -504,7 +525,7 @@ export function PipelineTab({
                 <div className="p-2">
                   <Button
                     variant="secondary"
-                    className="!min-h-9"
+                    className="sm:!min-h-9"
                     onClick={() => {
                       setSelected(new Map());
                       setFilterSel(gf);

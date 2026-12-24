@@ -51,7 +51,11 @@ The web app looks like a well-made reference book, not a marketing site. Colour 
   (`LinkList` in `ui/visual.tsx`).
 - Tables never scroll sideways on phones. `DataTable` with `columns` turns each row into a titled
   block with labelled values below `sm`; pass `rows` and a table over 12 rows gets "Show all". Empty
-  cells are left out. Admin tables draw their own header and keep the scrolling layout.
+  cells are left out. Admin tables use the
+  same component; a cell of buttons gets the `row-actions` class (full width, 44px targets).
+- The admin panel has no site header. On phones and tablets a sticky bar names the open section and
+  opens the list of all sections as a sheet; the sidebar starts at 64rem. Dialogs are bottom sheets
+  on phones (`.dialog-sheet`) with one scroll area and their buttons pinned (`.dialog-actions`).
 - Filters and sibling links are chips (`LinkChips`): one swiped line on phones with the current one
   first, wrapped from `sm`.
 - Breadcrumbs are one back link to the parent page on phones and the full trail from `sm`.

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button, Field, Skeleton, TextInput } from "@/components/ui/forms";
 import { Modal } from "@/components/ui/modal";
-import { Alert, DataTable, td, th } from "@/components/ui/primitives";
+import { Alert, DataTable, td } from "@/components/ui/primitives";
 import { apiFetch, apiSend } from "@/lib/client-api";
 import { CrudSection, type FieldDef } from "./crud-section";
 import { ModelPicker } from "./model-picker";
@@ -455,16 +455,10 @@ export function AiTab() {
               {usage.month_calls} calls, {usage.month_failed} failed, about ${usage.month_cost_usd}{" "}
               (estimate). {usage.note}
             </p>
-            <DataTable caption="Usage by task">
-              <thead>
-                <tr>
-                  <th className={th}>Task</th>
-                  <th className={th}>Model</th>
-                  <th className={th}>Calls</th>
-                  <th className={th}>Tokens</th>
-                  <th className={th}>Est. cost</th>
-                </tr>
-              </thead>
+            <DataTable
+              caption="Usage by task"
+              columns={["Task", "Model", "Calls", "Tokens", "Est. cost"]}
+            >
               <tbody>
                 {usage.by_task.map((u) => (
                   <tr key={`${u.task}-${u.model}`}>

@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Button, Field, Select, TextInput } from "@/components/ui/forms";
 import { Modal } from "@/components/ui/modal";
-import { Alert, DataTable, td, th } from "@/components/ui/primitives";
+import { Alert, DataTable, td } from "@/components/ui/primitives";
 import { apiSend } from "@/lib/client-api";
 import { ModelPicker } from "./model-picker";
 import { ListShell, errText, useList } from "./tabs";
@@ -140,17 +140,7 @@ export function CrudSection<R extends Row>({
       )}
       <ListShell list={list} empty={empty}>
         {(rows) => (
-          <DataTable caption={caption}>
-            <thead>
-              <tr>
-                {columns.map((c) => (
-                  <th key={c.header} className={th}>
-                    {c.header}
-                  </th>
-                ))}
-                <th className={th}>Actions</th>
-              </tr>
-            </thead>
+          <DataTable caption={caption} columns={[...columns.map((c) => c.header), "Actions"]}>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
@@ -159,7 +149,7 @@ export function CrudSection<R extends Row>({
                       {c.render(r)}
                     </td>
                   ))}
-                  <td className={`${td} space-x-3`}>
+                  <td className={`${td} row-actions space-x-3`}>
                     {canEdit && (
                       <button className="text-primary underline" onClick={() => open(r)}>
                         Edit
@@ -190,7 +180,7 @@ export function CrudSection<R extends Row>({
         title={editing === "new" ? (newLabel ?? "New") : "Edit"}
         onClose={() => setEditing(null)}
       >
-        <div className="max-h-[65vh] space-y-3 overflow-y-auto pr-1">
+        <div className="space-y-3">
           {error && <Alert tone="danger">{error}</Alert>}
           {fields
             .filter((f) => (editing === "new" ? !f.editOnly : !f.createOnly))
@@ -264,7 +254,7 @@ export function CrudSection<R extends Row>({
               );
             })}
         </div>
-        <div className="mt-3 flex justify-end gap-2">
+        <div className="dialog-actions">
           <Button variant="secondary" onClick={() => setEditing(null)}>
             Cancel
           </Button>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Button, Field, Select, TextInput } from "@/components/ui/forms";
-import { Alert, DataTable, td, th } from "@/components/ui/primitives";
+import { Alert, DataTable, EmptyState, td } from "@/components/ui/primitives";
 import { apiFetch, apiSend } from "@/lib/client-api";
 import { ListShell, errText, fmt, useList } from "./tabs";
 
@@ -49,16 +49,7 @@ export function ImportsTab({ onChanged }: { onChanged: () => void }) {
       />
       <ListShell list={list} empty="No imports yet.">
         {(rows) => (
-          <DataTable caption="Import batches">
-            <thead>
-              <tr>
-                <th className={th}>Batch</th>
-                <th className={th}>Source</th>
-                <th className={th}>Rows</th>
-                <th className={th}>Status</th>
-                <th className={th}></th>
-              </tr>
-            </thead>
+          <DataTable caption="Import batches" columns={["Batch", "Source", "Rows", "Status", ""]}>
             <tbody>
               {rows.map((b) => (
                 <tr key={b.id}>
@@ -76,7 +67,7 @@ export function ImportsTab({ onChanged }: { onChanged: () => void }) {
                       .join(", ")}
                   </td>
                   <td className={td}>{b.status}</td>
-                  <td className={td}>
+                  <td className={`${td} row-actions`}>
                     <button
                       className="text-primary underline"
                       onClick={() => setOpen(open === b.id ? null : b.id)}
@@ -195,7 +186,7 @@ function ImportForm({ onStaged }: { onStaged: (id: number) => void }) {
             id="imp-file"
             type="file"
             accept=".csv,text/csv"
-            className="text-sm"
+            className="min-h-11 w-full text-sm"
             onChange={async (e) => {
               const file = e.target.files?.[0];
               if (file) {
@@ -296,55 +287,53 @@ function BatchReview({ id, onChanged }: { id: number; onChanged: () => void }) {
           Showing the first {data.rows.length} of {data.counts[filter]}.
         </p>
       )}
-      <DataTable caption={`Rows in batch ${id}`}>
-        <thead>
-          <tr>
-            <th className={th}>#</th>
-            <th className={th}>Brand</th>
-            <th className={th}>Generic (match)</th>
-            <th className={th}>Manufacturer (match)</th>
-            <th className={th}>Status</th>
-            <th className={th}></th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.rows.map((r) => (
-            <tr key={r.id}>
-              <td className={td}>{r.row_number}</td>
-              <td className={td}>
-                {r.brand_name}
-                {r.registration_number && (
-                  <p className="text-xs text-muted">Reg. {r.registration_number}</p>
-                )}
-              </td>
-              <td className={td}>
-                {r.generic_name}
-                <p className="text-xs text-muted">{r.generic_match ?? "new generic"}</p>
-              </td>
-              <td className={td}>
-                {r.manufacturer}
-                <p className="text-xs text-muted">{r.company_match ?? "new company"}</p>
-              </td>
-              <td className={td}>
-                {r.status}
-                {r.message && <p className="text-xs text-muted">{r.message}</p>}
-              </td>
-              <td className={`${td} space-x-2 whitespace-nowrap`}>
-                {r.status === "pending" && (
-                  <button className="text-primary underline" onClick={() => act(r, "approve")}>
-                    Approve
-                  </button>
-                )}
-                {["pending", "duplicate", "error"].includes(r.status) && (
-                  <button className="text-primary underline" onClick={() => act(r, "reject")}>
-                    Reject
-                  </button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </DataTable>
+      {data.rows.length === 0 ? (
+        <EmptyState title={`No ${filter} rows in this batch.`} />
+      ) : (
+        <DataTable
+          rows={data.rows.length}
+          caption={`Rows in batch ${id}`}
+          columns={["Brand", "Generic (match)", "Manufacturer (match)", "Status", ""]}
+        >
+          <tbody>
+            {data.rows.map((r) => (
+              <tr key={r.id}>
+                <td className={td}>
+                  {r.brand_name}
+                  <p className="text-xs text-muted">
+                    Row {r.row_number}
+                    {r.registration_number && ` · Reg. ${r.registration_number}`}
+                  </p>
+                </td>
+                <td className={td}>
+                  {r.generic_name}
+                  <p className="text-xs text-muted">{r.generic_match ?? "new generic"}</p>
+                </td>
+                <td className={td}>
+                  {r.manufacturer}
+                  <p className="text-xs text-muted">{r.company_match ?? "new company"}</p>
+                </td>
+                <td className={td}>
+                  {r.status}
+                  {r.message && <p className="text-xs text-muted">{r.message}</p>}
+                </td>
+                <td className={`${td} row-actions space-x-2 lg:whitespace-nowrap`}>
+                  {r.status === "pending" && (
+                    <button className="text-primary underline" onClick={() => act(r, "approve")}>
+                      Approve
+                    </button>
+                  )}
+                  {["pending", "duplicate", "error"].includes(r.status) && (
+                    <button className="text-primary underline" onClick={() => act(r, "reject")}>
+                      Reject
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </DataTable>
+      )}
     </section>
   );
 }

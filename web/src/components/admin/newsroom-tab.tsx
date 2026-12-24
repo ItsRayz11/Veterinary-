@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Button, Field, Select, Skeleton, TextInput } from "@/components/ui/forms";
 import { Modal } from "@/components/ui/modal";
-import { Alert, DataTable, EmptyState, td, th } from "@/components/ui/primitives";
+import { Alert, DataTable, EmptyState, td } from "@/components/ui/primitives";
 import { apiFetch, apiSend } from "@/lib/client-api";
 import { CrudSection, type FieldDef } from "./crud-section";
 import { ListShell, errText, fmt, useList } from "./tabs";
@@ -113,14 +113,14 @@ export function NewsroomTab({ isAdmin, isModerator }: { isAdmin: boolean; isMode
   const [status, setStatus] = useState("");
   return (
     <div className="space-y-4">
-      <div role="group" aria-label="Newsroom views" className="flex flex-wrap gap-2">
+      <div role="group" aria-label="Newsroom views" className="flex gap-2">
         {VIEWS.filter((v) => isAdmin || v === "Status" || v === "Items").map((v) => (
           <button
             key={v}
             type="button"
             aria-pressed={view === v}
             onClick={() => setView(v)}
-            className={`min-h-11 rounded-[var(--radius-md)] border px-4 text-sm ${view === v ? "border-primary bg-primary/10 font-medium text-primary" : "border-border hover:bg-surface-2"}`}
+            className={`min-h-11 flex-1 rounded-[var(--radius-md)] border px-1 text-sm sm:flex-none sm:px-4 ${view === v ? "border-primary bg-primary/10 font-medium text-primary" : "border-border hover:bg-surface-2"}`}
           >
             {v}
           </button>
@@ -269,17 +269,10 @@ function StatusView({ isAdmin, show }: { isAdmin: boolean; show: (status: string
         {data.calls.length === 0 ? (
           <EmptyState title="No AI calls yet." />
         ) : (
-          <DataTable caption="Claude API calls by step">
-            <thead>
-              <tr>
-                <th className={th}>Step</th>
-                <th className={th}>Model</th>
-                <th className={th}>Calls</th>
-                <th className={th}>Failed</th>
-                <th className={th}>Average time</th>
-                <th className={th}>Cost</th>
-              </tr>
-            </thead>
+          <DataTable
+            caption="Claude API calls by step"
+            columns={["Step", "Model", "Calls", "Failed", "Average time", "Cost"]}
+          >
             <tbody>
               {data.calls.map((c) => (
                 <tr key={`${c.stage}-${c.model}`}>
@@ -554,7 +547,7 @@ function ItemsView({
       )}
       <Modal open={!!detail} title="History" onClose={() => setDetail(null)}>
         {detail && (
-          <div tabIndex={0} className="max-h-[70vh] space-y-4 overflow-y-auto pr-1 text-sm">
+          <div className="space-y-4 text-sm">
             <p className="break-words font-medium">{detail.title || detail.url}</p>
             <ol className="space-y-2">
               {detail.events.map((e, i) => (

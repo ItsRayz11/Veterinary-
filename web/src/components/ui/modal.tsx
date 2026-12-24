@@ -31,9 +31,9 @@ export function Modal({
         if (e.target === e.currentTarget) onClose();
       }}
       aria-labelledby={titleId}
-      className="m-auto max-h-[92vh] w-[min(32rem,92vw)] overflow-y-auto card p-4 text-text backdrop:bg-black/50"
+      className="dialog-sheet m-auto max-h-[92vh] w-[min(32rem,92vw)] overflow-y-auto card p-4 text-text backdrop:bg-black/50"
     >
-      <div className="sticky top-0 z-10 -mx-4 -mt-4 mb-2 flex items-start justify-between gap-2 bg-surface px-4 pt-4 pb-2">
+      <div className="sticky -top-4 z-10 -mx-4 -mt-4 mb-2 flex items-start justify-between gap-2 bg-surface px-4 pt-4 pb-2">
         <h2 id={titleId} className="text-base font-semibold">
           {title}
         </h2>

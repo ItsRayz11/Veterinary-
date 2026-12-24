@@ -51,8 +51,8 @@ export function ErrorsTab() {
                 </p>
                 {r.stack && (
                   <details className="mt-1">
-                    <summary className="cursor-pointer text-xs">Stack</summary>
-                    <pre className="mt-1 overflow-x-auto whitespace-pre-wrap text-xs">
+                    <summary className="cursor-pointer py-2 text-xs">Stack</summary>
+                    <pre className="mt-1 whitespace-pre-wrap text-xs [overflow-wrap:anywhere]">
                       {r.stack}
                     </pre>
                   </details>

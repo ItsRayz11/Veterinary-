@@ -214,7 +214,7 @@ export function ReviewWorkspace({
       ref={ref}
       onClose={onClose}
       aria-labelledby={titleId}
-      className="m-auto h-[min(92vh,60rem)] w-[min(72rem,96vw)] overflow-hidden card p-0 text-text backdrop:bg-black/50"
+      className="m-auto h-[min(92vh,60rem)] w-[min(72rem,96vw)] overflow-hidden card p-0 text-text backdrop:bg-black/50 max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:rounded-none max-sm:border-0"
     >
       <div className="flex h-full min-w-0 flex-col">
         <header className="flex items-start gap-2 border-b border-border p-3">
@@ -236,7 +236,7 @@ export function ReviewWorkspace({
             type="button"
             onClick={onClose}
             aria-label="Close review"
-            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md hover:bg-black/5"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-md hover:bg-black/5"
           >
             <X aria-hidden className="size-5" />
           </button>
@@ -266,7 +266,7 @@ export function ReviewWorkspace({
                   .filter((s) => s.title !== "Description")
                   .map((s) => (
                     <Card key={s.title} title={s.title}>
-                      <dl className="grid grid-cols-1 gap-x-3 gap-y-1 text-sm sm:grid-cols-[9rem_minmax(0,1fr)]">
+                      <dl className="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm sm:grid-cols-[9rem_minmax(0,1fr)]">
                         {s.items.map((i) => (
                           <div key={i.label} className="contents">
                             <dt className="text-muted">{i.label}</dt>
@@ -309,7 +309,7 @@ export function ReviewWorkspace({
                             {(im.status === "failed" || im.status === "pending") && (
                               <Button
                                 variant="secondary"
-                                className="!min-h-9 !px-3"
+                                className="sm:!min-h-9 !px-3"
                                 loading={busy === `img${im.id}`}
                                 disabled={!d.r2_configured}
                                 onClick={() => retryImage(im.id)}

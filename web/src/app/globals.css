@@ -701,14 +701,86 @@ output {
     padding-block: 0.375rem;
   }
   /* Keeps the label level with a value that is a padded link. */
-  .stack-table tbody :is(th, td):has(> a):not(:first-child)::before {
+  .stack-table tbody :is(th, td):has(> a:first-child):not(:first-child)::before {
     padding-top: 0.375rem;
   }
   .stack-table tbody :first-child:is(th, td) > a {
     padding-block: 0.625rem;
   }
+  .stack-table tbody :first-child:is(th, td) .text-muted {
+    font-weight: 400;
+  }
+  /* A cell of row actions: full width, no label, thumb-sized. */
+  .stack-table tbody td.row-actions:not(:empty) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.625rem 0 0;
+    white-space: normal;
+  }
+  .stack-table tbody td.row-actions::before {
+    content: none;
+  }
+  .stack-table tbody td.row-actions > * {
+    margin: 0;
+  }
+  .stack-table tbody td.row-actions > .underline {
+    min-height: 2.75rem;
+    padding: 0 0.875rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-weight: 500;
+    text-decoration: none;
+  }
   .rows-collapsed tbody tr:nth-child(n + 13) {
     display: none;
+  }
+}
+
+/* Tablets keep the table; its action links still need a finger-sized target. */
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .row-actions > .underline {
+    min-height: 2.5rem;
+  }
+}
+
+/* Dialog buttons stay in reach while a long form scrolls behind them. */
+.dialog-actions {
+  position: sticky;
+  bottom: -1rem;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin: 1rem -1rem -1rem;
+  padding: 0.75rem 1rem 1rem;
+  background: var(--surface);
+}
+/* On phones a dialog is a sheet at the bottom of the screen, where the thumb is. */
+@media (max-width: 39.99rem) {
+  .dialog-sheet {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: 92dvh;
+    margin: 0;
+    border-width: 1px 0 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    overscroll-behavior: contain;
+  }
+  .dialog-actions {
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+  .dialog-actions > * {
+    flex: 1;
+  }
+  /* The page behind an open sheet stays where it was. */
+  html:has(dialog:modal) {
+    overflow: hidden;
+  }
+}
+@media (max-width: 39.99rem) and (prefers-reduced-motion: no-preference) {
+  .dialog-sheet[open] {
+    animation: sheet-in 320ms var(--ease-out);
   }
 }
 

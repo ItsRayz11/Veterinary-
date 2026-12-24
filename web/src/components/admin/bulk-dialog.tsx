@@ -151,7 +151,7 @@ export function BulkDialog({
       ref={ref}
       onClose={onClose}
       aria-labelledby={titleId}
-      className="m-auto max-h-[92vh] w-[min(40rem,96vw)] overflow-y-auto card p-4 text-text backdrop:bg-black/50"
+      className="dialog-sheet m-auto max-h-[92vh] w-[min(40rem,96vw)] overflow-y-auto card p-4 text-text backdrop:bg-black/50"
     >
       <h2 id={titleId} className="mb-3 text-base font-semibold">
         Bulk actions
@@ -273,7 +273,7 @@ export function BulkDialog({
           </div>
         )}
       </div>
-      <div className="mt-4 flex justify-end">
+      <div className="dialog-actions">
         <Button variant="secondary" disabled={!!running} onClick={onClose}>
           Close
         </Button>
