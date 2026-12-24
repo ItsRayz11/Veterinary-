@@ -47,8 +47,11 @@ export default async function Page() {
     <div className="space-y-6">
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "3D catalogs" }]} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">3D catalogs</h1>
-        <Link href="/catalogs-3d/supplier" className="text-sm text-primary underline">
+        <h1 className="text-[30px] sm:text-[40px]">3D catalogs</h1>
+        <Link
+          href="/catalogs-3d/supplier"
+          className="neo inline-flex min-h-11 items-center rounded-[var(--radius-md)] px-4 text-sm font-medium text-primary"
+        >
           Supplier area
         </Link>
       </div>

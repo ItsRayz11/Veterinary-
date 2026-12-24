@@ -1,5 +1,5 @@
 import type { PriceSeries, Prices } from "@/lib/api";
-import { DataTable, td, th } from "@/components/ui/primitives";
+import { DataTable, td } from "@/components/ui/primitives";
 
 const W = 160;
 const H = 40;
@@ -86,7 +86,7 @@ export function PriceTrends({ analytics }: { analytics: Prices["analytics"] }) {
                 <p className="mt-1 text-xs text-muted">One observation so far; no trend yet.</p>
               )}
               <details className="mt-2 text-xs">
-                <summary className="cursor-pointer">Data table</summary>
+                <summary className="flex min-h-11 cursor-pointer items-center">Data table</summary>
                 <ul className="mt-1">
                   {s.points.map((p) => (
                     <li key={p.date}>
@@ -106,16 +106,12 @@ export function PriceTrends({ analytics }: { analytics: Prices["analytics"] }) {
             <DataTable
               key={i}
               caption={`${c.pack}, ${c.price_type.replaceAll("_", " ")} price by region (${c.currency})`}
+              columns={[
+                `${c.pack} · ${c.price_type.replaceAll("_", " ")}`,
+                "Latest price",
+                "Observed",
+              ]}
             >
-              <thead>
-                <tr>
-                  <th className={th}>
-                    {c.pack} · {c.price_type.replaceAll("_", " ")}
-                  </th>
-                  <th className={th}>Latest price</th>
-                  <th className={th}>Observed</th>
-                </tr>
-              </thead>
               <tbody>
                 {c.regions.map((r) => (
                   <tr key={r.region}>

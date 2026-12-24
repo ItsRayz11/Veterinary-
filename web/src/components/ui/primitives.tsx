@@ -1,7 +1,8 @@
-import { FileSearch } from "lucide-react";
+import { ChevronLeft, FileSearch } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { CategoryIcon, type CategoryName } from "@/components/ui/icons";
+import { CollapsibleRows } from "@/components/ui/collapsible-rows";
 import { SITE_URL } from "@/lib/site";
 
 /**
@@ -25,13 +26,24 @@ export function breadcrumbJsonLd(items: { label: string; href?: string }[]) {
 
 export function Breadcrumbs({ items }: { items: { label: string; href?: string }[] }) {
   const jsonLd = breadcrumbJsonLd(items);
+  const parent = items.slice(0, -1).findLast((it) => it.href);
   return (
     <nav aria-label="Breadcrumb" className="text-sm text-muted">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
-      <ol className="flex flex-wrap items-center gap-1">
+      {/* Phones: one full-size way back up. The page title below already says where you are. */}
+      {parent && (
+        <Link
+          href={parent.href!}
+          className="-my-2 -ml-1 inline-flex min-h-11 items-center gap-1 pr-3 sm:hidden"
+        >
+          <ChevronLeft size={16} aria-hidden="true" />
+          {parent.label}
+        </Link>
+      )}
+      <ol className="hidden flex-wrap items-center gap-1 sm:flex">
         {items.map((it, i) => (
           <li key={it.label} className="flex items-center gap-1">
             {i > 0 && <span aria-hidden="true">/</span>}
@@ -100,15 +112,53 @@ export function Section({
   );
 }
 
-/** Horizontally scrollable table wrapper with a required caption for screen readers. */
-export function DataTable({ caption, children }: { caption: string; children: ReactNode }) {
+/**
+ * Table with a required caption for screen readers. With `columns` it draws its own header and, on
+ * phones, turns every row into a labelled block (.stack-table); `rows` then lets a long one start
+ * collapsed there. Without `columns` (admin tables bring their own header) it scrolls sideways.
+ */
+export function DataTable({
+  caption,
+  columns,
+  rows = 0,
+  children,
+}: {
+  caption: string;
+  columns?: string[];
+  rows?: number;
+  children: ReactNode;
+}) {
+  if (!columns)
+    return (
+      <div className="card max-h-[70vh] overflow-auto">
+        <table className="data-table w-full min-w-[32rem] border-collapse text-left text-sm">
+          <caption className="sr-only">{caption}</caption>
+          {children}
+        </table>
+      </div>
+    );
+  const labels = Object.fromEntries(columns.map((c, i) => [`--c${i + 1}`, JSON.stringify(c)]));
   return (
-    <div className="card max-h-[70vh] overflow-auto">
-      <table className="data-table w-full min-w-[32rem] border-collapse text-left text-sm">
-        <caption className="sr-only">{caption}</caption>
-        {children}
-      </table>
-    </div>
+    <CollapsibleRows count={rows}>
+      <div className="card relative overflow-hidden sm:max-h-[70vh] sm:overflow-auto">
+        <table
+          className="data-table stack-table w-full border-collapse text-left text-sm sm:min-w-[32rem]"
+          style={labels as CSSProperties}
+        >
+          <caption className="sr-only">{caption}</caption>
+          <thead>
+            <tr>
+              {columns.map((c, i) => (
+                <th key={`${c}-${i}`} scope="col" className={th}>
+                  {c || <span className="sr-only">Action</span>}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          {children}
+        </table>
+      </div>
+    </CollapsibleRows>
   );
 }
 

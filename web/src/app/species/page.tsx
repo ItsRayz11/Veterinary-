@@ -33,30 +33,26 @@ export default async function SpeciesIndex() {
       {rows.length === 0 ? (
         <EmptyState title="No species available." />
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {top.map((s) => (
             <li key={s.slug} className="card overflow-hidden">
-              <Link
-                className="block font-medium text-primary hover:underline"
-                href={`/species/${s.slug}`}
-              >
-                <SpeciesPhoto slug={s.slug} name={s.name} className="aspect-[16/9]" />
-                <span className="block px-4 pt-3">{s.name}</span>
+              <Link className="block font-medium hover:text-primary" href={`/species/${s.slug}`}>
+                <SpeciesPhoto
+                  slug={s.slug}
+                  name={s.name}
+                  decorative
+                  className="aspect-[4/3]"
+                  sizes="(min-width: 1024px) 270px, (min-width: 640px) 33vw, 50vw"
+                />
+                <span className="block px-3 pt-3">{s.name}</span>
+                {/* The kinds are named here and linked from the group's own page. */}
+                <span className="block px-3 pb-3 text-sm font-normal text-muted">
+                  {rows
+                    .filter((c) => c.parent === s.slug)
+                    .map((c) => c.name)
+                    .join(", ")}
+                </span>
               </Link>
-              <ul className="flex flex-wrap gap-2 p-4 pt-2 text-sm">
-                {rows
-                  .filter((c) => c.parent === s.slug)
-                  .map((c) => (
-                    <li key={c.slug}>
-                      <Link
-                        className="neo inline-flex min-h-11 items-center rounded-[var(--radius-md)] px-3 text-primary"
-                        href={`/species/${c.slug}`}
-                      >
-                        {c.name}
-                      </Link>
-                    </li>
-                  ))}
-              </ul>
             </li>
           ))}
         </ul>

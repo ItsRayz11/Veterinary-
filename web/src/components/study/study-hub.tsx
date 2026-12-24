@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, Field, Select } from "@/components/ui/forms";
-import { Alert, DataTable, EmptyState, td, th } from "@/components/ui/primitives";
+import { Alert, DataTable, EmptyState, td } from "@/components/ui/primitives";
 import { ClientApiError, apiFetch, apiSend } from "@/lib/client-api";
 import { useUser } from "@/lib/use-user";
 import { Progress } from "./progress";
@@ -169,14 +169,7 @@ export function StudyHub({ subjects }: { subjects: Subject[] }) {
           <h2 id="hist-h" className="font-semibold">
             Your previous exams
           </h2>
-          <DataTable caption="Submitted exams">
-            <thead>
-              <tr>
-                <th className={th}>Date</th>
-                <th className={th}>Score</th>
-                <th className={th}>Review</th>
-              </tr>
-            </thead>
+          <DataTable caption="Submitted exams" columns={["Date", "Score", "Review"]}>
             <tbody>
               {history.map((h) => (
                 <tr key={h.id}>

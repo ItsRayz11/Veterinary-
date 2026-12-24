@@ -64,6 +64,8 @@ GitHub turns off scheduled workflows in a public repository after 60 days withou
 
 - Do not add `force-dynamic` to a public page. If a page must render per request, say why in a comment
   and make sure its API reads are cached.
+- A page nobody has opened since the last deploy needs the API. If it is asleep the visitor sees the
+  error page, which reloads itself every 20 s, four times at most (`src/app/error.tsx`).
 - Do not add Vercel crons or keep-alive pings. Scheduled work goes in a GitHub workflow.
 - The web project shares its Vercel team with one other project. Add no further projects there, and if either one's usage is projected above 50 % of a limit, move one of them to its own team.
 - After each deploy that changes data fetching, check Vercel's Usage page after 1 and 7 days.

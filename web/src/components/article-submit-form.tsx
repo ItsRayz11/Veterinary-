@@ -83,7 +83,7 @@ export function ArticleSubmitForm() {
           className="neo-inset w-full rounded-lg border border-border px-3 py-2 text-sm"
         />
       </Field>
-      <Button type="submit" loading={busy}>
+      <Button type="submit" className="w-full sm:w-auto" loading={busy}>
         Send for review
       </Button>
     </form>

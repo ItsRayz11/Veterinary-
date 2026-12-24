@@ -74,7 +74,7 @@ export function CatalogLeadForm({
       <Field id="lead-msg" label="Message">
         <TextInput id="lead-msg" name="message" maxLength={1000} />
       </Field>
-      <Button type="submit" loading={state === "busy"}>
+      <Button type="submit" className="w-full sm:w-auto" loading={state === "busy"}>
         Send
       </Button>
     </form>

@@ -4,9 +4,9 @@ import type { CSSProperties, ReactNode } from "react";
 import { DilutionDemo } from "@/components/dilution-demo";
 import { SearchBox } from "@/components/search-box";
 import { Flag } from "@/components/ui/flag";
-import { CategoryIcon, type CategoryName } from "@/components/ui/icons";
+import type { CategoryName } from "@/components/ui/icons";
 import { SpeciesRail } from "@/components/ui/species-rail";
-import { SectionHeader } from "@/components/ui/visual";
+import { LinkList, SectionHeader } from "@/components/ui/visual";
 import { apiList } from "@/lib/api";
 
 // Cached and rebuilt at most hourly: crawlers and visitors are served the saved page, so
@@ -71,40 +71,6 @@ const TOP_CLASSES = 6;
 
 const count = (n: number, one: string, many = `${one}s`) =>
   `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
-
-function EntryRow({ href, title, desc, category }: Entry) {
-  return (
-    <Link
-      href={href}
-      className="group flex h-full items-center gap-4 px-4 py-4 transition-colors hover:bg-surface-2 active:bg-surface-2 sm:px-5"
-    >
-      <span className="icon-chip size-10 rounded-[var(--radius-md)]" aria-hidden="true">
-        <CategoryIcon category={category} size={18} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-medium">{title}</span>
-        <span className="block text-sm text-muted">{desc}</span>
-      </span>
-      <ArrowRight
-        size={16}
-        aria-hidden="true"
-        className="shrink-0 text-muted transition-[color,transform] duration-150 group-hover:translate-x-0.5 group-hover:text-primary"
-      />
-    </Link>
-  );
-}
-
-function EntryList({ entries }: { entries: Entry[] }) {
-  return (
-    <ul className="card flex flex-col divide-y divide-border overflow-hidden">
-      {entries.map((e) => (
-        <li key={e.href} className="flex-1">
-          <EntryRow {...e} />
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 function Legend({ reviewed, children }: { reviewed: boolean; children: ReactNode }) {
   return (
@@ -204,7 +170,7 @@ export default async function Home() {
         <SectionHeader id="tools-h" title="Clinical tools" />
         <div className="grid gap-3 lg:grid-cols-2">
           <DilutionDemo />
-          <EntryList entries={TOOLS} />
+          <LinkList items={TOOLS} />
         </div>
       </section>
 
@@ -300,7 +266,7 @@ export default async function Home() {
           id="learn-h"
           title={learn.length > 1 ? "Study and careers" : "For students"}
         />
-        <EntryList entries={learn} />
+        <LinkList items={learn} />
       </section>
     </div>
   );

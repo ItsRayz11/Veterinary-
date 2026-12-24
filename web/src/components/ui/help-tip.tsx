@@ -37,7 +37,7 @@ export function HelpTip({ label, children }: { label: string; children: ReactNod
         aria-controls={id}
         aria-label={label}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-full text-muted hover:text-text focus-visible:outline-2"
+        className="inline-flex -m-2.5 min-h-11 min-w-11 items-center justify-center rounded-full text-muted hover:text-text focus-visible:outline-2"
       >
         <CircleHelp size={18} aria-hidden="true" />
       </button>
@@ -46,7 +46,7 @@ export function HelpTip({ label, children }: { label: string; children: ReactNod
           id={id}
           role="region"
           aria-label={label}
-          className="card absolute left-0 top-full z-30 mt-2 block w-[min(20rem,85vw)] p-3 text-sm font-normal leading-relaxed text-text shadow-lg"
+          className="card fixed inset-x-4 bottom-20 z-40 block p-4 sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:z-30 sm:mt-2 sm:w-80 sm:p-3 text-sm font-normal leading-relaxed text-text shadow-lg"
         >
           {children}
         </span>

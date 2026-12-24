@@ -30,6 +30,76 @@ export function PageTitle({
   );
 }
 
+/** Links or filters as chips: one swiped line on phones, wrapped on wider screens. */
+export function LinkChips({
+  label,
+  items,
+}: {
+  label: string;
+  items: { href: string; label: string; icon?: ReactNode; current?: boolean }[];
+}) {
+  return (
+    <nav aria-label={label}>
+      <ul className="chips">
+        {items.map((i) => (
+          <li key={i.href}>
+            <Link
+              href={i.href}
+              aria-current={i.current ? "page" : undefined}
+              className={`neo inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-[var(--radius-md)] px-3 text-sm ${
+                i.current ? "border-primary font-medium text-primary" : ""
+              }`}
+            >
+              {i.icon}
+              {i.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+/** Many equal links in one panel: a full-width row each, with an optional second line or count. */
+export function LinkList({
+  items,
+  className = "",
+}: {
+  items: { href: string; title: string; desc?: string; category?: CategoryName; end?: ReactNode }[];
+  className?: string;
+}) {
+  return (
+    <ul className={`card flex flex-col divide-y divide-border overflow-hidden ${className}`}>
+      {items.map((i) => (
+        <li key={i.href} className="flex-1">
+          <Link
+            href={i.href}
+            className={`group flex h-full items-center gap-4 px-4 transition-colors hover:bg-surface-2 active:bg-surface-2 sm:px-5 ${
+              i.category ? "py-4" : "min-h-12 py-2.5"
+            }`}
+          >
+            {i.category && (
+              <span className="icon-chip size-10 rounded-[var(--radius-md)]" aria-hidden="true">
+                <CategoryIcon category={i.category} size={18} />
+              </span>
+            )}
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">{i.title}</span>
+              {i.desc && <span className="block text-sm text-muted">{i.desc}</span>}
+            </span>
+            {i.end && <span className="tabular shrink-0 text-sm text-muted">{i.end}</span>}
+            <ArrowRight
+              size={16}
+              aria-hidden="true"
+              className="shrink-0 text-muted transition-[color,transform] duration-150 group-hover:translate-x-0.5 group-hover:text-primary"
+            />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Compact row of links to tools or indexes that apply to the page. Only generic, always-valid links. */
 export function RelatedResources({
   items,
@@ -37,21 +107,13 @@ export function RelatedResources({
   items: { href: string; label: string; category: CategoryName }[];
 }) {
   return (
-    <nav aria-label="Related resources">
-      <ul className="flex flex-wrap gap-2">
-        {items.map((i) => (
-          <li key={i.href}>
-            <Link
-              href={i.href}
-              className="neo inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-md)] px-3 text-sm"
-            >
-              <CategoryIcon category={i.category} size={16} className="text-muted" />
-              {i.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <LinkChips
+      label="Related resources"
+      items={items.map(({ category, ...i }) => ({
+        ...i,
+        icon: <CategoryIcon category={category} size={16} className="text-muted" />,
+      }))}
+    />
   );
 }
 
@@ -176,7 +238,7 @@ export function CalculatorCard({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-medium leading-snug">{title}</span>
-        {desc && <span className="mt-0.5 line-clamp-2 text-sm text-muted">{desc}</span>}
+        {desc && <span className="mt-0.5 block text-sm text-muted">{desc}</span>}
       </span>
       <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-muted sm:hidden" />
       <span className="hidden items-center gap-1 text-sm text-primary sm:inline-flex">

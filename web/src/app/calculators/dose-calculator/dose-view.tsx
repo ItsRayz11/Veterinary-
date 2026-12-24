@@ -24,7 +24,7 @@ export function DoseView({ sp }: { sp: Record<string, string | string[] | undefi
         <span className="tone-teal flex h-16 w-20 shrink-0 items-center justify-center rounded-xl bg-[var(--tone-bg)]">
           <CalcArt slug="dose-calculator" className="h-12 w-16" />
         </span>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Dose calculator</h1>
+        <h1 className="text-[30px] sm:text-[40px]">Dose calculator</h1>
       </div>
       <Alert tone="warn" title="Decision support only">
         The calculator does simple arithmetic on the values you enter. It does not choose a drug or

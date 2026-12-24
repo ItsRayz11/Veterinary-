@@ -16,8 +16,11 @@ export function ListingIndex({ kind, items }: { kind: Kind; items: Listing[] }) 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{L.plural}</h1>
-        <Link className="text-primary underline" href={L.newPath}>
+        <h1 className="text-[30px] sm:text-[40px]">{L.plural}</h1>
+        <Link
+          className="neo inline-flex min-h-11 items-center rounded-[var(--radius-md)] px-4 text-sm font-medium text-primary"
+          href={L.newPath}
+        >
           Post a {L.singular}
         </Link>
       </div>

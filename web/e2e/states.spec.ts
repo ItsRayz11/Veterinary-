@@ -24,6 +24,51 @@ test.describe("record that does not exist", () => {
   }
 });
 
+test.describe("data service waking from sleep", () => {
+  const slug = () => `/species/fixture-asleep-${Math.random().toString(36).slice(2)}`;
+
+  test("Try again fetches the page anew", async ({ page, tolerate }) => {
+    tolerate(/500|Minified React error|Server Components render/);
+    await page.goto(slug());
+    const retry = page.getByRole("button", { name: "Try again" });
+    await expect(retry).toBeVisible();
+    await page.waitForTimeout(3200);
+    await retry.click();
+    await expect(page.getByRole("heading", { name: "FIXTURE-awake" })).toBeVisible();
+  });
+
+  test("the page recovers by itself, without a tap", async ({ page, tolerate }) => {
+    tolerate(/500|Minified React error|Server Components render/);
+    await page.clock.install();
+    await page.goto(slug());
+    await expect(page.getByText(/tries again by itself/)).toBeVisible();
+    await page.waitForTimeout(3200);
+    await page.clock.runFor(21_000);
+    await expect(page.getByRole("heading", { name: "FIXTURE-awake" })).toBeVisible();
+  });
+
+  test("it stops trying by itself after four times", async ({ page, tolerate }) => {
+    tolerate(/500|405|Minified React error|Server Components render/);
+    await page.clock.install();
+    const path = slug();
+    let loads = 0;
+    await page.goto(path);
+    page.on("request", (r) => {
+      if (r.isNavigationRequest()) loads += 1;
+    });
+    await page.evaluate((p) => {
+      sessionStorage.setItem(
+        "page-error-tries",
+        JSON.stringify({ path: p, count: 4, at: Date.now() }),
+      );
+    }, path);
+    await page.clock.runFor(60_000);
+    await page.waitForTimeout(500);
+    expect(loads).toBe(0);
+    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  });
+});
+
 /** A country filter on Universities: the plain page is cached, a filtered one renders per request. */
 const countryFilter = (page: Page) =>
   page.getByRole("navigation", { name: "Filter by country" }).getByRole("link").nth(1);
