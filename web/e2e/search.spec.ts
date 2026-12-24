@@ -177,8 +177,8 @@ test.describe("keyboard and ARIA", () => {
       json(route, {
         ...emptySearch,
         generics: [
-          { name: "FIXTURE-A", slug: "a" },
-          { name: "FIXTURE-B", slug: "b" },
+          { name: "FIXTURE-A", slug: "fixture-a" },
+          { name: "FIXTURE-B", slug: "fixture-b" },
         ],
       }),
     );

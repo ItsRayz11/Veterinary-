@@ -33,7 +33,7 @@ def all_ran_recently():
 
 
 def test_tasks_that_never_ran_or_stopped_running_are_missed():
-    assert {m["task"] for m in attention.missed_runs()} == set(TASKS)
+    assert {m["task"] for m in attention.missed_runs()} == set(attention.scheduled_tasks())
     all_ran_recently()
     assert attention.missed_runs() == []
     ran("feeds", hours_ago=30)  # an older run does not hide a recent one

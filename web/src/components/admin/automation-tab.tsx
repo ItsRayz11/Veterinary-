@@ -100,8 +100,9 @@ export function AutomationTab() {
       {error && <Alert tone="danger">{error}</Alert>}
       <p className="text-sm text-muted">
         Automation only checks links and reads feeds you registered in the Django admin. Feed items
-        become pending listings for moderation; nothing is published automatically. Tasks also run
-        on a schedule when the scheduler is configured.
+        become pending listings for moderation; nothing here is published automatically. Tasks also
+        run on a schedule when the scheduler is configured. Automatic articles and listings are in
+        the Newsroom section.
       </p>
       {data.can_run && (
         <div className="flex flex-wrap gap-2">

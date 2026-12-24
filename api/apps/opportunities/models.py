@@ -51,6 +51,9 @@ class Listing(TimeStampedModel):
     )
     moderated_at = models.DateTimeField(null=True, blank=True)
     moderation_note = models.CharField(max_length=300, blank=True)
+    automatic = models.BooleanField(
+        default=False, editable=False, help_text="Listed by the newsroom; no person checked it"
+    )
 
     objects = ListingQuerySet.as_manager()
 
@@ -72,6 +75,7 @@ class JobType(models.TextChoices):
     CONTRACT = "contract", "Contract"
     INTERNSHIP = "internship", "Internship"
     VOLUNTEER = "volunteer", "Volunteer"
+    UNSPECIFIED = "unspecified", "Not stated"
 
 
 class Job(Listing):

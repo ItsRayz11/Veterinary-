@@ -24,18 +24,14 @@ test.describe("record that does not exist", () => {
   }
 });
 
-async function openFromMoreSheet(page: Page, label: string) {
-  await page
-    .getByRole("navigation", { name: "Mobile" })
-    .getByRole("button", { name: "More" })
-    .click();
-  await page.getByRole("dialog", { name: "More pages" }).getByRole("link", { name: label }).click();
-}
+/** A country filter on Universities: the plain page is cached, a filtered one renders per request. */
+const countryFilter = (page: Page) =>
+  page.getByRole("navigation", { name: "Filter by country" }).getByRole("link").nth(1);
 
 test.describe("slow data service", () => {
   // A fresh stack per test: most pages are cached, and only an uncached data read is really slow.
-  // Universities reads search params, so it renders per request, but its API reads are cached, so a
-  // second visit in the same stack would be instant.
+  // A filtered Universities page renders per request, but its API reads are cached, so a second visit
+  // in the same stack would be instant.
   let stack: Stack;
   test.beforeEach(async () => {
     test.setTimeout(150_000);
@@ -52,26 +48,23 @@ test.describe("slow data service", () => {
       serviceWorkers: "block",
     });
     const page = await ctx.newPage();
-    await page.goto("/");
+    await page.goto("/universities");
     await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toBeVisible();
     // Let the link prefetch settle so the wait below is the real server render.
     await page.waitForTimeout(1000);
 
     const started = Date.now();
-    // Phones reach Universities through the tab bar's More sheet.
-    await openFromMoreSheet(page, "Universities");
+    await countryFilter(page).click();
 
     const bar = page.getByTestId("nav-progress");
     await expect(bar).toHaveCount(1);
     await expect(bar).toHaveCSS("opacity", "1", { timeout: 1000 }); // faded in after its 120 ms delay
-    expect(new URL(page.url()).pathname, "still on the old page while loading").toBe("/");
+    expect(new URL(page.url()).search, "still on the old page while loading").toBe("");
     await expect(page.getByRole("status").filter({ hasText: "Loading page" })).toHaveCount(1, {
       timeout: 1500,
     });
 
-    await expect(page.getByRole("heading", { name: "Veterinary universities" })).toBeVisible({
-      timeout: 20_000,
-    });
+    await expect(countryFilter(page)).toHaveAttribute("aria-current", "page", { timeout: 20_000 });
     expect(Date.now() - started, "the backend really was slow").toBeGreaterThan(1500);
     await expect(bar).toHaveCount(0);
     await expect(page.getByRole("status").filter({ hasText: "Loading page" })).toHaveCount(0);
@@ -86,11 +79,10 @@ test.describe("slow data service", () => {
       serviceWorkers: "block",
     });
     const page = await ctx.newPage();
-    await page.goto("/");
+    await page.goto("/universities");
     await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toBeVisible();
     await page.waitForTimeout(1000);
-    // Phones reach Universities through the tab bar's More sheet (Jobs is cached, so it is instant).
-    await openFromMoreSheet(page, "Universities");
+    await countryFilter(page).click();
     const bar = page.getByTestId("nav-progress");
     await expect(bar).toHaveCount(1);
     const anim = await bar.evaluate((e) => getComputedStyle(e, "::before").animationName);

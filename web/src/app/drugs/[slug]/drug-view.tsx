@@ -28,7 +28,11 @@ const KIND: Record<string, string> = {
   warning: "Warnings",
 };
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
   const { slug } = await params;
   const g = await apiGet<GenericDetail>(`/generics/${slug}/`);
   return {
@@ -48,7 +52,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 /** The drug page body. `sp` holds the ?country / ?species filters; empty on the cached page. */
-export async function DrugView({ slug, sp }: { slug: string; sp: Record<string, string | string[] | undefined> }) {
+export async function DrugView({
+  slug,
+  sp,
+}: {
+  slug: string;
+  sp: Record<string, string | string[] | undefined>;
+}) {
   const country = typeof sp.country === "string" ? sp.country : "";
   const species = typeof sp.species === "string" ? sp.species : "";
   const qs = new URLSearchParams();

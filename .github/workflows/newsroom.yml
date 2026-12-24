@@ -1,0 +1,46 @@
+name: Newsroom
+
+# Once a day: read the registered websites, then sort, write, fact-check and publish low-risk items
+# (docs/NEWSROOM.md). Runs here, directly against the production database, so it never uses the
+# free API or web host. Needs the secrets DATABASE_URL, SECRET_KEY and ANTHROPIC_API_KEY, and the
+# repository variable NEWSROOM_ENABLED = "true". It also does nothing until an admin switches it on
+# and sets a budget in the admin panel.
+on:
+  schedule:
+    - cron: "40 1 * * *" # daily 01:40 UTC (off the hour: scheduled runs are delayed at busy times)
+  workflow_dispatch:
+
+permissions: { contents: read }
+concurrency: { group: newsroom, cancel-in-progress: false }
+
+jobs:
+  run:
+    if: github.event_name == 'workflow_dispatch' || vars.NEWSROOM_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 58 # under STALE_RUN_MINUTES, so a killed run is closed as failed
+    defaults: { run: { working-directory: api } }
+    env:
+      DEBUG: "false"
+      SECRET_KEY: ${{ secrets.SECRET_KEY }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      ALLOWED_HOSTS: localhost
+      CACHE_URL: dbcache://django_cache
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: api/requirements.txt }
+      - run: pip install -r requirements.txt
+      # Adds websites that are new in apps/newsroom/data; existing ones keep their admin settings.
+      - name: Register websites
+        run: |
+          failed=0
+          for f in apps/newsroom/data/*.json; do
+            python manage.py seed_newsroom "$(basename "$f" .json)" || failed=1
+          done
+          exit $failed
+      - name: Run the newsroom
+        if: ${{ !cancelled() }}
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python manage.py run_task newsroom

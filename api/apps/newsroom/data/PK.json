@@ -1,0 +1,266 @@
+[
+ {
+  "name": "PVMC news",
+  "organization": "Pakistan Veterinary Medical Council",
+  "url": "https://pvmc.gov.pk/LatestNews",
+  "type": "page",
+  "link_pattern": "/NewsDetail/",
+  "vet_only": true
+ },
+ {
+  "name": "PARC news",
+  "organization": "Pakistan Agricultural Research Council",
+  "url": "https://www.parc.gov.pk/LatestNews",
+  "type": "page",
+  "link_pattern": "/NewsDetail/",
+  "vet_only": false
+ },
+ {
+  "name": "PARC jobs",
+  "organization": "Pakistan Agricultural Research Council",
+  "url": "https://www.parc.gov.pk/Jobs",
+  "type": "page",
+  "link_pattern": "/JobDetail/",
+  "vet_only": false
+ },
+ {
+  "name": "DRAP updates",
+  "organization": "Drug Regulatory Authority of Pakistan",
+  "url": "https://www.dra.gov.pk/feed/",
+  "type": "feed",
+  "link_pattern": "",
+  "vet_only": false
+ },
+ {
+  "name": "DRAP careers",
+  "organization": "Drug Regulatory Authority of Pakistan",
+  "url": "https://www.dra.gov.pk/category/news_updates/careers/feed/",
+  "type": "feed",
+  "link_pattern": "",
+  "vet_only": false
+ },
+ {
+  "name": "DRAP regulatory updates",
+  "organization": "Drug Regulatory Authority of Pakistan",
+  "url": "https://www.dra.gov.pk/category/news_updates/regulatory_updates/feed/",
+  "type": "feed",
+  "link_pattern": "",
+  "vet_only": false
+ },
+ {
+  "name": "Arid Agriculture University news",
+  "organization": "PMAS-Arid Agriculture University Rawalpindi",
+  "url": "https://uaar.edu.pk/news/",
+  "type": "page",
+  "link_pattern": "news-detail/\\?news=",
+  "vet_only": false
+ },
+ {
+  "name": "Arid Agriculture University feed",
+  "organization": "PMAS-Arid Agriculture University Rawalpindi",
+  "url": "https://uaar.edu.pk/feed/",
+  "type": "feed",
+  "link_pattern": "",
+  "vet_only": false
+ },
+ {
+  "name": "Agriculture University Peshawar scholarships",
+  "organization": "The University of Agriculture, Peshawar",
+  "url": "https://aup.edu.pk/a/scholarships",
+  "type": "page",
+  "link_pattern": "/a/scholarships/detail/",
+  "vet_only": false
+ },
+ {
+  "name": "Agriculture University Peshawar news",
+  "organization": "The University of Agriculture, Peshawar",
+  "url": "https://aup.edu.pk/",
+  "type": "page",
+  "link_pattern": "/a/[a-z-]*(news|admissions|events|scholarships)[a-z-]*/detail/",
+  "vet_only": false
+ },
+ {
+  "name": "Islamia University Bahawalpur news",
+  "organization": "The Islamia University of Bahawalpur",
+  "url": "https://www.iub.edu.pk/news-update",
+  "type": "page",
+  "link_pattern": "",
+  "vet_only": false
+ },
+ {
+  "name": "Islamia University Bahawalpur events",
+  "organization": "The Islamia University of Bahawalpur",
+  "url": "https://www.iub.edu.pk/events",
+  "type": "page",
+  "link_pattern": "",
+  "vet_only": false
+ },
+ {
+  "name": "Lasbela University news",
+  "organization": "Lasbela University of Agriculture, Water and Marine Sciences",
+  "url": "https://www.luawms.edu.pk/NewsAndUpdates",
+  "type": "page",
+  "link_pattern": "/NewsAndUpdates/.+",
+  "vet_only": false
+ },
+ {
+  "name": "Gomal University",
+  "organization": "Gomal University",
+  "url": "https://gu.edu.pk/index.php/feed/",
+  "type": "feed",
+  "link_pattern": "",
+  "vet_only": false
+ },
+ {
+  "name": "University of Poonch news",
+  "organization": "University of Poonch Rawalakot",
+  "url": "https://upr.edu.pk/news",
+  "type": "page",
+  "link_pattern": "/news/(?!category)",
+  "vet_only": false
+ },
+ {
+  "name": "University of Poonch events",
+  "organization": "University of Poonch Rawalakot",
+  "url": "https://upr.edu.pk/events",
+  "type": "page",
+  "link_pattern": "/events/(?!category)",
+  "vet_only": false
+ },
+ {
+  "name": "Riphah University news",
+  "organization": "Riphah International University",
+  "url": "https://riphah.edu.pk/news/",
+  "type": "page",
+  "link_pattern": "/news/post/\\?id=",
+  "vet_only": false
+ },
+ {
+  "name": "UVAS news",
+  "organization": "University of Veterinary and Animal Sciences, Lahore",
+  "url": "https://www.uvas.edu.pk/",
+  "type": "page",
+  "link_pattern": "",
+  "vet_only": true
+ },
+ {
+  "name": "KP Public Service Commission",
+  "organization": "Khyber Pakhtunkhwa Public Service Commission",
+  "url": "https://www.kppsc.gov.pk/advertisement",
+  "type": "page",
+  "link_pattern": "\\.pdf",
+  "vet_only": false
+ },
+ {
+  "name": "HEC announcements",
+  "organization": "Higher Education Commission, Pakistan",
+  "url": "https://www.hec.gov.pk/english/HECAnnouncements/Pages/Announcements.aspx",
+  "type": "page",
+  "link_pattern": "/english/(HECAnnouncements|news|scholarshipsgrants)/(?!_layouts).+",
+  "vet_only": false
+ },
+ {
+  "name": "FAO Pakistan",
+  "organization": "FAO Pakistan",
+  "url": "https://www.fao.org/pakistan/news/en",
+  "type": "page",
+  "link_pattern": "fao\\.org/pakistan/news/detail/",
+  "vet_only": false
+ },
+ {
+  "name": "PDMA Khyber Pakhtunkhwa",
+  "organization": "Provincial Disaster Management Authority, Khyber Pakhtunkhwa",
+  "url": "https://www.pdma.gov.pk/",
+  "type": "page",
+  "link_pattern": "/events/\\d+",
+  "vet_only": false
+ },
+ {
+  "name": "UVAS Swat news",
+  "organization": "University of Veterinary and Animal Sciences, Swat",
+  "url": "https://www.uvasswat.edu.pk/news/news.php",
+  "type": "page",
+  "link_pattern": "news-detail\\.php\\?id=",
+  "vet_only": true
+ },
+ {
+  "name": "MNS University of Agriculture news",
+  "organization": "MNS University of Agriculture, Multan",
+  "url": "https://mnsuam.edu.pk/news/",
+  "type": "page",
+  "link_pattern": "/news/[^/?]+/$|/News/.+\\.pdf",
+  "vet_only": false
+ },
+ {
+  "name": "MNS University of Agriculture events",
+  "organization": "MNS University of Agriculture, Multan",
+  "url": "https://mnsuam.edu.pk/events/",
+  "type": "page",
+  "link_pattern": "/events/[^/?]+/$",
+  "vet_only": false
+ },
+ {
+  "name": "Multan UST news",
+  "organization": "Multan University of Science and Technology",
+  "url": "https://multanust.edu.pk/updates/news",
+  "type": "page",
+  "link_pattern": "/updates/news/.+",
+  "vet_only": false
+ },
+ {
+  "name": "Ziauddin University",
+  "organization": "Ziauddin University",
+  "url": "https://zu.edu.pk/feed/",
+  "type": "feed",
+  "link_pattern": "",
+  "vet_only": false
+ },
+ {
+  "name": "Karakoram International University news",
+  "organization": "Karakoram International University",
+  "url": "https://www.kiu.edu.pk/news",
+  "type": "page",
+  "link_pattern": "kiu\\.edu\\.pk/news/.+",
+  "vet_only": false
+ },
+ {
+  "name": "University of Azad Jammu and Kashmir",
+  "organization": "University of Azad Jammu and Kashmir",
+  "url": "https://www.ajku.edu.pk/feed/",
+  "type": "feed",
+  "link_pattern": "",
+  "vet_only": false
+ },
+ {
+  "name": "University of the Punjab jobs",
+  "organization": "University of the Punjab",
+  "url": "https://pu.edu.pk/careers/",
+  "type": "page",
+  "link_pattern": "career.*(\\.pdf|show|\\d)",
+  "vet_only": false
+ },
+ {
+  "name": "PASTIC news",
+  "organization": "Pakistan Scientific and Technological Information Center",
+  "url": "https://pastic.gov.pk/news",
+  "type": "page",
+  "link_pattern": "/news-item-\\d+",
+  "vet_only": false
+ },
+ {
+  "name": "PCRWR",
+  "organization": "Pakistan Council of Research in Water Resources",
+  "url": "https://www.pcrwr.gov.pk/feed/",
+  "type": "feed",
+  "link_pattern": "",
+  "vet_only": false
+ },
+ {
+  "name": "National Rural Support Programme",
+  "organization": "National Rural Support Programme",
+  "url": "https://www.nrsp.org.pk/feed/",
+  "type": "feed",
+  "link_pattern": "",
+  "vet_only": false
+ }
+]

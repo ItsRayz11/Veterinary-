@@ -35,7 +35,13 @@ export async function generateMetadata({
 const PAGE_SIZE = 50;
 
 /** The country page body. `sp` holds ?page; empty on the cached first page. */
-export async function CountryView({ iso2, sp }: { iso2: string; sp: Record<string, string | string[] | undefined> }) {
+export async function CountryView({
+  iso2,
+  sp,
+}: {
+  iso2: string;
+  sp: Record<string, string | string[] | undefined>;
+}) {
   const c = await apiGet<CountryDetail>(`/countries/${iso2}/`);
   const universities = await apiGet<Page<UniversityBrief>>(
     `/universities/?country=${c.iso2}`,

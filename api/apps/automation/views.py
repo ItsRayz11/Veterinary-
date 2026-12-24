@@ -8,7 +8,7 @@ from rest_framework.response import Response
 
 from apps.core.schema import untyped_schema
 
-from .tasks import TASKS, run_task
+from .tasks import OFFLINE_TASKS, TASKS, run_task
 
 
 @untyped_schema
@@ -21,7 +21,7 @@ def cron(request, task):
     supplied = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
     if not secret or not hmac.compare_digest(supplied.encode(), secret.encode()):
         return Response({"detail": "Forbidden."}, status=status.HTTP_403_FORBIDDEN)
-    if task not in TASKS:
+    if task not in TASKS or task in OFFLINE_TASKS:
         return Response({"detail": "Unknown task."}, status=status.HTTP_404_NOT_FOUND)
     run = run_task(task)
     code = status.HTTP_200_OK if run.status == "ok" else status.HTTP_500_INTERNAL_SERVER_ERROR

@@ -308,7 +308,7 @@ def automation_status(request):
     return Response(
         {
             "can_run": request.user.is_superuser or request.user.role == Role.ADMIN,
-            "tasks": sorted(automation_tasks.TASKS),
+            "tasks": sorted(set(automation_tasks.TASKS) - automation_tasks.OFFLINE_TASKS),
             "runs": [
                 {
                     "id": r.pk,
@@ -373,6 +373,11 @@ def automation_status(request):
 def automation_run(request, task):
     if task not in automation_tasks.TASKS:
         return Response({"detail": "Unknown task."}, status=http.HTTP_404_NOT_FOUND)
+    if task in automation_tasks.OFFLINE_TASKS:
+        return Response(
+            {"detail": "This task is too long for the web server. Start it in GitHub Actions."},
+            status=http.HTTP_409_CONFLICT,
+        )
     run = automation_tasks.run_task(task)
     AuditLog.objects.create(
         actor=request.user,
