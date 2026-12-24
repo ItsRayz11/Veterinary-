@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button, Field, Select, Skeleton, TextInput } from "@/components/ui/forms";
 import { Modal } from "@/components/ui/modal";
-import { Alert, DataTable, EmptyState, td, th } from "@/components/ui/primitives";
+import { Alert, DataTable, EmptyState, td } from "@/components/ui/primitives";
 import { ClientApiError, apiFetch, apiSend } from "@/lib/client-api";
 import { ReviewWorkspace } from "./review-workspace";
 
@@ -146,7 +146,7 @@ export function ReviewQueueTab({
     <div className="space-y-3">
       {error && !target && <Alert tone="danger">{error}</Alert>}
       <form
-        className="flex items-end gap-2"
+        className="flex items-start gap-2"
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
@@ -169,7 +169,7 @@ export function ReviewQueueTab({
             />
           </Field>
         </div>
-        <Button type="submit" variant="secondary">
+        <Button type="submit" variant="secondary" className="mt-6">
           Search
         </Button>
       </form>
@@ -192,16 +192,10 @@ export function ReviewQueueTab({
       </Field>
       <ListShell list={list} empty="Nothing waiting for review.">
         {(rows) => (
-          <DataTable caption="Records waiting for review">
-            <thead>
-              <tr>
-                <th className={th}>Record</th>
-                <th className={th}>Type</th>
-                <th className={th}>Status</th>
-                <th className={th}>Source</th>
-                <th className={th}>Actions</th>
-              </tr>
-            </thead>
+          <DataTable
+            caption="Records waiting for review"
+            columns={["Record", "Type", "Status", "Source", "Actions"]}
+          >
             <tbody>
               {rows.map((r) => (
                 <tr key={`${r.model}-${r.id}`}>
@@ -216,7 +210,7 @@ export function ReviewQueueTab({
                   <td className={td}>{r.model}</td>
                   <td className={td}>{r.review_status.replaceAll("_", " ")}</td>
                   <td className={td}>{r.has_source ? "Linked" : "None"}</td>
-                  <td className={`${td} space-x-3 whitespace-nowrap`}>
+                  <td className={`${td} row-actions space-x-3 lg:whitespace-nowrap`}>
                     <button className="text-primary underline" onClick={() => showDetail(r)}>
                       Review
                     </button>
@@ -288,7 +282,7 @@ export function ReviewQueueTab({
               onChange={(e) => setReason(e.target.value)}
             />
           </Field>
-          <div className="flex justify-end gap-2">
+          <div className="dialog-actions">
             <Button variant="secondary" onClick={() => setTarget(null)}>
               Cancel
             </Button>
@@ -304,7 +298,7 @@ export function ReviewQueueTab({
         title={`History: ${history?.label ?? ""}`}
         onClose={() => setHistory(null)}
       >
-        <div className="max-h-[60vh] space-y-3 overflow-y-auto text-sm">
+        <div className="space-y-3 text-sm">
           {history?.versions.length === 0 && <p className="text-muted">No history recorded.</p>}
           {history?.versions.map((v, i) => (
             <div key={i} className="rounded border border-border p-2">
@@ -324,7 +318,7 @@ export function ReviewQueueTab({
             </div>
           ))}
         </div>
-        <div className="mt-3 flex justify-end">
+        <div className="dialog-actions">
           <Button variant="secondary" onClick={() => setHistory(null)}>
             Close
           </Button>
@@ -402,16 +396,10 @@ export function PricesTab({ onChanged }: { onChanged: () => void }) {
       {error && <Alert tone="danger">{error}</Alert>}
       <ListShell list={list} empty="No pending price submissions.">
         {(rows) => (
-          <DataTable caption="Pending price submissions">
-            <thead>
-              <tr>
-                <th className={th}>Product</th>
-                <th className={th}>Submission</th>
-                <th className={th}>Where</th>
-                <th className={th}>By</th>
-                <th className={th}>Actions</th>
-              </tr>
-            </thead>
+          <DataTable
+            caption="Pending price submissions"
+            columns={["Product", "Submission", "Where", "By", "Actions"]}
+          >
             <tbody>
               {rows.map((s) => (
                 <tr key={s.id}>
@@ -424,7 +412,7 @@ export function PricesTab({ onChanged }: { onChanged: () => void }) {
                     {s.note && <p className="text-muted">{s.note}</p>}
                     {s.evidence_url && (
                       <a
-                        className="text-primary underline"
+                        className="inline-flex min-h-11 items-center text-primary underline sm:min-h-0"
                         href={s.evidence_url}
                         rel="noopener noreferrer nofollow"
                         target="_blank"
@@ -438,7 +426,7 @@ export function PricesTab({ onChanged }: { onChanged: () => void }) {
                     {s.submitted_by}
                     <p className="text-xs text-muted">{fmt(s.created_at)}</p>
                   </td>
-                  <td className={`${td} space-x-2 whitespace-nowrap`}>
+                  <td className={`${td} row-actions space-x-2 lg:whitespace-nowrap`}>
                     <Button loading={busy === s.id} onClick={() => decide(s, "approve", "")}>
                       Approve
                     </Button>
@@ -462,7 +450,7 @@ export function PricesTab({ onChanged }: { onChanged: () => void }) {
               onChange={(e) => setNote(e.target.value)}
             />
           </Field>
-          <div className="flex justify-end gap-2">
+          <div className="dialog-actions">
             <Button variant="secondary" onClick={() => setRejecting(null)}>
               Cancel
             </Button>
@@ -557,16 +545,11 @@ export function AuditLogTab() {
   return (
     <ListShell list={list} empty="No audit entries yet.">
       {(rows) => (
-        <DataTable caption="Most recent audit log entries">
-          <thead>
-            <tr>
-              <th className={th}>When</th>
-              <th className={th}>Who</th>
-              <th className={th}>Action</th>
-              <th className={th}>Object</th>
-              <th className={th}>Reason</th>
-            </tr>
-          </thead>
+        <DataTable
+          rows={rows.length}
+          caption="Most recent audit log entries"
+          columns={["When", "Who", "Action", "Object", "Reason"]}
+        >
           <tbody>
             {rows.map((a) => (
               <tr key={a.id}>

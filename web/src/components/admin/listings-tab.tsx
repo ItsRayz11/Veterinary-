@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/forms";
-import { Alert, DataTable, td, th } from "@/components/ui/primitives";
+import { Alert, DataTable, td } from "@/components/ui/primitives";
 import { apiSend } from "@/lib/client-api";
 import { ListShell, errText, fmt, useList } from "./tabs";
 
@@ -48,15 +48,10 @@ export function ListingsTab({ onChanged }: { onChanged: () => void }) {
       </p>
       <ListShell list={list} empty="No listings waiting for moderation.">
         {(rows) => (
-          <DataTable caption="Listings waiting for moderation">
-            <thead>
-              <tr>
-                <th className={th}>Listing</th>
-                <th className={th}>Details</th>
-                <th className={th}>By</th>
-                <th className={th}>Actions</th>
-              </tr>
-            </thead>
+          <DataTable
+            caption="Listings waiting for moderation"
+            columns={["Listing", "Details", "By", "Actions"]}
+          >
             <tbody>
               {rows.map((r) => (
                 <tr key={`${r.kind}-${r.id}`}>
@@ -82,7 +77,7 @@ export function ListingsTab({ onChanged }: { onChanged: () => void }) {
                     {r.submitted_by}
                     <p className="text-xs text-muted">{fmt(r.created_at)}</p>
                   </td>
-                  <td className={`${td} space-x-2 whitespace-nowrap`}>
+                  <td className={`${td} row-actions space-x-2 lg:whitespace-nowrap`}>
                     <Button onClick={() => decide(r, "approve")}>Approve</Button>
                     <Button variant="secondary" onClick={() => decide(r, "reject")}>
                       Reject

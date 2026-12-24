@@ -97,9 +97,9 @@ export function NotificationsTab({ isAdmin }: { isAdmin: boolean }) {
               <code>python manage.py generate_vapid_keys</code>.
             </li>
             <li>
-              In Vercel, open the API project, Settings, Environment Variables. Add{" "}
-              <code>VAPID_PUBLIC_KEY</code> and <code>VAPID_PRIVATE_KEY</code> from the output, and{" "}
-              <code>VAPID_SUBJECT</code> as <code>mailto:</code> plus your address.
+              On Render, open the API service, then Environment. Add <code>VAPID_PUBLIC_KEY</code>{" "}
+              and <code>VAPID_PRIVATE_KEY</code> from the output, and <code>VAPID_SUBJECT</code> as{" "}
+              <code>mailto:</code> plus your address.
             </li>
             <li>Redeploy the API, then come back here and turn notifications on.</li>
           </ol>

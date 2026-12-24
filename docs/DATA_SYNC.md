@@ -19,6 +19,7 @@
 
 ## Safety properties
 - Idempotent: re-running changes nothing (rows are matched by registration number; files by checksum).
+- Only rows whose registration number is not in the catalogue yet are staged; the rest of the file is compared in memory. Staging everything added about 5 MB a day for the UK file alone, which would have filled the free database (1 GB) in months. A run that was cut off is finished by the next one.
 - Target species belong to the authorisation, never the ingredient. Unmapped wording ("Honey bees") is kept as text.
 - Status changes (registered → expired) are applied only to unreviewed records, and audit-logged with the old value; reviewed records are counted for a person to look at.
 - A failed download, an unreadable layout or an empty file stops the run; nothing is deleted.

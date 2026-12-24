@@ -24,7 +24,8 @@ from django.utils import timezone
 from apps.countries.models import Country
 from apps.ingestion import services
 from apps.ingestion.adapters import ca_dpd, common, uk_vmd, us_dailymed
-from apps.ingestion.models import ImportBatch
+from apps.ingestion.models import BatchStatus, ImportBatch
+from apps.pharma.models import ProductRegistration
 from apps.sources.models import Source
 
 from . import publishing, safe_http
@@ -236,8 +237,43 @@ def sync_source(source: DataSource, *, log: Callable[[str], None] = lambda _m: N
         raise SyncHeld(f"{source.name}: held for review ({held}).")
 
     user = services.import_user()
-    parts = common.chunks(cleaned.rows)
     totals = {"staged": 0, "approved": 0, "flagged": 0, "batches": 0}
+
+    def approve_all(batch, title):
+        stalled = 0
+        while True:
+            result = services.approve_clean(batch, user)
+            totals["approved"] += result["approved"]
+            totals["flagged"] += result["skipped"]
+            log(f"  {title}: approved {totals['approved']}, flagged {totals['flagged']}")
+            if result["remaining"] == 0:
+                break
+            stalled = stalled + 1 if (result["approved"] + result["skipped"]) == 0 else 0
+            if stalled >= 3:
+                break
+
+    # Finish what an interrupted run left behind before deciding what is new.
+    for batch in ImportBatch.objects.filter(
+        kind="products",
+        country=country,
+        created_by=user,
+        status=BatchStatus.STAGED,
+        file_name__startswith=f"{source.slug}-",
+    ):
+        approve_all(batch, f"{source.name} (unfinished import #{batch.pk})")
+
+    # Publishers reissue the whole file daily. Rows already registered were only ever
+    # staged to be marked as duplicates (about 5 MB a day for the UK); their status and species
+    # changes are applied below by reconcile_registrations, which reads the whole file.
+    registered = set(
+        ProductRegistration.objects.filter(country=country).values_list(
+            "registration_number", flat=True
+        )
+    )
+    new_rows = [
+        r for r in cleaned.rows if str(r.get("registration_number", "")).strip() not in registered
+    ]
+    parts = common.chunks(new_rows) if new_rows else []
     for i, part in enumerate(parts, start=1):
         csv_text = common.to_csv(part)
         title = f"{source.name} (part {i}/{len(parts)})"
@@ -263,17 +299,7 @@ def sync_source(source: DataSource, *, log: Callable[[str], None] = lambda _m: N
                 raise SyncError(" ".join(exc.messages)) from exc
             totals["staged"] += batch.rows.count()
         totals["batches"] += 1
-        stalled = 0
-        while True:
-            result = services.approve_clean(batch, user)
-            totals["approved"] += result["approved"]
-            totals["flagged"] += result["skipped"]
-            log(f"  {title}: approved {totals['approved']}, flagged {totals['flagged']}")
-            if result["remaining"] == 0:
-                break
-            stalled = stalled + 1 if (result["approved"] + result["skipped"]) == 0 else 0
-            if stalled >= 3:
-                break
+        approve_all(batch, title)
     provenance = Source.objects.create(
         source_type="regulatory",
         title=f"{source.name} (synchronised {timezone.localdate():%Y-%m-%d})",
@@ -318,8 +344,6 @@ def sync_source(source: DataSource, *, log: Callable[[str], None] = lambda _m: N
 
 def _tag_registrations(source: DataSource, country, rows: list[dict]) -> None:
     """Record which feed each registration came from and when the regulator last confirmed it."""
-    from apps.pharma.models import ProductRegistration
-
     numbers = [str(r.get("registration_number", "")).strip() for r in rows]
     numbers = [n for n in numbers if n]
     now = timezone.now()

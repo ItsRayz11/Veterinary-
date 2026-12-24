@@ -113,9 +113,9 @@ export function Section({
 }
 
 /**
- * Table with a required caption for screen readers. With `columns` it draws its own header and, on
- * phones, turns every row into a labelled block (.stack-table); `rows` then lets a long one start
- * collapsed there. Without `columns` (admin tables bring their own header) it scrolls sideways.
+ * Table with a required caption for screen readers. On phones every row turns into a labelled block
+ * (.stack-table) and `rows` lets a long one start collapsed. Give a cell of buttons the
+ * `row-actions` class.
  */
 export function DataTable({
   caption,
@@ -124,19 +124,10 @@ export function DataTable({
   children,
 }: {
   caption: string;
-  columns?: string[];
+  columns: string[];
   rows?: number;
   children: ReactNode;
 }) {
-  if (!columns)
-    return (
-      <div className="card max-h-[70vh] overflow-auto">
-        <table className="data-table w-full min-w-[32rem] border-collapse text-left text-sm">
-          <caption className="sr-only">{caption}</caption>
-          {children}
-        </table>
-      </div>
-    );
   const labels = Object.fromEntries(columns.map((c, i) => [`--c${i + 1}`, JSON.stringify(c)]));
   return (
     <CollapsibleRows count={rows}>
@@ -162,7 +153,7 @@ export function DataTable({
   );
 }
 
-export const th =
+const th =
   "sticky top-0 z-[1] border-b border-border bg-surface-2 px-3 py-2.5 font-medium text-muted";
 export const td = "border-b border-border px-3 py-2 align-top";
 

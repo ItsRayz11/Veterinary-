@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/forms";
-import { Alert, DataTable, EmptyState, td, th } from "@/components/ui/primitives";
+import { Alert, DataTable, EmptyState, td } from "@/components/ui/primitives";
 import { apiFetch, apiSend } from "@/lib/client-api";
 import { errText, fmt } from "./tabs";
 
@@ -124,14 +124,7 @@ export function AutomationTab() {
           the Django admin; imported records always start unreviewed and are never treated as
           verified.
         </p>
-        <DataTable caption="External data sources">
-          <thead>
-            <tr>
-              <th className={th}>Source</th>
-              <th className={th}>Status</th>
-              <th className={th}>Import</th>
-            </tr>
-          </thead>
+        <DataTable caption="External data sources" columns={["Source", "Status", "Import"]}>
           <tbody>
             {data.data_sources.map((d) => (
               <tr key={d.id}>
@@ -174,14 +167,7 @@ export function AutomationTab() {
             enable it.
           </EmptyState>
         ) : (
-          <DataTable caption="Registered feeds">
-            <thead>
-              <tr>
-                <th className={th}>Feed</th>
-                <th className={th}>Status</th>
-                <th className={th}>Last run</th>
-              </tr>
-            </thead>
+          <DataTable caption="Registered feeds" columns={["Feed", "Status", "Last run"]}>
             <tbody>
               {data.feeds.map((f) => (
                 <tr key={f.id}>
@@ -207,14 +193,10 @@ export function AutomationTab() {
         {data.broken_sources.length === 0 ? (
           <EmptyState title="No broken source links recorded." />
         ) : (
-          <DataTable caption="Sources whose URL failed the last check">
-            <thead>
-              <tr>
-                <th className={th}>Source</th>
-                <th className={th}>Problem</th>
-                <th className={th}>Failures in a row</th>
-              </tr>
-            </thead>
+          <DataTable
+            caption="Sources whose URL failed the last check"
+            columns={["Source", "Problem", "Failures in a row"]}
+          >
             <tbody>
               {data.broken_sources.map((s) => (
                 <tr key={s.id}>
@@ -241,14 +223,11 @@ export function AutomationTab() {
         {data.runs.length === 0 ? (
           <EmptyState title="No runs yet." />
         ) : (
-          <DataTable caption="Recent automation runs">
-            <thead>
-              <tr>
-                <th className={th}>When</th>
-                <th className={th}>Task</th>
-                <th className={th}>Result</th>
-              </tr>
-            </thead>
+          <DataTable
+            rows={data.runs.length}
+            caption="Recent automation runs"
+            columns={["When", "Task", "Result"]}
+          >
             <tbody>
               {data.runs.map((r) => (
                 <tr key={r.id}>

@@ -3,6 +3,7 @@
 import {
   ChevronRight,
   ExternalLink,
+  LayoutDashboard,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -11,7 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Skeleton } from "@/components/ui/forms";
 import { Alert } from "@/components/ui/primitives";
 import { apiFetch, apiSend } from "@/lib/client-api";
@@ -58,7 +59,7 @@ export function AdminPanel() {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [tab, setTabState] = useState<SectionKey>("overview");
   const [collapsed, setCollapsed] = useState(false);
-  const [drawer, setDrawer] = useState(false);
+  const sheet = useRef<HTMLDialogElement>(null);
   const [find, setFind] = useState("");
   const [version, setVersion] = useState(0);
   const staff = !!user && STAFF_ROLES.has(user.role);
@@ -89,6 +90,14 @@ export function AdminPanel() {
     window.addEventListener("popstate", read);
     return () => window.removeEventListener("popstate", read);
   }, [role]);
+
+  // The section sheet belongs to the narrow layout: a modal left open would keep the page inert.
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 64rem)");
+    const onChange = () => desktop.matches && sheet.current?.close();
+    desktop.addEventListener("change", onChange);
+    return () => desktop.removeEventListener("change", onChange);
+  }, []);
 
   if (user === undefined) return <Skeleton className="h-32 w-full" />;
   if (staff && user.mfa_required && !user.mfa_verified)
@@ -137,7 +146,7 @@ export function AdminPanel() {
   const refresh = () => setVersion((v) => v + 1);
   const setTab = (k: SectionKey) => {
     setTabState(k);
-    setDrawer(false);
+    sheet.current?.close();
     const u = new URL(window.location.href);
     u.searchParams.delete("tab");
     u.searchParams.set("section", k);
@@ -163,16 +172,20 @@ export function AdminPanel() {
     ),
   })).filter((g) => g.items.length);
   const current = NAV.flatMap((g) => g.items.map((i) => ({ g, i }))).find((x) => x.i.key === tab);
+  const CurrentIcon = current?.i.icon ?? LayoutDashboard;
   const djangoAdmin = `${process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000"}${summary?.admin_url ?? "/admin/"}`;
 
   const nav = (rail: boolean) => (
-    <nav aria-label="Admin sections" className="flex h-full flex-col gap-3 overflow-y-auto p-2">
+    <nav
+      aria-label="Admin sections"
+      className="flex flex-col gap-3 p-4 lg:h-full lg:overflow-y-auto lg:p-2"
+    >
       {!rail && (
         <label className="relative block">
           <span className="sr-only">Find a section</span>
           <Search
             aria-hidden
-            className="pointer-events-none absolute left-2 top-3 size-4 text-muted"
+            className="pointer-events-none absolute left-3 top-3.5 size-4 lg:left-2 lg:top-3 text-muted"
           />
           <input
             type="search"
@@ -180,18 +193,14 @@ export function AdminPanel() {
             onChange={(e) => setFind(e.target.value)}
             placeholder="Find a section"
             maxLength={40}
-            className="min-h-10 w-full rounded-md border border-border bg-transparent pl-8 pr-2 text-sm"
+            className="min-h-11 w-full rounded-md border border-border bg-transparent pl-9 pr-2 text-sm lg:min-h-10 lg:pl-8"
           />
         </label>
       )}
       {groups.map((g) => (
         <div key={g.label}>
-          {!rail && (
-            <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
-              {g.label}
-            </p>
-          )}
-          <ul className="space-y-0.5">
+          {!rail && <p className="pb-2 text-sm text-muted lg:px-2 lg:pb-1 lg:text-xs">{g.label}</p>}
+          <ul className="grid grid-cols-2 gap-2 lg:block lg:space-y-0.5">
             {g.items.map((i) => {
               const Icon = i.icon;
               const n = counts[i.key];
@@ -203,7 +212,7 @@ export function AdminPanel() {
                     onClick={() => setTab(i.key)}
                     aria-current={active ? "page" : undefined}
                     title={rail ? i.label : undefined}
-                    className={`flex min-h-10 w-full items-center gap-2 rounded-md px-2 text-left text-sm ${rail ? "justify-center" : ""} ${active ? "bg-primary/10 font-medium text-primary" : "hover:bg-black/5"}`}
+                    className={`flex min-h-12 w-full items-center gap-2 rounded-md border px-3 py-1.5 text-left text-sm leading-tight lg:min-h-10 lg:border-0 lg:px-2 lg:py-0 ${rail ? "justify-center" : ""} ${active ? "border-primary bg-primary/10 font-medium text-primary" : "border-border hover:bg-black/5"}`}
                   >
                     <Icon aria-hidden className="size-4 shrink-0" />
                     {rail ? (
@@ -212,7 +221,7 @@ export function AdminPanel() {
                         {n ? `, ${n} waiting` : ""}
                       </span>
                     ) : (
-                      <span className="min-w-0 flex-1 truncate">{i.label}</span>
+                      <span className="min-w-0 flex-1 lg:truncate">{i.label}</span>
                     )}
                     {!rail && n ? (
                       <span className="rounded-full bg-primary/15 px-1.5 text-xs">
@@ -231,7 +240,7 @@ export function AdminPanel() {
         <a
           href={djangoAdmin}
           title={rail ? "Django admin" : undefined}
-          className={`flex min-h-10 items-center gap-2 rounded-md px-2 text-sm hover:bg-black/5 ${rail ? "justify-center" : ""}`}
+          className={`flex min-h-11 items-center gap-2 rounded-md px-2 text-sm lg:min-h-10 hover:bg-black/5 ${rail ? "justify-center" : ""}`}
         >
           <ExternalLink aria-hidden className="size-4 shrink-0" />
           {rail ? <span className="sr-only">Django admin</span> : "Django admin (advanced)"}
@@ -250,17 +259,8 @@ export function AdminPanel() {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-border lg:hidden"
-          aria-label="Open admin menu"
-          aria-expanded={drawer}
-          onClick={() => setDrawer(true)}
-        >
-          <Menu aria-hidden className="size-5" />
-        </button>
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">Review panel</h1>
+          <h1 className="text-xl font-semibold tracking-tight lg:text-2xl">Review panel</h1>
           <p className="text-xs text-muted">
             {user.username} ({user.role})
             {summary &&
@@ -271,11 +271,55 @@ export function AdminPanel() {
         <button
           type="button"
           onClick={signOut}
-          className="ml-auto min-h-10 rounded-md border border-border px-3 text-sm hover:bg-black/5"
+          className="ml-auto min-h-11 shrink-0 rounded-md lg:min-h-10 border border-border px-3 text-sm hover:bg-black/5"
         >
           Sign out
         </button>
       </div>
+
+      {/* Phones and tablets: where you are, always in reach, and the way to every other section. */}
+      <div className="chrome-bar sticky top-0 z-20 -mx-4 border-b px-4 py-2 sm:-mx-6 sm:px-6 lg:hidden">
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => sheet.current?.showModal()}
+          className="neo flex min-h-12 w-full items-center gap-3 rounded-[var(--radius-md)] px-3 text-left"
+        >
+          <CurrentIcon aria-hidden className="size-5 shrink-0 text-primary" />
+          <span className="min-w-0 flex-1 truncate font-medium">
+            <span className="sr-only">Section: </span>
+            {current?.i.label ?? "Dashboard"}
+          </span>
+          {counts[tab] ? (
+            <span className="rounded-full bg-primary/15 px-2 text-xs">
+              {counts[tab]!.toLocaleString()}
+            </span>
+          ) : null}
+          <span className="text-sm text-muted">All sections</span>
+          <Menu aria-hidden className="size-5 shrink-0 text-muted" />
+        </button>
+      </div>
+      <dialog
+        ref={sheet}
+        aria-label="Admin sections"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) sheet.current?.close();
+        }}
+        className="sheet fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-[var(--radius-xl)] border-t border-border bg-surface p-0 pb-[env(safe-area-inset-bottom)] text-text backdrop:bg-black/40"
+      >
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-surface px-4 py-2">
+          <p className="text-base font-medium">Sections</p>
+          <button
+            type="button"
+            onClick={() => sheet.current?.close()}
+            aria-label="Close"
+            className="-mr-2 inline-flex size-11 items-center justify-center rounded-md text-muted hover:bg-surface-2"
+          >
+            <X aria-hidden className="size-5" />
+          </button>
+        </div>
+        {nav(false)}
+      </dialog>
 
       <div className="flex items-start gap-4">
         <aside
@@ -296,37 +340,10 @@ export function AdminPanel() {
           </button>
         </aside>
 
-        {drawer && (
-          <div
-            className="fixed inset-0 z-50 lg:hidden"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Admin menu"
-          >
-            <button
-              type="button"
-              aria-label="Close admin menu"
-              className="absolute inset-0 bg-black/40"
-              onClick={() => setDrawer(false)}
-            />
-            <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-surface shadow-xl">
-              <button
-                type="button"
-                aria-label="Close admin menu"
-                className="absolute right-1 top-1 inline-flex min-h-10 min-w-10 items-center justify-center"
-                onClick={() => setDrawer(false)}
-              >
-                <X aria-hidden className="size-5" />
-              </button>
-              <div className="h-full pt-10">{nav(false)}</div>
-            </div>
-          </div>
-        )}
-
         <main className="min-w-0 flex-1 space-y-3">
           <nav
             aria-label="Breadcrumb"
-            className="flex flex-wrap items-center gap-1 text-xs text-muted"
+            className="hidden flex-wrap items-center gap-1 text-xs text-muted lg:flex"
           >
             <span>Admin</span>
             {current && tab !== "overview" && (
@@ -340,7 +357,9 @@ export function AdminPanel() {
               </>
             )}
           </nav>
-          <h2 className="text-lg font-semibold">{current?.i.label ?? "Dashboard"}</h2>
+          <h2 className="sr-only text-lg font-semibold lg:not-sr-only">
+            {current?.i.label ?? "Dashboard"}
+          </h2>
           <div>
             {tab === "overview" && (
               <Overview summary={summary} isModerator={isModerator} go={setTab} />

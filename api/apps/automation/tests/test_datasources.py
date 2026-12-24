@@ -1,6 +1,7 @@
 import io
 import time
 import zipfile
+from dataclasses import replace
 from datetime import timedelta
 
 import pytest
@@ -12,7 +13,9 @@ from rest_framework.test import APIClient
 from apps.accounts.models import Role, User
 from apps.automation import datasources, safe_http
 from apps.automation.models import DataSource
+from apps.ingestion import services
 from apps.ingestion.adapters import ca_dpd, uk_vmd
+from apps.ingestion.models import StagedRecord
 from apps.pharma.models import Product, ProductRegistration
 
 pytestmark = pytest.mark.django_db
@@ -387,6 +390,50 @@ def test_import_creates_unreviewed_hidden_records_and_is_repeatable(reference, m
     assert source.imported_fingerprint
     again = datasources.sync_source(source)
     assert again["staged"] == 0 and Product.objects.count() == 2  # same file: nothing new
+
+
+def test_a_changed_file_stages_only_rows_not_yet_registered(reference, monkeypatch):
+    """The regulator republishes its whole file daily: storing it all again would fill the database."""
+    source = _confirm("uk-vmd-pid")
+    fake_fetch(monkeypatch, body=VMD_XML, headers={"etag": '"abc"'})
+    datasources.sync_source(source)
+    rows_before = StagedRecord.objects.count()
+    # The same authorisations again, one of them with an edited field, so the file's checksum differs.
+    real = datasources.IMPORTERS["uk-vmd"].run
+
+    def edited(body):
+        cleaned = real(body)
+        cleaned.rows[0] = {**cleaned.rows[0], "notes": "FIXTURE edited"}
+        return cleaned
+
+    monkeypatch.setitem(
+        datasources.IMPORTERS,
+        "uk-vmd",
+        replace(datasources.IMPORTERS["uk-vmd"], run=edited),
+    )
+    result = datasources.sync_source(source)
+    assert result["staged"] == 0
+    assert StagedRecord.objects.count() == rows_before
+    source.refresh_from_db()
+    assert source.record_count == 2  # the size check still sees the whole file
+
+
+def test_an_interrupted_import_is_finished_by_the_next_run(reference, monkeypatch):
+    source = _confirm("uk-vmd-pid")
+    fake_fetch(monkeypatch, body=VMD_XML, headers={"etag": '"abc"'})
+    approve = services.approve_clean
+
+    def one_then_crash(batch, user, *a, **k):
+        approve(batch, user, limit=1)
+        raise RuntimeError("runner stopped")
+
+    monkeypatch.setattr(services, "approve_clean", one_then_crash)
+    with pytest.raises(RuntimeError):
+        datasources.sync_source(source)
+    monkeypatch.setattr(services, "approve_clean", approve)
+    datasources.sync_source(source)
+    assert Product.objects.count() == 2
+    assert not StagedRecord.objects.filter(status="pending").exists()
 
 
 def test_import_refuses_an_unreadable_or_empty_file(reference, monkeypatch):
