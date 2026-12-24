@@ -64,6 +64,22 @@ export async function apiGet<T>(path: string, revalidate = API_REVALIDATE): Prom
   return (await res.json()) as T;
 }
 
+/**
+ * A list for one block of a page, whether the endpoint pages its answer or not. A refused request
+ * (4xx) leaves the block empty instead of taking the page down. An unreachable data service is
+ * different: throwing makes Next keep serving the last good cached page instead of caching an
+ * empty one for an hour.
+ */
+export async function apiList<T>(path: string): Promise<T[]> {
+  try {
+    const data = await apiGet<T[] | { results?: T[] }>(path);
+    return Array.isArray(data) ? data : (data.results ?? []);
+  } catch (e) {
+    if (isOutage(e)) throw e;
+    return [];
+  }
+}
+
 export interface Status {
   code: string;
   label: string;

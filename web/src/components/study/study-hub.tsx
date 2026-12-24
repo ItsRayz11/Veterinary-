@@ -3,10 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Button, Field, Select, Skeleton } from "@/components/ui/forms";
+import { Button, Field, Select } from "@/components/ui/forms";
 import { Alert, DataTable, EmptyState, td, th } from "@/components/ui/primitives";
-import { FeatureCard } from "@/components/ui/visual";
-import type { CategoryName } from "@/components/ui/icons";
 import { ClientApiError, apiFetch, apiSend } from "@/lib/client-api";
 import { useUser } from "@/lib/use-user";
 import { Progress } from "./progress";
@@ -15,10 +13,10 @@ import type { ExamQuestion, HistoryRow, Subject } from "./types";
 const SIZES = [20, 50, 100];
 const DIFFICULTIES = ["easy", "medium", "hard"];
 
-export function StudyHub() {
+/** The signed-in and exam parts of the Study page. `subjects` is empty until questions exist. */
+export function StudyHub({ subjects }: { subjects: Subject[] }) {
   const user = useUser();
   const router = useRouter();
-  const [subjects, setSubjects] = useState<Subject[] | null>(null);
   const [subject, setSubject] = useState("");
   const [topic, setTopic] = useState("");
   const [difficulty, setDifficulty] = useState("");
@@ -28,17 +26,13 @@ export function StudyHub() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    apiFetch<Subject[]>("/study/subjects")
-      .then((s) => setSubjects(s ?? []))
-      .catch(() => setError("Could not load subjects."));
-  }, []);
-
   const query = new URLSearchParams(
     Object.entries({ subject, topic, difficulty }).filter(([, v]) => v),
   ).toString();
 
+  const hasExams = subjects.length > 0;
   useEffect(() => {
+    if (!hasExams) return;
     let live = true;
     apiFetch<ExamQuestion[]>(`/study/questions?${query}`)
       .then((q) => live && setAvailable(q?.length ?? 0))
@@ -46,7 +40,7 @@ export function StudyHub() {
     return () => {
       live = false;
     };
-  }, [query]);
+  }, [query, hasExams]);
 
   useEffect(() => {
     if (!user) return;
@@ -71,21 +65,15 @@ export function StudyHub() {
     }
   }
 
-  const topics = subjects?.find((s) => s.slug === subject)?.topics ?? [];
+  const topics = subjects.find((s) => s.slug === subject)?.topics ?? [];
+
+  if (!hasExams && history.length === 0 && !error) return null;
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Study</h1>
-        <p className="text-sm text-muted">
-          Timed-free mock exams built from reviewed questions. Answers stay hidden until you submit.
-        </p>
-      </header>
-
-      {subjects === null && !error && <Skeleton className="h-32 w-full" />}
       {error && <Alert tone="danger">{error}</Alert>}
 
-      {subjects && (
+      {subjects.length > 0 && (
         <section aria-labelledby="exam-h" className="space-y-3 card p-4">
           <h2 id="exam-h" className="font-semibold">
             Start a mock exam
@@ -207,23 +195,6 @@ export function StudyHub() {
           </DataTable>
         </section>
       )}
-
-      <nav aria-label="Study tools">
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {(
-            [
-              ["/study/flashcards", "Flashcards", "mocktests"],
-              ["/study/lessons", "Lessons", "lessons"],
-              ["/study/books", "Book references", "study"],
-              ["/study/past-papers", "Past-paper index", "papers"],
-            ] as [string, string, CategoryName][]
-          ).map(([href, label, category]) => (
-            <li key={href}>
-              <FeatureCard layout="row" href={href} category={category} title={label} />
-            </li>
-          ))}
-        </ul>
-      </nav>
     </div>
   );
 }

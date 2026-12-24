@@ -22,6 +22,9 @@ class Command(BaseCommand):
     def handle(self, *args, **opts):
         call_command("seed_reference")
         self.load_classes()
+        from apps.education.open_books import load_open_books
+
+        self.stdout.write(f"Free textbooks: {load_open_books()} added.")
         from apps.accounts import roles
 
         roles.ensure_groups()

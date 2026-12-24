@@ -1,5 +1,6 @@
 """Browse endpoints: species, drug classes and country landing pages (reviewed data only)."""
 
+from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from rest_framework.decorators import api_view, permission_classes
@@ -16,6 +17,8 @@ from apps.species.models import Species
 from . import selectors
 from .models import DrugClass, Generic, Product, ProductRegistration, RegistrationSpecies
 from .serializers import GenericListSerializer, ProductBriefSerializer
+
+COUNTRY_PAGE_SIZE = 50
 
 
 def _descendant_ids(model, root) -> list[int]:
@@ -165,6 +168,11 @@ def drug_class_detail(request, slug):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def country_detail(request, iso2):
+    """One country and one page of its products (`?page=N`; a page past the end answers the last).
+
+    Paged because a national list runs to thousands: sent whole it was 2.9 MB and took about 20 s,
+    longer than the website waits and too big for it to cache.
+    """
     country = get_object_or_404(Country, iso2=iso2.upper(), is_active=True)
     registered = ProductRegistration.objects.listed().filter(country=country).values("product")
     products = (
@@ -178,8 +186,10 @@ def country_detail(request, iso2):
         )
         .select_related("generic", "manufacturer__country")
         .prefetch_related(selectors.public_registrations())
-        .order_by("generic__name", "brand_name")
+        .order_by("generic__name", "brand_name", "pk")
     )
+    pages = Paginator(products, COUNTRY_PAGE_SIZE)
+    page = pages.get_page(request.query_params.get("page"))
     return Response(
         {
             "iso2": country.iso2,
@@ -187,6 +197,9 @@ def country_detail(request, iso2):
             "currency": country.currency_code,
             "regulator": country.regulator_name,
             "coverage": next(r for r in coverage_report() if r["iso2"] == country.iso2),
-            "products": ProductBriefSerializer(products, many=True).data,
+            "product_count": pages.count,
+            "page": page.number,
+            "pages": pages.num_pages,
+            "products": ProductBriefSerializer(page.object_list, many=True).data,
         }
     )

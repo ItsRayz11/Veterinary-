@@ -53,3 +53,13 @@ def test_country_page_lists_public_registrations_only(api, settings):
     settings.SHOW_DEVELOPMENT_DATA = False
     assert api.get("/api/v1/countries/PK/").json()["products"] == []
     assert api.get("/api/v1/countries/ZZ/").status_code == 404
+
+
+def test_country_products_are_paged_without_gaps_or_repeats(api, monkeypatch):
+    monkeypatch.setattr("apps.pharma.browse.COUNTRY_PAGE_SIZE", 1)
+    first, second = (api.get(f"/api/v1/countries/PK/?page={n}").json() for n in (1, 2))
+    assert (first["product_count"], first["pages"], first["page"]) == (2, 2, 1)
+    assert len(first["products"]) == len(second["products"]) == 1
+    assert first["products"][0]["slug"] != second["products"][0]["slug"]
+    assert api.get("/api/v1/countries/PK/?page=99").json()["page"] == 2
+    assert api.get("/api/v1/countries/PK/?page=nonsense").json()["page"] == 1
