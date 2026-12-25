@@ -15,11 +15,11 @@ export const SECTION_HELP: Record<SectionKey, string> = {
     "Prices sent in by signed-in visitors from a product page. Approve one to show it there. It stays empty until somebody submits a price.",
   reports: "Problems students reported in exam questions.",
   imports:
-    "Upload a product list as a CSV file and check it row by row. The official lists for the UK, Canada and the USA import themselves and do not need this page.",
+    "Upload a product list as a CSV file and check it row by row. The official lists in the Source registry import themselves and do not need this page.",
   sources:
     "The official lists VetSphere reads. After you accept a publisher's terms and turn import on, the daily job checks its records and publishes the ones that pass. Register a source only to add a new list.",
   coverage:
-    "“Kept out of Google” means people can open the country's pages here, but search engines are asked not to list them until the country has enough official registrations. Pakistan has published applications, not registrations, so it stays out for now.",
+    "“Kept out of Google” means people can open the country's pages here, but search engines are asked not to list them until the country has enough official registrations. A country with applications only, and no registrations, stays out for now.",
   misses:
     "Words visitors searched for and did not find. Link a word to the right drug and the next search finds it. Empty is good.",
   newsroom:
