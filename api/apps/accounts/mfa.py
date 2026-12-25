@@ -48,16 +48,12 @@ def is_staff_user(user) -> bool:
     )
 
 
-def required_for(user) -> bool:
-    return bool(getattr(settings, "REQUIRE_STAFF_MFA", False)) and is_staff_user(user)
-
-
 def needs_code(user, request) -> bool:
     """Whether a staff session must still enter a code. Only accounts that switched two-factor on
-    are asked (all staff if REQUIRE_STAFF_MFA is set), and once per sign-in."""
+    are asked, once per sign-in. Nothing forces an account to switch it on."""
     if not is_staff_user(user) or session_passed(request):
         return False
-    return required_for(user) or enabled(user)
+    return enabled(user)
 
 
 def session_passed(request) -> bool:

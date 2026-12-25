@@ -9,7 +9,6 @@ export interface User {
   email: string;
   role: string;
   mfa_enabled?: boolean;
-  mfa_required?: boolean; // only when the server forces it (REQUIRE_STAFF_MFA)
   mfa_verified?: boolean; // this session has passed the second factor
 }
 

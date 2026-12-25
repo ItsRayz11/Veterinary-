@@ -26,7 +26,6 @@ async function signIn(page: Page, onCall: (path: string) => void = () => {}) {
           username: "FIXTURE-admin",
           role: "admin",
           mfa_enabled: true,
-          mfa_required: false,
           mfa_verified: true,
         },
       },

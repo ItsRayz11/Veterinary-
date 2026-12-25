@@ -103,18 +103,15 @@ export function AdminPanel() {
   }, []);
 
   if (user === undefined) return <Skeleton className="h-32 w-full" />;
-  if (staff && (user.mfa_required || user.mfa_enabled) && !user.mfa_verified)
+  if (staff && user.mfa_enabled && !user.mfa_verified)
     return (
       <>
         <h1 className="sr-only">Review panel</h1>
         <Alert tone="warn" title="Two-factor authentication needed">
-          {user.mfa_enabled ? (
-            "Sign out and sign in again, then enter your code."
-          ) : (
-            <Link href="/account" className="underline">
-              Set it up in your account
-            </Link>
-          )}
+          Two-factor is on for your account. Sign out and sign in again, then enter your code, or{" "}
+          <Link href="/account" className="underline">
+            turn it off in your account
+          </Link>
           .
         </Alert>
       </>
