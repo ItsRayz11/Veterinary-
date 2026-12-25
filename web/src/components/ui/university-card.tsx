@@ -4,7 +4,6 @@ import { ArrowRight, MapPin } from "lucide-react";
 import type { UniversityBrief } from "@/lib/api";
 import { Flag } from "./flag";
 import { IconChip } from "./icons";
-import { StatusBadge } from "./status-badge";
 
 /** Openly licensed logo or photo when one is stored, otherwise the academic-building icon. */
 export function UniversityImageBox({
@@ -59,7 +58,7 @@ export function UniversityCard({ uni }: { uni: UniversityBrief }) {
           )}
         </span>
         <span className="mt-auto flex items-center justify-between pt-1">
-          {uni.status.is_unverified_import ? <StatusBadge status="imported" /> : <span />}
+          <span />
           <ArrowRight
             size={16}
             aria-hidden="true"

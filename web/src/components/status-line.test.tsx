@@ -23,11 +23,11 @@ describe("StatusLine labels", () => {
   it.each([
     ["verified", "Verified"],
     ["expert_reviewed", "Expert reviewed"],
-    ["official_regulatory", "Official listing, not clinically reviewed"],
+    ["official_regulatory", "Official listing"],
     ["manufacturer_supplied", "Manufacturer supplied"],
     ["source_found_pending_review", "Pending review"],
     ["needs_verification", "Needs verification"],
-    ["imported_unverified", "Imported, not reviewed"],
+    ["imported_unverified", "Not reviewed"],
     ["deprecated", "Deprecated"],
   ])("%s is shown as %s", (code, label) => {
     expect(text(status({ code }))).toContain(label);
@@ -56,7 +56,7 @@ describe("a reviewed badge is impossible for unreviewed data", () => {
     "an unverified import is never shown as reviewed, even if the code says %s",
     (code) => {
       const t = text(status({ code, is_unverified_import: true }));
-      expect(t).toContain("Imported, not reviewed");
+      expect(t).toContain("Not reviewed");
       expect(hasReviewedBadge(t)).toBe(false);
     },
   );

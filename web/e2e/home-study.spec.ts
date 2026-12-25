@@ -48,8 +48,10 @@ test.describe("home and study on a phone", () => {
       "href",
       "https://example.org/book-1",
     );
-    await expect(main.getByRole("link", { name: "All 5 books" })).toBeVisible();
-    await expect(main.getByText(/In preparation: mock exams/)).toBeVisible();
+    // Up to eight books are listed here, so five need no "All books" link.
+    await expect(main.getByRole("link", { name: /FIXTURE-book-/ })).toHaveCount(5);
+    await expect(main.getByRole("link", { name: /^All \d+ books/ })).toHaveCount(0);
+    await expect(main.getByText(/In preparation/)).toHaveCount(0);
   });
 
   test("reduced motion switches scroll-linked movement off", async ({ page }) => {

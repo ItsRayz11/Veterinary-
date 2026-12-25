@@ -96,6 +96,7 @@ class ProductBriefSerializer(serializers.ModelSerializer):
             "generic",
             "generic_name",
             "manufacturer",
+            "listing_kind",
             "countries",
             "status",
         )

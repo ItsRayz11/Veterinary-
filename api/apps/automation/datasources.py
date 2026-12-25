@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.db.models import F, Q
 from django.utils import timezone
 
@@ -226,6 +227,8 @@ def sync_source(source: DataSource, *, log: Callable[[str], None] = lambda _m: N
         raise SyncError(
             f"The file could not be read ({type(exc).__name__}); layout changed?"
         ) from exc
+    if not connection.in_atomic_block:
+        connection.close()  # reading a slow API takes most of an hour; the host drops idle links
     if not cleaned.rows:
         raise SyncError("The file produced no usable rows; refusing to import.")
 

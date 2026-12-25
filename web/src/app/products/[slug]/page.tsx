@@ -76,7 +76,14 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
             </Link>
             {p.marketing_holder && ` · Marketing authorisation holder: ${p.marketing_holder}`}
           </p>
-          <StatusLine status={p.status} />
+          <div className="flex flex-wrap items-center gap-1">
+            <StatusLine status={p.status} />
+            {p.listing_kind === "application" && (
+              <MetadataBadge tone="amber">Application, not approved</MetadataBadge>
+            )}
+            <OfficialListingNotice status={p.status} listingKind={p.listing_kind} what="product" />
+            <UnverifiedNotice status={p.status} what="product" />
+          </div>
           {p.packs.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {[...new Set(p.packs.map((k) => k.form))].map((f) => (
@@ -86,14 +93,10 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
           )}
         </div>
       </header>
-      <UnverifiedNotice status={p.status} what="product" />
-      <OfficialListingNotice status={p.status} listingKind={p.listing_kind} what="product" />
 
       <Section id="composition" title="Composition and presentations" category="medicines">
         {p.ingredients.length + p.packs.length === 0 ? (
-          <EmptyState title="Strength and pack sizes are not recorded yet.">
-            Check the product label.
-          </EmptyState>
+          <EmptyState title="Strength and pack sizes are not recorded yet." />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
             {p.ingredients.length > 0 && (
@@ -193,10 +196,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
             </tbody>
           </DataTable>
         ) : (
-          <EmptyState title="Verified withdrawal information is currently unavailable.">
-            Withdrawal periods are shown only when confirmed by a regulator or a veterinary
-            reviewer, and are specific to country, species and commodity.
-          </EmptyState>
+          <EmptyState title="No withdrawal period recorded. Use the product label." />
         )}
       </Section>
 
@@ -231,9 +231,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
             <p className="mt-2 text-xs text-muted">{prices.note}</p>
           </>
         ) : (
-          <EmptyState title="No verified price information yet">
-            Prices are shown only with a source or after moderation.
-          </EmptyState>
+          <EmptyState title="No price recorded yet" />
         )}
         <PriceTrends analytics={prices.analytics} />
         <div className="mt-3">

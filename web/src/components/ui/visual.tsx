@@ -42,16 +42,16 @@ export function LinkChips({
     <nav aria-label={label}>
       <ul className="chips">
         {items.map((i) => (
-          <li key={i.href}>
+          <li key={i.href} className="max-w-full">
             <Link
               href={i.href}
               aria-current={i.current ? "page" : undefined}
-              className={`neo inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-[var(--radius-md)] px-3 text-sm ${
+              className={`neo inline-flex max-w-full min-h-11 items-center gap-2 whitespace-nowrap rounded-[var(--radius-md)] px-3 text-sm ${
                 i.current ? "border-primary font-medium text-primary" : ""
               }`}
             >
               {i.icon}
-              {i.label}
+              <span className="truncate">{i.label}</span>
             </Link>
           </li>
         ))}

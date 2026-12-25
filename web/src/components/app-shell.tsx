@@ -39,7 +39,6 @@ export const SITE_MAP: { title: string; links: { href: string; label: string }[]
       { href: "/calculators", label: "Calculators" },
       { href: "/study", label: "Study" },
       { href: "/blog", label: "Articles" },
-      { href: "/catalogs-3d", label: "3D catalogs" },
     ],
   },
   {
@@ -87,10 +86,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="mx-auto grid max-w-6xl gap-8 px-4 pt-10 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
             <div className="space-y-3">
               <Logo />
-              <p className="max-w-xs text-sm text-muted">
-                Clinical reference for licensed veterinary professionals. It does not replace
-                clinical judgement or the product label.
-              </p>
             </div>
             {/* Phones have the same map in the "More" sheet, one tap away on every page. */}
             {SITE_MAP.map((g) => (
@@ -113,15 +108,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <div className="mx-auto mt-8 max-w-6xl px-4 sm:px-6">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-4 text-xs text-muted">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="review-mark text-ok" aria-hidden="true" />
-                Reviewed
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="review-mark text-warn" data-reviewed="false" aria-hidden="true" />
-                Not yet reviewed
-              </span>
-              <Link href="/credits" className="ml-auto underline-offset-2 hover:underline">
+              <Link href="/credits" className="underline-offset-2 hover:underline">
                 Image and data credits
               </Link>
             </div>

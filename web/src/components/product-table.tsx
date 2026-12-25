@@ -10,7 +10,7 @@ const PAGE_SIZE = 50;
 
 /**
  * Catalogue table with live filtering and paging. It only re-presents the records it is given,
- * and shows the "imported, not reviewed" badge on every unreviewed row so filtering or paging can
+ * and shows the "not reviewed" badge on every unreviewed row so filtering or paging can
  * never separate a record from its review state.
  */
 export function ProductTable({
@@ -68,6 +68,7 @@ export function ProductTable({
       </div>
 
       <DataTable
+        compact
         caption={caption}
         rows={rows.length}
         columns={[
@@ -101,6 +102,9 @@ export function ProductTable({
                 <Link className="text-primary underline" href={`/drugs/${p.generic}`}>
                   {p.generic_name}
                 </Link>
+                {p.listing_kind === "application" && (
+                  <span className="text-muted"> · application, not approved</span>
+                )}
               </td>
               {showManufacturer && (
                 <td className={td}>
@@ -112,7 +116,7 @@ export function ProductTable({
                   </Link>
                 </td>
               )}
-              {showCountries && <td className={td}>{p.countries.join(", ") || "–"}</td>}
+              {showCountries && <td className={td}>{p.countries.join(", ")}</td>}
             </tr>
           ))}
         </tbody>

@@ -27,7 +27,7 @@ What is protected, how, and what is still open. Every control below names the te
 - **Postgres behaviour** (CI job `api-postgres`), and that `CSRF_TRUSTED_ORIGINS` contains the exact web origin (an authenticated POST from another origin is refused, which is intended).
 
 ## Known gaps (not fixed, on purpose or for lack of a decision)
-- **Two-factor is TOTP only** (no WebAuthn/passkeys, no SMS). Staff must enrol (`REQUIRE_STAFF_MFA`); losing both the phone and the recovery codes needs an admin to reset the device in the Django admin.
+- **Two-factor is TOTP only** (no WebAuthn/passkeys, no SMS). It is optional for everyone, staff included; `REQUIRE_STAFF_MFA=true` makes it compulsory for staff. An account that has it on is asked for a code at each sign-in; losing both the phone and the recovery codes needs an admin to reset the device in the Django admin.
 - **Lockout is per account and cache-based.** The counter lives in the Django cache, so on a multi-instance deployment set a shared cache (Redis) for it to be exact; a locked account can be used to annoy its owner (accepted trade-off, `LOGIN_LOCK_SECONDS` is short).
 - **CSP allows `'unsafe-inline'`** for scripts and styles because Next.js emits inline bootstrap code. Moving to per-request nonces removes it.
 - **DNS rebinding** between URL validation and connection in `safe_http` (documented there; only staff-registered URLs are fetched).

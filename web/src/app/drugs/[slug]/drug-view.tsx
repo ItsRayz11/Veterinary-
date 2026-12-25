@@ -5,12 +5,13 @@ import { formatDoseRange, formatDuration, formatFrequency } from "@/lib/format";
 import { JsonLd } from "@/components/json-ld";
 import { SITE_URL } from "@/lib/site";
 import { SourcesList } from "@/components/sources-list";
+import { BrandList } from "@/components/brand-list";
 import { StatusLine } from "@/components/status-line";
 import { UnverifiedNotice } from "@/components/unverified-notice";
+import { OfficialListingNotice } from "@/components/official-listing";
 import { IconChip } from "@/components/ui/icons";
 import { LinkChips, MetadataBadge, RelatedResources } from "@/components/ui/visual";
 import {
-  Alert,
   Breadcrumbs,
   DataTable,
   EmptyState,
@@ -76,16 +77,11 @@ export async function DrugView({
   const indexable =
     (g.status.indexable ?? !g.status.is_unverified_import) && !g.status.is_development_data;
 
-  // Sections without reviewed content are left out and named once in a single note, instead of
-  // one empty box each. Dosing stays when a species filter is on, so the filter can be cleared.
+  // Sections without reviewed content are left out. Dosing stays when a species filter is on, so
+  // the filter can be cleared.
   const hasOverview = Boolean(g.description || g.mechanism);
   const hasDosing = g.doses.length > 0 || Boolean(species);
   const hasSafety = notesByKind.length > 0;
-  const missing = [
-    !hasOverview && "overview",
-    !hasDosing && "dosing",
-    !hasSafety && "safety",
-  ].filter((m): m is string => Boolean(m));
 
   return (
     <div className="space-y-6">
@@ -125,7 +121,11 @@ export async function DrugView({
             .filter(Boolean)
             .join(" · ") || (g.drug_class ? null : "Generic medicine")}
         </p>
-        <StatusLine status={g.status} />
+        <div className="flex flex-wrap items-center gap-1">
+          <StatusLine status={g.status} />
+          <OfficialListingNotice status={g.status} what="medicine" />
+          <UnverifiedNotice status={g.status} what="medicine" />
+        </div>
       </header>
       <RelatedResources
         items={[
@@ -138,10 +138,6 @@ export async function DrugView({
           { href: "/classes", label: "Drug classes", category: "classes" },
         ]}
       />
-      <UnverifiedNotice status={g.status} what="medicine" />
-      <Alert tone="warn" title="Reference only">
-        {g.disclaimer}
-      </Alert>
       <SectionNav
         items={[
           hasOverview && { id: "overview", label: "Overview" },
@@ -242,9 +238,7 @@ export async function DrugView({
               </tbody>
             </DataTable>
           ) : (
-            <EmptyState title="No reviewed doses for this species yet.">
-              Doses appear here only after they have a source and have been reviewed.
-            </EmptyState>
+            <EmptyState title="No doses recorded for this species yet." />
           )}
         </Section>
       )}
@@ -268,16 +262,6 @@ export async function DrugView({
         </Section>
       )}
 
-      {missing.length > 0 && (
-        <EmptyState
-          title={`Not reviewed yet: ${new Intl.ListFormat("en", { type: "conjunction" }).format(missing)}`}
-        >
-          Clinical details appear here only after they have a source and a reviewer has checked
-          them. Until then, follow the product label. Each brand below lists its country
-          registrations and sources.
-        </EmptyState>
-      )}
-
       <Section id="brands" title={`Brands (${g.brands.length})`} category="companies">
         {/* Offered only when there is something to choose between, or a filter to clear. */}
         {(country || new Set(g.brands.flatMap((b) => b.countries)).size > 1) && (
@@ -296,32 +280,7 @@ export async function DrugView({
           </div>
         )}
         {g.brands.length ? (
-          <DataTable
-            caption={`Brands containing ${g.name}`}
-            rows={g.brands.length}
-            columns={["Brand", "Manufacturer", "Countries", "Status"]}
-          >
-            <tbody>
-              {g.brands.map((b) => (
-                <tr key={b.slug}>
-                  <th scope="row" className={td}>
-                    <Link href={`/products/${b.slug}`} className="text-primary underline">
-                      {b.brand_name}
-                    </Link>
-                  </th>
-                  <td className={td}>
-                    <Link href={`/companies/${b.manufacturer.slug}`} className="underline">
-                      {b.manufacturer.name}
-                    </Link>
-                  </td>
-                  <td className={td}>{b.countries.join(", ") || "–"}</td>
-                  <td className={td}>
-                    <StatusLine status={b.status} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </DataTable>
+          <BrandList brands={g.brands} label={`Brands containing ${g.name}`} />
         ) : (
           <EmptyState title="No brands listed for this selection" />
         )}

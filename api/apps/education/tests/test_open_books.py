@@ -2,7 +2,7 @@ import pytest
 from rest_framework.test import APIClient
 
 from apps.education.models import BookReference
-from apps.education.open_books import OPEN_BOOKS, load_open_books
+from apps.education.open_books import BLOCKED_URLS, OPEN_BOOKS, load_open_books
 
 pytestmark = pytest.mark.django_db
 
@@ -29,3 +29,10 @@ def test_every_entry_is_a_valid_https_link_that_fits_the_model():
     for title, authors, url, note in OPEN_BOOKS:
         assert url.startswith("https://")
         BookReference(title=title, authors=authors, url=url, note=note).full_clean()
+
+
+def test_blocked_sites_are_unpublished():
+    BookReference.objects.create(title="Old", url=BLOCKED_URLS[0], is_published=True)
+    load_open_books()
+    assert not BookReference.objects.get(url=BLOCKED_URLS[0]).is_published
+    assert not {b[2] for b in OPEN_BOOKS} & set(BLOCKED_URLS)

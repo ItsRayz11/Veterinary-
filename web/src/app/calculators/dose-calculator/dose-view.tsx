@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { DoseCalculator } from "@/components/dose-calculator";
 import { CalcArt } from "@/components/ui/calc-art";
-import { Alert, Breadcrumbs } from "@/components/ui/primitives";
+import { HelpTip } from "@/components/ui/help-tip";
+import { Breadcrumbs } from "@/components/ui/primitives";
 
 export const metadata: Metadata = {
   title: "Dose calculator",
@@ -24,12 +25,14 @@ export function DoseView({ sp }: { sp: Record<string, string | string[] | undefi
         <span className="tone-teal flex h-16 w-20 shrink-0 items-center justify-center rounded-xl bg-[var(--tone-bg)]">
           <CalcArt slug="dose-calculator" className="h-12 w-16" />
         </span>
-        <h1 className="text-[30px] sm:text-[40px]">Dose calculator</h1>
+        <h1 className="text-[30px] sm:text-[40px]">
+          Dose calculator{" "}
+          <HelpTip label="About the dose calculator">
+            Turns body weight, a dose rate and the product strength into total mg and mL. It does
+            not choose a drug or a dose; check them against the source and the product label.
+          </HelpTip>
+        </h1>
       </div>
-      <Alert tone="warn" title="Decision support only">
-        The calculator does simple arithmetic on the values you enter. It does not choose a drug or
-        dose. Confirm every dose against the source and the product label.
-      </Alert>
       <DoseCalculator
         presetDose={num(sp.dose)}
         presetDoseMax={num(sp.dose_max)}

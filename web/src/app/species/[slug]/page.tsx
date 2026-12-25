@@ -4,7 +4,7 @@ import { apiGet } from "@/lib/api";
 import { SpeciesPhoto, speciesCredit } from "@/components/ui/species-photo";
 import { HelpTip } from "@/components/ui/help-tip";
 import { LinkChips, RelatedResources } from "@/components/ui/visual";
-import { Alert, Breadcrumbs, DataTable, td } from "@/components/ui/primitives";
+import { Breadcrumbs, DataTable, td } from "@/components/ui/primitives";
 
 // Built on first visit, then cached and rebuilt at most hourly (on-demand ISR, docs/HOSTING.md).
 export const revalidate = 3600;
@@ -85,11 +85,6 @@ export default async function SpeciesPage({ params }: PageProps<"/species/[slug]
           { href: "/countries", label: "Countries", category: "countries" },
         ]}
       />
-      {s.is_food_producing && (
-        <Alert tone="warn" title="Food-producing species">
-          Withdrawal periods apply; see each product page.
-        </Alert>
-      )}
       {s.children.length > 0 && (
         <LinkChips
           label={`Kinds of ${s.name.toLowerCase()}`}
@@ -103,11 +98,12 @@ export default async function SpeciesPage({ params }: PageProps<"/species/[slug]
             <HelpTip label="About authorised medicines">
               Each product authorisation lists its target species as stated by the regulator. The
               same ingredient may be authorised for other animals only under a different product.
-              Entries marked &ldquo;not reviewed&rdquo; are imported and not yet checked by a
-              reviewer.
+              Entries come from regulator data and have not been clinically reviewed.
+              {s.is_food_producing && " Withdrawal periods apply to food-producing animals."}
             </HelpTip>
           </h2>
           <DataTable
+            compact
             caption={`Medicines with a regulator-stated authorisation for ${s.name}`}
             rows={s.authorized_medicines.length}
             columns={["Drug", "Class", "Products", "Countries"]}
@@ -119,10 +115,14 @@ export default async function SpeciesPage({ params }: PageProps<"/species/[slug]
                     <Link className="text-primary underline" href={`/drugs/${m.slug}`}>
                       {m.name}
                     </Link>
-                    {m.unverified && <span className="ml-2 text-xs text-muted">not reviewed</span>}
                   </td>
                   <td className={td}>{m.drug_class ?? ""}</td>
-                  <td className={td}>{m.authorizations}</td>
+                  <td className={td}>
+                    {m.authorizations}
+                    <span className="sm:hidden">
+                      {m.authorizations === 1 ? " product" : " products"}
+                    </span>
+                  </td>
                   <td className={td}>{m.countries.join(", ")}</td>
                 </tr>
               ))}
@@ -162,12 +162,7 @@ export default async function SpeciesPage({ params }: PageProps<"/species/[slug]
             </tbody>
           </DataTable>
         </section>
-      ) : (
-        <p className="text-sm text-muted">
-          No reviewed dose references for {s.name} yet. Doses are published only after sourcing and
-          veterinary review.
-        </p>
-      )}
+      ) : null}
       {s.authorized_medicines.some((m) => m.countries.includes("GB")) && (
         <p className="text-xs text-muted">
           Sources: UK Veterinary Medicines Directorate Product Information Database. Contains public

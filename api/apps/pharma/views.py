@@ -1,3 +1,4 @@
+from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.generics import ListAPIView
@@ -16,7 +17,7 @@ from apps.species.models import Species
 
 from . import selectors
 from .indexing import annotate_indexable, is_indexable
-from .models import Generic, Product
+from .models import Generic, ListingKind, Product
 from .serializers import (
     CompanyBriefSerializer,
     DoseSerializer,
@@ -220,6 +221,13 @@ def company_detail(request, slug):
 def countries(request):
     rows = Country.objects.filter(is_active=True)
     cover = {r["iso2"]: r for r in coverage_report()}
+    applications = dict(
+        Product.objects.public()
+        .filter(listing_kind=ListingKind.APPLICATION)
+        .order_by()
+        .values_list("manufacturer__country")
+        .annotate(n=Count("pk"))
+    )
     return Response(
         [
             {
@@ -229,6 +237,7 @@ def countries(request):
                 "currency": c.currency_code,
                 "indexable": cover[c.iso2]["indexable"],
                 "registrations": cover[c.iso2]["registrations"],
+                "applications": applications.get(c.pk, 0),
             }
             for c in rows
         ]

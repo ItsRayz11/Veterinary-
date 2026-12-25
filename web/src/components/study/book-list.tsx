@@ -10,6 +10,8 @@ export interface Book {
   note: string;
 }
 
+const isPdf = (url: string) => /\.pdf($|[?#])/i.test(url);
+
 /** Books as rows. The whole row opens the publisher's own page; no book text is hosted here. */
 export function BookList({ books }: { books: Book[] }) {
   return (
@@ -41,6 +43,9 @@ export function BookList({ books }: { books: Book[] }) {
                 className={`${row} transition-colors hover:bg-surface-2 active:bg-surface-2`}
               >
                 {body}
+                <span className="shrink-0 text-sm font-medium text-primary">
+                  {isPdf(b.url) ? "PDF" : "Read"}
+                </span>
                 <ArrowUpRight
                   size={18}
                   aria-hidden="true"

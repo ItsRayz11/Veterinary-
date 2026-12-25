@@ -5,8 +5,8 @@ from apps.core.text import normalize_name, unique_slug
 
 
 class University(PublishableModel):
-    """A veterinary school, faculty or university. Imported records carry their source and are
-    shown labelled as unreviewed until an editor signs them off (docs/CLINICAL_GOVERNANCE.md)."""
+    """A veterinary school, faculty or university. A directory entry, not clinical content, so an
+    imported record is listed straight away with its source (owner decision, 2026-12-25)."""
 
     name = models.CharField(max_length=200)
     normalized_name = models.CharField(max_length=200, editable=False)
@@ -33,7 +33,7 @@ class University(PublishableModel):
     image_license = models.CharField(max_length=80, blank=True)
     image_license_url = models.URLField(max_length=300, blank=True)
 
-    lists_unverified_imports = True
+    always_lists_imports = True
 
     class Meta(PublishableModel.Meta):
         ordering = ["name"]

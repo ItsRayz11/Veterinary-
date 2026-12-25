@@ -230,6 +230,9 @@ export function drinking_water_dose(a: {
   );
 }
 
+/** Labels state withdrawal in days or hours; the calculation runs in hours. */
+export const daysToHours = (days: Num) => dec(days, "Withdrawal period").mul(24).toString();
+
 export function withdrawal_end(a: { last_treatment: Date; withdrawal_hours: Num }): CalcResult {
   const h = dec(a.withdrawal_hours, "Withdrawal period");
   if (h.lt(0)) throw new CalcError("Withdrawal period cannot be negative.");

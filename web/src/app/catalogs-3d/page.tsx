@@ -13,6 +13,7 @@ export const metadata: Metadata = {
   title: "3D catalogs",
   description: "Interactive 3D product catalogs from approved veterinary suppliers.",
   alternates: { canonical: "/catalogs-3d" },
+  robots: { index: false }, // unlinked until there is an approved catalog to show
 };
 
 interface Catalog {

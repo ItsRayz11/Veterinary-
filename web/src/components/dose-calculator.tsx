@@ -52,8 +52,7 @@ export function DoseCalculator({ presetDose = "", presetDoseMax = "", presetLabe
       {presetLabel && (
         <Alert tone="info" title="Dose prefilled from a link">
           {presetLabel}: {presetDose}
-          {presetDoseMax && presetDoseMax !== presetDose ? `–${presetDoseMax}` : ""} mg/kg. Confirm
-          against the source and the product label.
+          {presetDoseMax && presetDoseMax !== presetDose ? `–${presetDoseMax}` : ""} mg/kg
         </Alert>
       )}
       <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => e.preventDefault()} noValidate>

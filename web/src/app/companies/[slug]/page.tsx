@@ -4,6 +4,7 @@ import { JsonLd } from "@/components/json-ld";
 import { SITE_URL } from "@/lib/site";
 import { StatusLine } from "@/components/status-line";
 import { UnverifiedNotice } from "@/components/unverified-notice";
+import { OfficialListingNotice } from "@/components/official-listing";
 import { ProductTable } from "@/components/product-table";
 import { IconChip } from "@/components/ui/icons";
 import { LinkChips } from "@/components/ui/visual";
@@ -74,11 +75,14 @@ export default async function CompanyPage({ params }: PageProps<"/companies/[slu
             </>
           )}
         </p>
-        <StatusLine status={c.status} />
+        <div className="flex flex-wrap items-center gap-1">
+          <StatusLine status={c.status} />
+          <OfficialListingNotice status={c.status} what="company" />
+          <UnverifiedNotice status={c.status} what="company" />
+        </div>
         {c.verified_profile && <p className="text-xs text-ok">Verified company profile</p>}
         {c.description && <p className="text-sm">{c.description}</p>}
       </header>
-      <UnverifiedNotice status={c.status} what="company" />
 
       <Section
         id="products"

@@ -732,7 +732,40 @@ output {
     font-weight: 500;
     text-decoration: none;
   }
-  .rows-collapsed tbody tr:nth-child(n + 13) {
+  /* Lists of names (products): the name, then everything else on the line below it. */
+  .stack-table.stack-compact tbody tr {
+    padding: 0.375rem 1rem 0.5rem;
+  }
+  .stack-table.stack-compact tbody :is(th, td):not(:first-child) {
+    display: inline;
+    padding: 0;
+    line-height: 1.375;
+  }
+  .stack-table.stack-compact tbody :is(th, td):not(:first-child)::before {
+    position: static;
+    padding: 0;
+    content: " · ";
+  }
+  .stack-table.stack-compact tbody :nth-child(2):is(th, td)::before,
+  .stack-table.stack-compact tbody :nth-child(2):empty + td::before {
+    content: none;
+  }
+  .stack-table.stack-compact tbody :is(th, td):not(:first-child):empty {
+    display: none;
+  }
+  .stack-table.stack-compact tbody :is(th, td):not(:first-child) > a {
+    display: inline;
+    padding: 0;
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+  .stack-table.stack-compact tbody :first-child:is(th, td) {
+    padding: 0;
+  }
+  .stack-table.stack-compact tbody :first-child:is(th, td) > a {
+    padding-block: 0.25rem;
+  }
+  .rows-collapsed :is(tbody tr, .brand-list > li):nth-child(n + 13) {
     display: none;
   }
 }

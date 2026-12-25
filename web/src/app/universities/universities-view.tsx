@@ -35,10 +35,7 @@ export async function UniversitiesView({
   return (
     <div className="space-y-5">
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Universities" }]} />
-      <PageHeader
-        title="Veterinary universities"
-        lead="Veterinary schools and faculties. Records are imported from open sources and labelled until reviewed."
-      />
+      <PageHeader title="Veterinary universities" />
       <LinkChips
         label="Filter by country"
         items={[
@@ -52,10 +49,7 @@ export async function UniversitiesView({
         ]}
       />
       {rows.length === 0 ? (
-        <EmptyState title="No universities listed for this selection yet.">
-          Records are imported from Wikipedia and Wikidata by an administrator and appear here once
-          they exist.
-        </EmptyState>
+        <EmptyState title="No universities listed for this selection yet." />
       ) : (
         [...byCountry.entries()].map(([name, list]) => (
           <section key={name} aria-label={name} className="space-y-3">

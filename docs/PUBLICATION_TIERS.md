@@ -9,7 +9,7 @@ Owner-approved 2026-11-14. This extends the existing review gate (`CLINICAL_GOVE
 | Clinically reviewed | `expert_reviewed`, `verified` | A qualified person signed off (existing workflow). |
 | Pending / unverified | everything else (incl. `imported_unverified`) | Not eligible for publication. Hidden. |
 
-`manufacturer_supplied` stays a separate, labelled public tier. Registration **applications** (DRAP lists) carry `Product.listing_kind = application` and are shown as "Application, not an approval".
+`manufacturer_supplied` stays a separate, labelled public tier. Registration **applications** (DRAP lists) carry `Product.listing_kind = application` and are shown as "Application, not approved" on the product page and in product lists.
 
 The factual tier can only ever touch `Generic`, `Company`, `Product`, `ProductRegistration` (`automation/publishing.py::FACTUAL_MODELS`, asserted in tests). Doses, withdrawal periods, contraindications, interactions and treatment advice are never published by it and never become verified automatically.
 
@@ -27,7 +27,7 @@ States (`publication_state`): monitor only, 1 confirm terms, 2 approve field map
 Every registration shows regulator, jurisdiction, regulatory status, source link, last checked date, clinical-review state and the licence attribution (`provenance` in the product API, `ProvenanceList` in the web app).
 
 ## Country indexing
-`Country.index_mode` (auto/never/always), `index_min_registrations` (default 300), `index_min_provenance_pct` (default 95). A page is `indexable` if clinically reviewed, or an official listing registered in an indexable country. An official-listing generic (drug page) also needs clinical content of its own: an overview, or a publicly visible dose or safety note; otherwise it only repeats its product pages, which are indexed instead. Drug pages also hide empty Overview/Dosing/Safety sections behind one "Not reviewed yet" note. Non-indexable pages stay reachable, get `noindex` and are left out of the sitemap. Report: admin panel > Country coverage, `GET /api/v1/staff/country-coverage/`.
+`Country.index_mode` (auto/never/always), `index_min_registrations` (default 300), `index_min_provenance_pct` (default 95). A page is `indexable` if clinically reviewed, or an official listing registered in an indexable country. An official-listing generic (drug page) also needs clinical content of its own: an overview, or a publicly visible dose or safety note; otherwise it only repeats its product pages, which are indexed instead. Drug pages leave out empty Overview/Dosing/Safety sections. Non-indexable pages stay reachable, get `noindex` and are left out of the sitemap. Report: admin panel > Country coverage, `GET /api/v1/staff/country-coverage/`.
 
 ## Search
 Zero-result searches are counted (normalised text + counter only, no user data; `SearchMiss`). Admin panel > Failed searches. Matching covers generic, synonym, ingredient, brand and company, ignores form/strength/salt words, falls back to typo suggestions, popular generics and countries.
@@ -38,4 +38,7 @@ Server env: `ADS_ENABLED=true`, `ADSENSE_CLIENT=ca-pub-…`, optional `ADSENSE_S
 ## Sources
 - UK VMD Product Information Database: OGL v3.0 stated on the VMD page (checked 2026-11-14). No attribution wording on the page; we show the standard OGL attribution.
 - Health Canada Drug Product Database: Open Government Licence - Canada v2.0, monthly updates (checked 2026-11-14).
-- US DailyMed animal labels (`us-dailymed`): listing facts only, US labelling. DailyMed terms still **unconfirmed**; import stays off.
+- US DailyMed animal labels (`us-dailymed`): listing facts only, US labelling. US government work, but NLM notes some label content may belong to others, so only facts are taken. Import stays off until the owner accepts the terms.
+
+## Opening a catalogue in one step
+`manage.py open_catalogue <source-slug or country code> --confirm-terms` records the owner's acceptance of the publisher's terms, imports, and publishes the valid rows as official listings (or, for a country whose rows are applications, as applications). The manual GitHub workflow "Open a country catalogue" (`open-catalogue.yml`) runs it on the live database.

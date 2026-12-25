@@ -30,15 +30,18 @@ Company representatives may submit product/price updates but cannot set clinical
 Show inputs, formula, steps, source, assumptions, reviewed date. Reject impossible values (negative/zero weight, out-of-range species weight, unit mismatch). Warn when result exceeds the sourced maximum dose. Never round in a way that changes the dose by more than the display precision; store full precision.
 
 ## Every clinical page shows
-Last reviewed date, review status badge, Sources section, and the disclaimer: reference for licensed professionals; not a substitute for clinical judgment or the product label.
+Last reviewed date, review status badge and Sources section. By the owner's decision (2026-12-25) explanations of what a page is (decision support, official listing, no interaction found) sit behind a (?) button beside the title or status instead of in a box, and the general disclaimer (for licensed professionals; not a substitute for clinical judgement or the product label) is on the home page only. Warnings about the reader's own result, such as a dose above the sourced maximum or an interaction that was found, stay visible.
 
 ## Change control
 Dose/withdrawal changes show old vs new, source, reviewer, date. Regulatory withdrawals/alerts can be fast-tracked but still require a source.
 
 ## Imported, not reviewed (owner decision, 2026-09-30)
-Catalogue records created by an import (generics, companies, products from a public regulator list) carry the status `imported_unverified`. By the owner's decision they are **listed on the public site** (search, drug, product, company and country pages) with a visible "Imported, not reviewed" badge and notice, `noindex` on their pages, and no place in the sitemap. The switch is `SHOW_UNVERIFIED_IMPORTS`.
+Catalogue records created by an import (generics, companies, products from a public regulator list) carry the status `imported_unverified`. By the owner's decision they are **listed on the public site** (search, drug, product, company and country pages) with a visible "Not reviewed" badge and a (?) explanation, `noindex` on their pages, and no place in the sitemap. The switch is `SHOW_UNVERIFIED_IMPORTS`.
 Limits that do not change: this applies only to catalogue names, never to doses, withdrawal periods, interactions, clinical notes or prices; the assistant and the interaction checker use reviewed records only; an application is never shown as a registration; a reviewer can still promote a record (a public status needs a linked source, sign-off needs a veterinarian reviewer). Legal review of the source's terms is still outstanding (`DATA_SOURCES.md`, `INGESTION.md`).
 
 ## Newsroom: low-risk content without a person (owner decision, 2026-12-23)
 Jobs, scholarships, admissions, events, university and livestock-sector news, and links to books and past papers may go live after the newsroom's own checks, with no human review ([NEWSROOM.md](NEWSROOM.md)). Each page says it was published automatically and links to its source.
 Limits that do not change: anything a reader could act on medically or for food safety (doses, treatment, diagnosis, vaccines, outbreaks, recalls, withdrawal periods, residues) is held until a veterinarian reviewer approves it. `Article.objects.public()` enforces this: a clinical article without a reviewer is never public. The newsroom never writes to clinical, drug, product or price records.
+
+## Fluid rates by animal
+`web/src/lib/calc/species-rates.ts` holds published maintenance fluid rates with their source links. A row stays hidden until a veterinarian has checked it and its `reviewedOn` date is filled in.

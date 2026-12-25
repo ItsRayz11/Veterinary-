@@ -5,6 +5,9 @@ import { Alert } from "@/components/ui/primitives";
 import { Field, Select, TextInput } from "@/components/ui/forms";
 import { CalcError, roundDisplay } from "@/lib/calc/engine";
 import { bySlug } from "@/lib/calc/registry";
+import { reviewedRates } from "@/lib/calc/species-rates";
+
+const RATES = reviewedRates();
 
 /** Generic UI over the pure TypeScript engine (identical results to the API via shared vectors). */
 export function GenericCalculator({ slug }: { slug: string }) {
@@ -25,6 +28,9 @@ export function GenericCalculator({ slug }: { slug: string }) {
 
   return (
     <div className="space-y-4">
+      {slug === "daily-fluid-need" && RATES.length > 0 && (
+        <SpeciesRatePicker onPick={(rate) => set("ml_per_kg_per_day", rate)} />
+      )}
       <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => e.preventDefault()} noValidate>
         {def.fields.map((f) => (
           <Field key={f.name} id={f.name} label={f.label} hint={f.hint}>
@@ -46,6 +52,25 @@ export function GenericCalculator({ slug }: { slug: string }) {
                   <option value="kg">kg</option>
                   <option value="lb">lb</option>
                   <option value="g">g</option>
+                </Select>
+              </div>
+            ) : f.kind === "period" ? (
+              <div className="flex gap-2">
+                <TextInput
+                  id={f.name}
+                  inputMode="decimal"
+                  value={values[f.name] ?? ""}
+                  onChange={(e) => set(f.name, e.target.value)}
+                />
+                <Select
+                  id={`${f.name}_unit`}
+                  aria-label={`${f.label} unit`}
+                  className="w-28"
+                  value={values[`${f.name}_unit`] ?? "days"}
+                  onChange={(e) => set(`${f.name}_unit`, e.target.value)}
+                >
+                  <option value="days">days</option>
+                  <option value="hours">hours</option>
                 </Select>
               </div>
             ) : (
@@ -107,5 +132,39 @@ export function GenericCalculator({ slug }: { slug: string }) {
         )}
       </div>
     </div>
+  );
+}
+
+/** Fills the fluid rate with the published figure for the animal; the field stays editable. */
+function SpeciesRatePicker({ onPick }: { onPick: (rate: string) => void }) {
+  const [id, setId] = useState("");
+  const row = RATES.find((r) => r.id === id);
+  return (
+    <Field id="animal" label="Animal">
+      <Select
+        id="animal"
+        value={id}
+        onChange={(e) => {
+          setId(e.target.value);
+          const next = RATES.find((r) => r.id === e.target.value);
+          if (next) onPick(next.min);
+        }}
+      >
+        <option value="">Choose an animal</option>
+        {RATES.map((r) => (
+          <option key={r.id} value={r.id}>
+            {r.label}
+          </option>
+        ))}
+      </Select>
+      {row && (
+        <p className="text-sm text-muted">
+          Maintenance {row.max ? `${row.min} to ${row.max}` : row.min} mL/kg/day,{" "}
+          <a href={row.url} target="_blank" rel="noopener noreferrer" className="underline">
+            {row.source}
+          </a>
+        </p>
+      )}
+    </Field>
   );
 }

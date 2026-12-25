@@ -106,7 +106,7 @@ export function SecuritySettings() {
           <p className="text-sm text-muted">
             {status.required
               ? "Required for staff accounts. "
-              : "Adds a second step at sign-in using an authenticator app. "}
+              : "Optional. Asks for a code from your phone each time you sign in. "}
             Works with Google Authenticator, Authy, Microsoft Authenticator and 1Password.
           </p>
           <Button loading={busy} onClick={start}>
