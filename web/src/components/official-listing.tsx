@@ -1,29 +1,7 @@
-import type { Provenance, Status } from "@/lib/api";
+import type { Provenance } from "@/lib/api";
 import { formatDate } from "@/lib/format";
-import { HelpTip } from "@/components/ui/help-tip";
 
-/** "(?)" beside the status of a record taken from regulator data. */
-export function OfficialListingNotice({
-  status,
-  listingKind,
-  what,
-}: {
-  status: Status;
-  listingKind?: string;
-  what: string;
-}) {
-  if (status.tier !== "official_listing") return null;
-  return (
-    <HelpTip label="What official listing means">
-      {listingKind === "application"
-        ? `This ${what} is on a regulator's list of applications for registration. It is not an approval. `
-        : `This ${what} comes from a regulator's public data. `}
-      No clinician has reviewed it, and it gives no dosing advice. Check the product label.
-    </HelpTip>
-  );
-}
-
-/** Regulator, jurisdiction, status, source link, last check, review state, and licence credit. */
+/** Regulator, jurisdiction, status, source link, last check, and licence credit. */
 export function ProvenanceList({ items }: { items: Provenance[] }) {
   const seen = new Set<string>();
   const rows = items.filter((p) => {
@@ -58,8 +36,6 @@ export function ProvenanceList({ items }: { items: Provenance[] }) {
             </dd>
             <dt className="text-muted">Last checked</dt>
             <dd>{p.last_checked_at ? formatDate(p.last_checked_at) : "Not yet checked"}</dd>
-            <dt className="text-muted">Clinical review</dt>
-            <dd>{p.clinical_review}</dd>
           </dl>
           {p.attribution && (
             <p className="mt-2 text-xs text-muted">

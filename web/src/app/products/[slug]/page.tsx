@@ -8,8 +8,7 @@ import { PriceTrends } from "@/components/price-trends";
 import { PriceComparison, RetailerOffers } from "@/components/market-prices";
 import { PriceSubmitForm } from "@/components/price-submit-form";
 import { StatusLine } from "@/components/status-line";
-import { UnverifiedNotice } from "@/components/unverified-notice";
-import { OfficialListingNotice, ProvenanceList } from "@/components/official-listing";
+import { ProvenanceList } from "@/components/official-listing";
 import { ProductArt } from "@/components/ui/product-art";
 import { MetadataBadge } from "@/components/ui/visual";
 import { Breadcrumbs, DataTable, EmptyState, Section, td } from "@/components/ui/primitives";
@@ -77,12 +76,8 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
             {p.marketing_holder && ` · Marketing authorisation holder: ${p.marketing_holder}`}
           </p>
           <div className="flex flex-wrap items-center gap-1">
-            <StatusLine status={p.status} />
-            {p.listing_kind === "application" && (
-              <MetadataBadge tone="amber">Application, not approved</MetadataBadge>
-            )}
-            <OfficialListingNotice status={p.status} listingKind={p.listing_kind} what="product" />
-            <UnverifiedNotice status={p.status} what="product" />
+            {p.listing_kind === "application" && <MetadataBadge>Application</MetadataBadge>}
+            <StatusLine status={p.status} what="product" listingKind={p.listing_kind} />
           </div>
           {p.packs.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
@@ -143,7 +138,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
         {p.registrations.length ? (
           <DataTable
             caption="Registrations by country"
-            columns={["Country", "Registration no.", "Status", "Record"]}
+            columns={["Country", "Registration no.", "Status"]}
           >
             <tbody>
               {p.registrations.map((r) => (
@@ -153,10 +148,12 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
                   </th>
                   <td className={td}>{r.number}</td>
                   <td className={td}>
-                    {p.listing_kind === "application" ? "Application (not approved)" : r.status}
-                  </td>
-                  <td className={td}>
-                    <StatusLine status={r.record_status} />
+                    {p.listing_kind === "application" ? "Application" : r.status}{" "}
+                    <StatusLine
+                      status={r.record_status}
+                      what="registration record"
+                      listingKind={p.listing_kind}
+                    />
                   </td>
                 </tr>
               ))}
@@ -174,7 +171,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
         {p.withdrawal_periods.length ? (
           <DataTable
             caption="Withdrawal periods by country, species and commodity"
-            columns={["Country", "Species", "Commodity", "Route", "Period", "Status"]}
+            columns={["Country", "Species", "Commodity", "Route", "Period"]}
           >
             <tbody>
               {p.withdrawal_periods.map((w) => (
@@ -186,10 +183,8 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
                   <td className={td}>{w.commodity}</td>
                   <td className={td}>{w.route}</td>
                   <td className={td}>
-                    {w.duration_value} {w.duration_unit}
-                  </td>
-                  <td className={td}>
-                    <StatusLine status={w.status} />
+                    {w.duration_value} {w.duration_unit}{" "}
+                    <StatusLine status={w.status} what="withdrawal period" />
                   </td>
                 </tr>
               ))}

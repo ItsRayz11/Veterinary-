@@ -51,8 +51,7 @@ export function Flashcards() {
   if (cards.length === 0)
     return (
       <EmptyState title="No cards to review right now.">
-        Either every card is scheduled for later, or no reviewed flashcards are published yet.
-        Flashcards appear only after they are sourced and reviewed.
+        Either every card is scheduled for later, or no flashcards are published yet.
       </EmptyState>
     );
   if (i >= cards.length)

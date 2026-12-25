@@ -26,10 +26,7 @@ export default async function SpeciesIndex() {
   return (
     <div className="space-y-4">
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Species" }]} />
-      <PageHeader
-        title="Species"
-        lead="Reviewed references and catalogue records by animal group."
-      />
+      <PageHeader title="Species" lead="References and catalogue records by animal group." />
       {rows.length === 0 ? (
         <EmptyState title="No species available." />
       ) : (

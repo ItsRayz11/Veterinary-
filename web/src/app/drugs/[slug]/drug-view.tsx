@@ -7,8 +7,6 @@ import { SITE_URL } from "@/lib/site";
 import { SourcesList } from "@/components/sources-list";
 import { BrandList } from "@/components/brand-list";
 import { StatusLine } from "@/components/status-line";
-import { UnverifiedNotice } from "@/components/unverified-notice";
-import { OfficialListingNotice } from "@/components/official-listing";
 import { IconChip } from "@/components/ui/icons";
 import { LinkChips, MetadataBadge, RelatedResources } from "@/components/ui/visual";
 import {
@@ -122,9 +120,7 @@ export async function DrugView({
             .join(" · ") || (g.drug_class ? null : "Generic medicine")}
         </p>
         <div className="flex flex-wrap items-center gap-1">
-          <StatusLine status={g.status} />
-          <OfficialListingNotice status={g.status} what="medicine" />
-          <UnverifiedNotice status={g.status} what="medicine" />
+          <StatusLine status={g.status} what="medicine" />
         </div>
       </header>
       <RelatedResources
@@ -189,7 +185,7 @@ export async function DrugView({
                 "Dose",
                 "Frequency",
                 "Duration",
-                "Status",
+                "Source",
                 "",
               ]}
             >
@@ -212,7 +208,7 @@ export async function DrugView({
                     <td className={td}>{formatFrequency(d.interval_hours)}</td>
                     <td className={td}>{formatDuration(d)}</td>
                     <td className={td}>
-                      <StatusLine status={d.status} />
+                      <StatusLine status={d.status} what="dose" />
                       {d.sources.length > 0 && (
                         <span className="block text-xs text-muted">
                           {d.sources.map((s) => s.title).join("; ")}
@@ -252,7 +248,7 @@ export async function DrugView({
                 <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
                   {k.items.map((n) => (
                     <li key={n.id}>
-                      {n.text} <StatusLine status={n.status} />
+                      {n.text} <StatusLine status={n.status} what="note" />
                     </li>
                   ))}
                 </ul>

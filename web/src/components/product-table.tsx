@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { Brand } from "@/lib/api";
 import { DataTable, td } from "@/components/ui/primitives";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { StatusLine } from "@/components/status-line";
 
 const PAGE_SIZE = 50;
 
@@ -94,7 +94,7 @@ export function ProductTable({
                 </Link>
                 {p.status.is_unverified_import && (
                   <span className="ml-2 align-middle">
-                    <StatusBadge status="imported" />
+                    <StatusLine status={p.status} what="product" />
                   </span>
                 )}
               </td>
@@ -103,7 +103,7 @@ export function ProductTable({
                   {p.generic_name}
                 </Link>
                 {p.listing_kind === "application" && (
-                  <span className="text-muted"> · application, not approved</span>
+                  <span className="text-muted"> · application</span>
                 )}
               </td>
               {showManufacturer && (

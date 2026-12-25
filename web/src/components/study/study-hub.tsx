@@ -137,8 +137,7 @@ export function StudyHub({ subjects }: { subjects: Subject[] }) {
           </div>
           {available === 0 ? (
             <EmptyState title="No published questions match these filters.">
-              Question content is added by reviewers. Nothing is invented, so an empty bank stays
-              empty until real, sourced questions are published.
+              Try other filters. Questions appear here once they are published with a source.
             </EmptyState>
           ) : (
             <p className="text-sm text-muted">

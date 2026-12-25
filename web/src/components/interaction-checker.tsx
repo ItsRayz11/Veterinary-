@@ -133,9 +133,7 @@ export function InteractionChecker() {
         {!enough && <p className="text-sm text-muted">Choose at least two drugs.</p>}
         {loading && <p className="text-sm text-muted">Checking…</p>}
         {active && active.interactions.length === 0 && (
-          <EmptyState title="No reviewed interaction is recorded for these drugs.">
-            {active.note}
-          </EmptyState>
+          <EmptyState title="No interaction is recorded for these drugs.">{active.note}</EmptyState>
         )}
         {active?.interactions.map((i) => (
           <Alert

@@ -35,7 +35,7 @@ function NeedsAttention({ go }: { go: (k: SectionKey) => void }) {
       </h2>
       {data.items.length === 0 ? (
         <p className="mt-1 flex items-center gap-2 text-sm text-muted">
-          <span className="review-mark text-ok" aria-hidden="true" />
+          <span className="size-2 shrink-0 rounded-full bg-ok" aria-hidden="true" />
           Nothing is waiting: every scheduled job ran, no imports are held and no sources are
           failing.
         </p>

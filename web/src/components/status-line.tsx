@@ -1,6 +1,7 @@
 import type { Status } from "@/lib/api";
 import { formatDate } from "@/lib/format";
-import { StatusBadge, type ReviewStatus } from "@/components/ui/status-badge";
+import { HelpTip } from "@/components/ui/help-tip";
+import { StatusBadge, statusLabel, type ReviewStatus } from "@/components/ui/status-badge";
 
 const MAP: Record<string, ReviewStatus> = {
   verified: "verified",
@@ -13,26 +14,66 @@ const MAP: Record<string, ReviewStatus> = {
   deprecated: "deprecated",
 };
 
-/** Badges that tell the reader a person has checked the record. */
 const REVIEWED: ReviewStatus[] = ["verified", "expert_reviewed"];
 
-export function StatusLine({ status }: { status: Status }) {
+/**
+ * "(?)" that says how a record was checked. By the owner's decision the review state is never printed
+ * on the page itself; it is one tap away and always true. Test data and withdrawn records keep a
+ * visible badge, because they must not be used.
+ */
+export function StatusLine({
+  status,
+  what = "record",
+  listingKind,
+}: {
+  status: Status;
+  what?: string;
+  listingKind?: string;
+}) {
   const mapped: ReviewStatus = MAP[status.code] ?? "needs_verification";
   // Defence in depth for docs/CLINICAL_GOVERNANCE.md: a record flagged as an unreviewed import is never
-  // shown with a reviewed badge, even if its code says otherwise. This only ever downgrades the label.
+  // described as reviewed, even if its code says otherwise. This only ever downgrades the label.
   const key: ReviewStatus = status.is_development_data
     ? "development"
     : status.is_unverified_import && REVIEWED.includes(mapped)
       ? "imported"
       : mapped;
+  if (key === "development" || key === "deprecated") return <StatusBadge status={key} />;
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
-      <StatusBadge status={key} />
-      {!status.is_development_data &&
-        !status.is_unverified_import &&
-        status.tier !== "official_listing" && (
-          <span className="text-xs text-muted">Reviewed {formatDate(status.reviewed_at)}</span>
-        )}
-    </span>
+    <HelpTip label={`About this ${what}: ${statusLabel(key)}`}>
+      <StatusText state={key} status={status} what={what} listingKind={listingKind} />
+    </HelpTip>
+  );
+}
+
+/** What the (?) says. Exported so the tests can read it without opening the button. */
+export function StatusText({
+  state,
+  status,
+  what,
+  listingKind,
+}: {
+  state: ReviewStatus;
+  status: Status;
+  what: string;
+  listingKind?: string;
+}) {
+  const reviewed = REVIEWED.includes(state);
+  return (
+    <>
+      <span className="font-medium">{statusLabel(state)}.</span>{" "}
+      {reviewed &&
+        `A reviewer checked this ${what} against its source${
+          status.reviewed_at ? ` on ${formatDate(status.reviewed_at)}` : ""
+        }.`}
+      {state === "official_regulatory" &&
+        (listingKind === "application"
+          ? `This ${what} is on a regulator's list of applications for registration. It is not an approval. `
+          : `This ${what} comes from a regulator's public data. `)}
+      {state === "manufacturer_supplied" && `This ${what} comes from the manufacturer. `}
+      {state === "imported" &&
+        `This ${what} comes from a public list. A listing is not proof of registration or availability. `}
+      {!reviewed && "No clinician has reviewed it. Check the product label."}
+    </>
   );
 }

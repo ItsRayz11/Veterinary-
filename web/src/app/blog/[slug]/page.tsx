@@ -4,7 +4,8 @@ import { ExternalLink } from "lucide-react";
 import { ArticleBody } from "@/components/article-body";
 import { ArticleFigure } from "@/components/article-image";
 import { JsonLd } from "@/components/json-ld";
-import { Alert, Breadcrumbs } from "@/components/ui/primitives";
+import { HelpTip } from "@/components/ui/help-tip";
+import { Breadcrumbs } from "@/components/ui/primitives";
 import { apiGet } from "@/lib/api";
 import { articleDate, siteName, type ArticleDetail } from "@/lib/content";
 import { SITE_URL } from "@/lib/site";
@@ -63,16 +64,27 @@ export default async function ArticlePage({ params }: PageProps<"/blog/[slug]">)
         <h1 className="break-words text-[28px] leading-tight sm:text-[40px]">{a.title}</h1>
         {a.excerpt && <p className="text-[17px] leading-relaxed text-text-2">{a.excerpt}</p>}
         <p className="text-sm text-muted">
-          {[a.author, articleDate(a.published_at), a.category].filter(Boolean).join(" · ")}
+          {[
+            a.author,
+            articleDate(a.published_at),
+            a.category,
+            a.ai_assisted && "Written with AI assistance",
+          ]
+            .filter(Boolean)
+            .join(" · ")}{" "}
+          {(a.medical || a.ai_assisted) && (
+            <HelpTip label="How this article was checked">
+              {a.medical &&
+                "A veterinarian reviewer checked the clinical content. It does not replace clinical judgement or the product label. "}
+              {a.ai_assisted &&
+                (automatic
+                  ? "Written with AI from the sources below and published after automatic fact checks. No person reviewed it, so confirm dates and requirements in the original."
+                  : "Drafted with AI assistance and approved by an editor.")}
+            </HelpTip>
+          )}
         </p>
       </header>
       {a.image && <ArticleFigure image={a.image} />}
-      {a.medical && (
-        <Alert tone="warn" title="Clinical content">
-          Reviewed by a veterinarian reviewer. It does not replace clinical judgement or the product
-          label.
-        </Alert>
-      )}
       <div className="max-w-[68ch] text-[17px]">
         <ArticleBody text={a.body} />
       </div>
@@ -100,13 +112,6 @@ export default async function ArticlePage({ params }: PageProps<"/blog/[slug]">)
             ))}
           </ul>
         </section>
-      )}
-      {a.ai_assisted && (
-        <p className="text-sm text-muted">
-          {automatic
-            ? "Written with AI from the sources above and published after automatic fact checks. No person reviewed it, so confirm dates and requirements in the original."
-            : "Drafted with AI assistance and approved by an editor."}
-        </p>
       )}
       {a.related.length > 0 && (
         <section aria-labelledby="related" className="border-t border-border pt-5">

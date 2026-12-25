@@ -85,7 +85,7 @@ export default async function CreditsPage() {
             <a className="underline" href="https://www.wikidata.org/" {...ext}>
               Wikidata
             </a>{" "}
-            (CC0). These records are labelled as imported until a reviewer checks them.
+            (CC0).
           </li>
         </ul>
       </Section>

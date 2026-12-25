@@ -1,12 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Status } from "@/lib/api";
-import { StatusLine } from "./status-line";
+import { StatusLine, StatusText } from "./status-line";
 
 /**
  * Review-status invariants from docs/CLINICAL_GOVERNANCE.md as the visitor sees them: unreviewed,
  * imported or development data must never carry a "Verified" or "Expert reviewed" badge, whatever
- * combination of fields the API sends. Text only (never colour alone), so these read as labels.
+ * combination of fields the API sends. The state sits behind a (?) button: its accessible name says it,
+ * and nothing about review is printed on the page itself.
  */
 const status = (over: Partial<Status>): Status => ({
   code: "verified",
@@ -15,8 +16,13 @@ const status = (over: Partial<Status>): Status => ({
   reviewed_at: "2026-01-15",
   ...over,
 });
-const text = (s: Status) =>
-  renderToStaticMarkup(<StatusLine status={s} />).replace(/<[^>]+>/g, " ");
+const html = (s: Status) => renderToStaticMarkup(<StatusLine status={s} />);
+const printed = (s: Status) =>
+  html(s)
+    .replace(/<[^>]+>/g, " ")
+    .trim();
+/** What a visitor or a screen reader can learn: the button's name plus anything printed. */
+const text = (s: Status) => `${/aria-label="([^"]*)"/.exec(html(s))?.[1] ?? ""} ${printed(s)}`;
 const hasReviewedBadge = (t: string) => /\bVerified\b|\bExpert reviewed\b/.test(t);
 
 describe("StatusLine labels", () => {
@@ -37,6 +43,31 @@ describe("StatusLine labels", () => {
     const t = text(status({ code: "something_new" }));
     expect(t).toContain("Needs verification");
     expect(hasReviewedBadge(t)).toBe(false);
+  });
+});
+
+describe("the page itself shows no review label", () => {
+  it.each([
+    "verified",
+    "expert_reviewed",
+    "official_regulatory",
+    "manufacturer_supplied",
+    "imported_unverified",
+  ])("%s prints nothing", (code) => {
+    expect(printed(status({ code }))).toBe("");
+  });
+
+  it("an application is never described as approved", () => {
+    const t = renderToStaticMarkup(
+      <StatusText
+        state="official_regulatory"
+        status={status({ code: "official_regulatory" })}
+        what="product"
+        listingKind="application"
+      />,
+    );
+    expect(t).toContain("It is not an approval.");
+    expect(t).toContain("No clinician has reviewed it.");
   });
 });
 
@@ -61,17 +92,13 @@ describe("a reviewed badge is impossible for unreviewed data", () => {
     },
   );
 
-  it("does not print a 'Reviewed <date>' line for development, imported or official-listing data", () => {
-    for (const over of [
-      { is_development_data: true },
-      { is_unverified_import: true },
-      { tier: "official_listing" },
-    ]) {
-      expect(text(status(over))).not.toContain("Reviewed 2026");
+  it("gives a review date only for a genuinely reviewed record", () => {
+    const say = (state: "expert_reviewed" | "official_regulatory" | "imported") =>
+      renderToStaticMarkup(<StatusText state={state} status={status({})} what="dose" />);
+    expect(say("expert_reviewed")).toMatch(/A reviewer checked this dose .* on /);
+    for (const state of ["official_regulatory", "imported"] as const) {
+      expect(say(state)).not.toContain("A reviewer checked");
+      expect(say(state)).toContain("No clinician has reviewed it.");
     }
-  });
-
-  it("does print the review date for a genuinely reviewed record", () => {
-    expect(text(status({ code: "expert_reviewed" }))).toMatch(/Reviewed/);
   });
 });
