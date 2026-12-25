@@ -24,20 +24,15 @@ export function CoverageTab() {
   const list = useList<Coverage>("/staff/country-coverage");
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted">
-        A country&apos;s pages are kept out of search engines and the sitemap until it has enough
-        sourced official listings. Thresholds and the override live on the country in Django admin.
-        Visitors can still open every page.
-      </p>
       <ListShell list={list} empty="No countries.">
         {(rows) => (
-          <ul className="space-y-2">
+          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {rows.map((c) => (
               <li key={c.iso2} className="card p-3 text-sm">
                 <p className="font-medium">
                   {c.name}{" "}
                   <span className={c.indexable ? "text-ok" : "text-warn"}>
-                    {c.indexable ? "Indexable" : "Not indexable yet"}
+                    {c.indexable ? "In Google" : "Kept out of Google for now"}
                   </span>
                   {c.mode !== "auto" && (
                     <span className="text-xs text-muted"> (override: {c.mode})</span>
@@ -49,7 +44,7 @@ export function CoverageTab() {
                   {c.min_sourced_pct}%)
                 </p>
                 {c.blockers.length > 0 && (
-                  <p className="text-xs">Blocked: {c.blockers.join("; ")}</p>
+                  <p className="mt-1 text-xs">Still needed: {c.blockers.join("; ")}</p>
                 )}
               </li>
             ))}
@@ -124,9 +119,13 @@ export function MissesTab() {
         stored: nothing about who searched. Accept a suggestion to add the spelling as a synonym,
         import data for the rest, or mark an entry done. A new failed search reopens it.
       </p>
-      <ListShell list={list} empty="No failed searches recorded.">
+      <ListShell
+        list={list}
+        empty="No failed searches."
+        hint="Every recent search found something. Words that find nothing will be listed here."
+      >
         {(rows) => (
-          <ul className="space-y-2">
+          <ul className="grid gap-3 md:grid-cols-2">
             {rows.map((m) => {
               const fromAi = ai[m.id];
               const suggestions = [...m.suggestions, ...(fromAi?.suggestions ?? [])];

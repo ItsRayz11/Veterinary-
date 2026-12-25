@@ -64,3 +64,6 @@ Education: Subject > Topic > Question(+Options, Explanation, source), PastPaper,
 ## Open modeling questions
 1. Whether DoseRegimen is per-generic with optional product override, or two tables (reference dose vs label dose). Leaning one table with nullable `product`.
 2. Vaccines/biologics: separate `Biologic` extension of Product in Phase 6.
+
+## Casebook
+`casebook.Record`: a user's own note or saved calculation (kind, title, animal name or tag, species, age and weight as typed, displayed details, notes, `remind_on`). Visible only to its owner; deleted with the account; never logged or shown to staff in the panel.

@@ -31,6 +31,18 @@ interface Op {
 }
 
 const ACTIONS = [
+  [
+    "set_listed",
+    "Publish as official listing",
+    "Names, companies, products and registrations from an official list. Doses are left alone.",
+  ],
+  [
+    "set_approved",
+    "Mark as reviewed and publish",
+    "You have checked these against their sources. Needs a veterinarian reviewer or admin.",
+  ],
+  ["set_recheck", "Send back for checking", "Hides the records until someone checks them again."],
+  ["set_retired", "Retire", "Hides records that are wrong or out of date. History is kept."],
   ["link_sources", "Repair source links", "Link raw URLs to registry sources and validate them."],
   [
     "revalidate",
@@ -44,6 +56,7 @@ const ACTIONS = [
     "Only records the policy marks eligible; needs a veterinarian reviewer or admin.",
   ],
 ] as const;
+const SIGN_OFF = new Set(["approve_safe", "set_approved"]);
 
 const body = (sel: BulkSelection) =>
   sel.kind === "ids" ? { ids: sel.ids } : { filter: sel.filter };
@@ -144,7 +157,7 @@ export function BulkDialog({
     }
   }
 
-  const needsReason = action === "approve_safe";
+  const needsReason = action.startsWith("set_") || action === "approve_safe";
   const running = op?.status === "running";
   return (
     <dialog
@@ -170,9 +183,9 @@ export function BulkDialog({
                 }}
               >
                 {ACTIONS.map(([k, l]) => (
-                  <option key={k} value={k} disabled={k === "approve_safe" && !canApprove}>
+                  <option key={k} value={k} disabled={SIGN_OFF.has(k) && !canApprove}>
                     {l}
-                    {k === "approve_safe" && !canApprove ? " (needs a veterinarian reviewer)" : ""}
+                    {SIGN_OFF.has(k) && !canApprove ? " (needs a veterinarian reviewer)" : ""}
                   </option>
                 ))}
               </Select>

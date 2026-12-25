@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   title: "3D catalogs",
   description: "Interactive 3D product catalogs from approved veterinary suppliers.",
   alternates: { canonical: "/catalogs-3d" },
-  robots: { index: false }, // unlinked until there is an approved catalog to show
+  robots: { index: false }, // kept out of search engines until there is an approved model
 };
 
 interface Catalog {
@@ -57,8 +57,9 @@ export default async function Page() {
         </Link>
       </div>
       {results.length === 0 ? (
-        <EmptyState title="No approved 3D catalogs yet.">
-          Suppliers can apply in the supplier area. Every model is reviewed before it is shown.
+        <EmptyState title="No 3D models yet.">
+          Suppliers can show a product here as a model you can turn and zoom, such as a bottle or an
+          instrument. Apply in the supplier area; each model is checked before it appears.
         </EmptyState>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2">

@@ -1,7 +1,8 @@
 """US DailyMed animal drug labels (FDA Center for Veterinary Medicine, published by the US NLM).
 
 Source: https://dailymed.nlm.nih.gov/dailymed/services/v2/spls.json?doctype=<code>, then each
-label's SPL XML. Only the two animal document types are read (50576-8 prescription, 50577-6 OTC).
+label's SPL XML. Only the animal document types are read (DOCTYPES). The server answers 429 to fast
+readers, so requests are paced and retried; a run with many unreadable labels is refused.
 
 Only listing facts are taken: product name, active ingredients, strength text, dosage form,
 labeller and marketing category/application number. Label text (indications, dosing, species,
@@ -11,6 +12,7 @@ would need clinical review. Every row is US-specific by construction (the import
 
 import json
 import re
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -21,22 +23,50 @@ from apps.automation import safe_http
 from .common import NAME_MAX, Cleaned, join_generic, squash, title_words
 
 API = "https://dailymed.nlm.nih.gov/dailymed/services/v2"
-DOCTYPES = ("50577-6", "50576-8")  # OTC animal, prescription animal
+DOCTYPES = (
+    "50577-6",  # OTC animal drug
+    "50578-4",  # prescription animal drug
+    "50576-8",  # OTC type A medicated article
+    "50575-0",  # veterinary feed directive type A medicated article
+)
 PAGE_SIZE = 100
 MAX_LABELS = 6000
-BUDGET_SECONDS = 3000
+BUDGET_SECONDS = 6000
+MIN_INTERVAL = 0.35  # seconds between requests, over all threads
+RETRY_WAITS = (15, 45, 90)  # seconds to wait after HTTP 429 or a server error
+MAX_UNREADABLE = 0.1  # share of labels
 NS = {"h": "urn:hl7-org:v3"}
 APPROVED = re.compile(r"^(CONDITIONAL )?(NADA|ANADA)\b|^BLA\b", re.I)
 
 
+_pace = threading.Lock()
+_next_at = 0.0
+
+
+def _wait_turn() -> None:
+    global _next_at
+    with _pace:
+        now = time.monotonic()
+        at = max(now, _next_at)
+        _next_at = at + MIN_INTERVAL
+    time.sleep(at - now)
+
+
 def _get(url: str) -> bytes:
-    deadline = time.monotonic() + 60
-    status, body, _final, _headers = safe_http.fetch_full(
-        url, max_bytes=5_000_000, timeout=30, deadline=deadline
-    )
-    if status != 200:
-        raise ValueError(f"HTTP {status} for {url}")
-    return body
+    for wait in (*RETRY_WAITS, None):
+        _wait_turn()
+        try:
+            status, body, _final, _headers = safe_http.fetch_full(
+                url, max_bytes=5_000_000, timeout=30, deadline=time.monotonic() + 60
+            )
+        except safe_http.FetchError:
+            status, body = 599, b""  # a network error is retried like a server error
+        if status == 200:
+            return body
+        if wait is None or not (status == 429 or status >= 500):
+            break
+        time.sleep(wait)
+    raise ValueError(f"HTTP {status} for {url}")
 
 
 def parse_label(xml: bytes) -> list[dict]:
@@ -50,7 +80,8 @@ def parse_label(xml: bytes) -> list[dict]:
     org = root.find("h:author//h:representedOrganization/h:name", NS)
     labeller = squash(org.text or "") if org is not None else ""
     rows = []
-    for product in root.iterfind(".//h:manufacturedProduct/h:manufacturedProduct", NS):
+    for outer in root.iterfind(".//h:manufacturedProduct[h:manufacturedProduct]", NS):
+        product = outer.find("h:manufacturedProduct", NS)
         name_el = product.find("h:name", NS)
         brand = squash("".join(name_el.itertext())) if name_el is not None else ""
         actives, strengths = [], []
@@ -70,7 +101,8 @@ def parse_label(xml: bytes) -> list[dict]:
                 strengths.append(f"{actives[-1]} {text}")
         form = product.find("h:formCode", NS)
         category = number = ""
-        for approval in product.iterfind(".//h:approval", NS):
+        # The approval belongs to the outer element, beside the product it describes.
+        for approval in outer.iterfind(".//h:approval", NS):
             code = approval.find("h:code", NS)
             if code is not None:
                 category = squash(code.get("displayName", ""))
@@ -106,7 +138,7 @@ def _to_import_row(raw: dict, seen: set[str]) -> dict | None:
     approved = bool(APPROVED.match(raw["category"]))
     notes = (
         f"US FDA marketing category: {raw['category'] or 'not stated'}"
-        f"{f' {raw["number"]}' if raw['number'] else ''}. "
+        f"{f' ({raw["number"]})' if raw['number'] else ''}. "
         "United States labelling; says nothing about availability or approval in other countries."
     )
     return {
@@ -166,6 +198,8 @@ def clean_listing(body: bytes) -> Cleaned:
                 row = _to_import_row(raw, seen)
                 if row:
                     rows.append(row)
+    if len(ids) > 20 and report["skipped_unreadable"] > MAX_UNREADABLE * len(ids):
+        raise ValueError(f"{report['skipped_unreadable']} of {len(ids)} labels were unreadable")
     report["rows"] = len(rows)
     report["entries"] = len(ids)
     report["skipped_incomplete"] = report["skipped_unreadable"]

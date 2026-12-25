@@ -281,6 +281,20 @@ def staff_digest() -> dict:
     return run()
 
 
+def autopilot() -> dict:
+    """Publish imported factual records that pass every check (autopilot.py)."""
+    from .autopilot import run
+
+    return run()
+
+
+def reminders() -> dict:
+    """Notify users whose own reminders are due (apps/casebook)."""
+    from apps.casebook.views import send_reminders
+
+    return send_reminders()
+
+
 def newsroom() -> dict:
     """Read the registered websites; write, check and publish low-risk items (apps/newsroom)."""
     from apps.newsroom.pipeline import run
@@ -294,6 +308,8 @@ TASKS = {
     "data-sources": check_data_sources,
     "universities-sync": universities_sync,
     "review-pipeline": review_pipeline,
+    "autopilot": autopilot,
+    "reminders": reminders,
     "staff-digest": staff_digest,
     "newsroom": newsroom,
 }

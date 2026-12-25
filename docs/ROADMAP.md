@@ -227,3 +227,14 @@ Verification after all three rounds: 262 API tests (CI-equivalent environment, `
 - [ ] Switch on reset in production: choose an SMTP provider, verify the sending domain (SPF/DKIM), set `EMAIL_*` on the API project (see DEPLOYMENT.md)
 - [x] Region check: functions `iad1`, Neon `aws-us-east-2`, already co-located; no move (see DEPLOYMENT.md "Region")
 - [ ] Reviewed clinical content (overviews, doses, safety notes): needs qualified veterinary reviewers and cited sources; not generated
+
+## Phase 19: Autopilot, medicine picker, saved records (2026-12-25)
+- [x] Daily `autopilot` task: accepted sources and opened countries publish by themselves; the dashboard lists only what needs a person
+- [x] Bulk status change from the review queue and the pipeline (publish as official listing, approve, send back, retire)
+- [x] Medicine picker in the dose calculator (reviewed doses, stated strengths, range result)
+- [x] `apps/casebook`: private records with reminders, one content-free notification a day (`/records`)
+- [x] DailyMed adapter: prescription labels included, approval status read, requests paced, re-read at most weekly
+- [x] Dose drafts from approved US labels, waiting for a veterinarian
+- [ ] A veterinarian reviews the drafted doses and the fluid rates
+- [ ] India and Australia lists: the regulators' files could not be read from here; import them when supplied
+- [ ] Continuing education (CPD/CE): after the basics above are filled

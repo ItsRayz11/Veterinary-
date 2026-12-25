@@ -2,13 +2,15 @@ name: Open a country catalogue
 
 # Run by hand, once per country: imports an official product list into the production database and
 # lists it publicly (names, companies, numbers and statuses only). See `manage.py open_catalogue`.
+# "us-label-doses" instead drafts doses from approved US labels into the review queue, hidden until a
+# veterinarian approves them (`manage.py draft_label_doses`).
 on:
   workflow_dispatch:
     inputs:
       target:
         description: "Which list to open"
         type: choice
-        options: [ca-health-canada-dpd, us-dailymed-animal, PK]
+        options: [ca-health-canada-dpd, us-dailymed-animal, PK, us-label-doses]
 
 concurrency: { group: data-sync, cancel-in-progress: false }
 permissions: { contents: read }
@@ -16,7 +18,7 @@ permissions: { contents: read }
 jobs:
   open:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 340
     defaults: { run: { working-directory: api } }
     env:
       DEBUG: "false"
@@ -31,4 +33,9 @@ jobs:
       - uses: actions/setup-python@v6
         with: { python-version: "3.12", cache: pip, cache-dependency-path: api/requirements.txt }
       - run: pip install -r requirements.txt
-      - run: python manage.py open_catalogue "$TARGET" --confirm-terms
+      - run: |
+          if [ "$TARGET" = us-label-doses ]; then
+            python manage.py draft_label_doses
+          else
+            python manage.py open_catalogue "$TARGET" --confirm-terms
+          fi

@@ -99,10 +99,7 @@ export function AutomationTab() {
     <div className="space-y-6">
       {error && <Alert tone="danger">{error}</Alert>}
       <p className="text-sm text-muted">
-        Automation only checks links and reads feeds you registered in the Django admin. Feed items
-        become pending listings for moderation; nothing here is published automatically. Tasks also
-        run on a schedule when the scheduler is configured. Automatic articles and listings are in
-        the Newsroom section.
+        These jobs run every morning on their own. Use a button only to run one now.
       </p>
       {data.can_run && (
         <div className="flex flex-wrap gap-2">
@@ -119,10 +116,9 @@ export function AutomationTab() {
           External data sources
         </h3>
         <p className="text-sm text-muted">
-          Checked daily for reachability and changes (robots.txt honoured). Imports run from the
-          command line or scheduled workflow once an admin confirms the publisher&apos;s terms in
-          the Django admin; imported records always start unreviewed and are never treated as
-          verified.
+          Checked daily. Once you accept a publisher&apos;s terms in the Source registry, changed
+          lists import themselves and records that pass the checks are published as official
+          listings.
         </p>
         <DataTable caption="External data sources" columns={["Source", "Status", "Import"]}>
           <tbody>
@@ -157,64 +153,68 @@ export function AutomationTab() {
         </DataTable>
       </section>
 
-      <section aria-labelledby="feeds-h" className="space-y-2">
-        <h3 id="feeds-h" className="font-semibold">
-          Feeds
-        </h3>
-        {data.feeds.length === 0 ? (
-          <EmptyState title="No feeds registered.">
-            Register a feed in the Django admin with its licence note; it stays disabled until you
-            enable it.
-          </EmptyState>
-        ) : (
-          <DataTable caption="Registered feeds" columns={["Feed", "Status", "Last run"]}>
-            <tbody>
-              {data.feeds.map((f) => (
-                <tr key={f.id}>
-                  <td className={td}>
-                    {f.name} <span className="text-xs text-muted">({f.kind})</span>
-                  </td>
-                  <td className={td}>{f.enabled ? "enabled" : "disabled"}</td>
-                  <td className={td}>
-                    {f.last_run_at ? fmt(f.last_run_at) : "never"}
-                    <p className="text-xs text-muted">{f.last_result}</p>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </DataTable>
-        )}
-      </section>
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+        <section aria-labelledby="feeds-h" className="min-w-0 space-y-2">
+          <h3 id="feeds-h" className="font-semibold">
+            Feeds
+          </h3>
+          {data.feeds.length === 0 ? (
+            <EmptyState title="No feeds registered.">
+              Feeds bring in jobs and news from other sites. They are optional; add one in the
+              database editor.
+            </EmptyState>
+          ) : (
+            <DataTable caption="Registered feeds" columns={["Feed", "Status", "Last run"]}>
+              <tbody>
+                {data.feeds.map((f) => (
+                  <tr key={f.id}>
+                    <td className={td}>
+                      {f.name} <span className="text-xs text-muted">({f.kind})</span>
+                    </td>
+                    <td className={td}>{f.enabled ? "enabled" : "disabled"}</td>
+                    <td className={td}>
+                      {f.last_run_at ? fmt(f.last_run_at) : "never"}
+                      <p className="text-xs text-muted">{f.last_result}</p>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
+          )}
+        </section>
 
-      <section aria-labelledby="broken-h" className="space-y-2">
-        <h3 id="broken-h" className="font-semibold">
-          Sources with broken links
-        </h3>
-        {data.broken_sources.length === 0 ? (
-          <EmptyState title="No broken source links recorded." />
-        ) : (
-          <DataTable
-            caption="Sources whose URL failed the last check"
-            columns={["Source", "Problem", "Failures in a row"]}
-          >
-            <tbody>
-              {data.broken_sources.map((s) => (
-                <tr key={s.id}>
-                  <td className={td}>
-                    {s.title}
-                    <p className="break-all text-xs text-muted">{s.url}</p>
-                  </td>
-                  <td className={td}>
-                    {s.error}
-                    <p className="text-xs text-muted">{fmt(s.checked_at)}</p>
-                  </td>
-                  <td className={td}>{s.failures}</td>
-                </tr>
-              ))}
-            </tbody>
-          </DataTable>
-        )}
-      </section>
+        <section aria-labelledby="broken-h" className="min-w-0 space-y-2">
+          <h3 id="broken-h" className="font-semibold">
+            Sources with broken links
+          </h3>
+          {data.broken_sources.length === 0 ? (
+            <EmptyState title="No broken links.">
+              Every source link opened at the last check.
+            </EmptyState>
+          ) : (
+            <DataTable
+              caption="Sources whose URL failed the last check"
+              columns={["Source", "Problem", "Failures in a row"]}
+            >
+              <tbody>
+                {data.broken_sources.map((s) => (
+                  <tr key={s.id}>
+                    <td className={td}>
+                      {s.title}
+                      <p className="break-all text-xs text-muted">{s.url}</p>
+                    </td>
+                    <td className={td}>
+                      {s.error}
+                      <p className="text-xs text-muted">{fmt(s.checked_at)}</p>
+                    </td>
+                    <td className={td}>{s.failures}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
+          )}
+        </section>
+      </div>
 
       <section aria-labelledby="runs-h" className="space-y-2">
         <h3 id="runs-h" className="font-semibold">

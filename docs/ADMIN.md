@@ -1,7 +1,7 @@
 # Administration
 
 ## Where
-- **Django admin** (all models, review actions, history, audit log): `https://veterinaryapi.vercel.app/<ADMIN_URL>` (default `/admin/`; set `ADMIN_URL` on the API project to move it). Login is required; two-factor is optional (`REQUIRE_STAFF_MFA=true` makes it compulsory for staff). Nothing in it is reachable without a staff account.
+- **Django admin**, called "Database editor" in the panel (all models, review actions, history, audit log; same username and password as the site): `https://vetsphere-api.onrender.com/<ADMIN_URL>` (default `/admin/`; set `ADMIN_URL` on the API project to move it). Login is required; two-factor is optional (`REQUIRE_STAFF_MFA=true` makes it compulsory for staff). Nothing in it is reachable without a staff account.
 - **Review panel** (queue, imports, automation, sources): `https://vetsphere.xyz/admin-panel` for signed-in staff.
 - Roles: reviewer / editor / admin groups; reviewers cannot approve their own edits (see `CLINICAL_GOVERNANCE.md`).
 

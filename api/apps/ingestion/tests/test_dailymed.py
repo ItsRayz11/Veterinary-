@@ -20,8 +20,8 @@ LABEL = b"""<?xml version="1.0"?>
       </ingredient>
       <ingredient classCode="IACT"><ingredientSubstance><name>GLYCERIN</name></ingredientSubstance>
       </ingredient>
-      <subjectOf><approval><code displayName="unapproved drug other"/></approval></subjectOf>
     </manufacturedProduct>
+    <subjectOf><approval><code displayName="unapproved drug other"/></approval></subjectOf>
   </manufacturedProduct></subject></section></component></structuredBody></component>
   <text>Dose 10 mg/kg in sheep. Withdrawal 7 days.</text>
 </document>"""
@@ -55,13 +55,18 @@ def test_label_gives_facts_only_never_dose_or_withdrawal_text():
     assert "sheep" not in json.dumps(row).lower()
 
 
+def test_approval_beside_the_product_is_read():
+    (row,) = us_dailymed.parse_label(APPROVED)
+    assert (row["category"], row["number"]) == ("NADA", "141-123")
+
+
 def test_human_labels_are_ignored():
     assert us_dailymed.parse_label(HUMAN) == []
 
 
 def test_listing_becomes_us_specific_rows(monkeypatch):
     def fake_get(url):
-        if "spls.json" in url and "50576-8" in url:
+        if "spls.json" in url:
             return page([], doctype="50576-8")
         if url.endswith("a1.xml"):
             return LABEL
@@ -81,7 +86,7 @@ def test_listing_becomes_us_specific_rows(monkeypatch):
 
 def test_one_unreadable_label_does_not_stop_the_run(monkeypatch):
     def fake_get(url):
-        if "50576-8" in url:
+        if "spls.json" in url:
             return page([], doctype="50576-8")
         if url.endswith("good.xml"):
             return LABEL

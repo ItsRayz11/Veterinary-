@@ -84,6 +84,8 @@ def report(now=None) -> dict:
     from apps.monitoring.models import ClientError
     from apps.search.models import SearchMiss
 
+    from .autopilot import clinical_queue
+
     now = now or timezone.now()
     missed = missed_runs(now)
     failed = failed_runs(now)
@@ -121,6 +123,15 @@ def report(now=None) -> dict:
                 "severity": "warn",
                 "section": "sources",
                 "text": f"Import from {name} is held for a person to check",
+            }
+        )
+    clinical = clinical_queue()
+    if clinical:
+        items.append(
+            {
+                "severity": "info",
+                "section": "queue",
+                "text": f"{clinical} dose or safety record(s) waiting for a veterinarian",
             }
         )
     if broken:

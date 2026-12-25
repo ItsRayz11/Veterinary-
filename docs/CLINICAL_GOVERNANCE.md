@@ -26,6 +26,12 @@ Dose records need `verified`, `expert_reviewed`, or `official_regulatory` to fee
 ## Roles
 Company representatives may submit product/price updates but cannot set clinical statuses. Only Veterinarian Reviewer (and above) can move a clinical record to `verified`/`expert_reviewed`. No self-approval: reviewer != submitter.
 
+## Automatic publishing and dose drafts (owner decision, 2026-12-25)
+- The daily `autopilot` task (`apps/automation/autopilot.py`) approves the mapping and first batch of a source whose terms the owner accepted when at least 90% of its records pass the checks, publishes later updates, and lists new applications of an opened country. It touches only names, companies, products and registrations.
+- Doses are drafted from FDA-approved labels by `manage.py draft_label_doses` (`apps/ingestion/label_doses.py`): approved product, one active ingredient, one species, one dose rate. Every draft is `source_found_pending_review` with the label excerpt and link, invisible to the public and the calculator until a veterinarian reviewer approves it.
+- Bulk status changes go through `set_review_status` one record at a time, need a reason, and keep every rule above. "Publish as official listing" refuses clinical records.
+- The dose calculator's medicine picker (`/generics/<slug>/dosing/`) returns calculator-ready doses only, and a strength only when the source states mass per mL. With no reviewed dose it says so and leaves the rate empty.
+
 ## Calculator rules
 Show inputs, formula, steps, source, assumptions, reviewed date. Reject impossible values (negative/zero weight, out-of-range species weight, unit mismatch). Warn when result exceeds the sourced maximum dose. Never round in a way that changes the dose by more than the display precision; store full precision.
 

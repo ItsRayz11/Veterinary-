@@ -46,7 +46,11 @@ export function ListingsTab({ onChanged }: { onChanged: () => void }) {
         Check that the link goes to a real posting, that nobody asks applicants to pay, and that the
         details match. Listings sent back by user reports also appear here.
       </p>
-      <ListShell list={list} empty="No listings waiting for moderation.">
+      <ListShell
+        list={list}
+        empty="No jobs or scholarships waiting."
+        hint="Visitors can post one from the Jobs and Scholarships pages, and the newsroom adds its own."
+      >
         {(rows) => (
           <DataTable
             caption="Listings waiting for moderation"

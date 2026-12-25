@@ -30,6 +30,8 @@ import { ImportsTab } from "./imports-tab";
 import { ListingsTab } from "./listings-tab";
 import { NAV, canSee, parseSection, type SectionKey } from "./nav";
 import { Overview } from "./overview";
+import { SECTION_HELP } from "./section-help";
+import { HelpTip } from "@/components/ui/help-tip";
 import { PipelineTab } from "./pipeline-tab";
 import { SourcesTab } from "./sources-tab";
 import { AuditLogTab, PricesTab, QuestionReportsTab, ReviewQueueTab } from "./tabs";
@@ -238,11 +240,11 @@ export function AdminPanel() {
       <div className="mt-auto border-t border-border pt-2">
         <a
           href={djangoAdmin}
-          title={rail ? "Django admin" : undefined}
+          title={rail ? "Database editor" : undefined}
           className={`flex min-h-11 items-center gap-2 rounded-md px-2 text-sm lg:min-h-10 hover:bg-black/5 ${rail ? "justify-center" : ""}`}
         >
           <ExternalLink aria-hidden className="size-4 shrink-0" />
-          {rail ? <span className="sr-only">Django admin</span> : "Django admin (advanced)"}
+          {rail ? <span className="sr-only">Database editor</span> : "Database editor (advanced)"}
         </a>
       </div>
     </nav>
@@ -356,12 +358,20 @@ export function AdminPanel() {
               </>
             )}
           </nav>
-          <h2 className="sr-only text-lg font-semibold lg:not-sr-only">
-            {current?.i.label ?? "Dashboard"}
+          <h2 className="text-lg font-semibold">
+            {current?.i.label ?? "Dashboard"}{" "}
+            <HelpTip key={tab} label={`About ${current?.i.label ?? "Dashboard"}`}>
+              {SECTION_HELP[tab]}
+            </HelpTip>
           </h2>
           <div>
             {tab === "overview" && (
-              <Overview summary={summary} isModerator={isModerator} go={setTab} />
+              <Overview
+                summary={summary}
+                isModerator={isModerator}
+                go={setTab}
+                databaseUrl={djangoAdmin}
+              />
             )}
             {tab === "pipeline" && (
               <PipelineTab
