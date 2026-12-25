@@ -221,6 +221,9 @@ SHOW_DEVELOPMENT_DATA = env.bool("SHOW_DEVELOPMENT_DATA", default=DEBUG)
 # docs/PUBLICATION_TIERS.md) are published through the source-approval workflow instead.
 SHOW_UNVERIFIED_IMPORTS = env.bool("SHOW_UNVERIFIED_IMPORTS", default=False)
 
+# Prices are also shown converted to these (ISO 4217), in this order.
+PRICE_DISPLAY_CURRENCIES = env.list("PRICE_DISPLAY_CURRENCIES", default=["USD", "PKR"])
+
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=["http://localhost:3000"])
 # The web app proxies /api/v1 to this API, so state-changing requests carry the web origin.
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=["http://localhost:3000"])

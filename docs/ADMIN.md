@@ -35,3 +35,8 @@ Set `ADMIN_EMAILS=you@example.com` on the API project. After you register that e
 the account becomes Admin (audited as `admin_bootstrap`) and the web app opens `/admin-panel`
 directly. Two-factor still applies to accounts that have it on. Email is not verified by the platform, so register that
 address yourself first and **remove the variable once you are admin**.
+
+## Label wording and shop prices
+- **Withdrawal wording**: Review queue, choose "withdrawal statement", read each against its label link, select, "Mark as reviewed and publish".
+- **Shop prices**: read the shop's terms first. Then either tick `enabled` on the shop (Database editor > Price shops) or run the "Open a country's catalogue" workflow with `shop-prices`, which switches on all listed shops. Prices refresh weekly and disappear after 21 days without a successful read.
+- **Labels**: the "Read official labels" workflow runs on the 2nd of each month and can be started by hand.

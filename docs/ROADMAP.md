@@ -249,3 +249,14 @@ Verification after all three rounds: 262 API tests (CI-equivalent environment, `
 - [x] Published applications count toward the search-engine threshold of a country
 - [ ] A veterinarian completes and approves the schedule drafts
 - [ ] First real stores join; then decide on barcodes, several users per store and sales history
+
+## Phase 21: Product facts, settings, class photos (2026-12-25)
+- [x] Pack pictures from US labels; withdrawal wording from US and UK labels, waiting for a veterinarian
+- [x] Shop prices in USD and PKR with daily exchange rates; shops off until their terms are accepted
+- [x] One horizontal composition table; country availability and withdrawal sections say where to look instead of showing blanks
+- [x] Settings page (account, sign out, credits); nothing personal in the header and no credits link on every page
+- [x] Brand and generic names side by side in search, drug classes and the medicine picker; any animal can be chosen
+- [x] Photos for all 24 drug classes; 32 official past papers; calculation mock test marked in the browser
+- [ ] A veterinarian approves the withdrawal wording
+- [ ] The owner reads the shops' terms and switches them on
+- [ ] Pack pictures for Pakistani, Indian, UK and Canadian products (from makers or stores)

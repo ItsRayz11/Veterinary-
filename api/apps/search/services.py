@@ -151,6 +151,17 @@ def _fallback() -> dict:
     }
 
 
+def brand_names(generic_ids: list[int], each: int = 3) -> dict[int, list[str]]:
+    """A few brand names per generic: some medicines are better known by brand, some by generic."""
+    out: dict[int, list[str]] = {}
+    rows = Product.objects.listed().filter(generic__in=generic_ids).order_by("brand_name", "pk")
+    for generic_id, name in rows.values_list("generic_id", "brand_name"):
+        names = out.setdefault(generic_id, [])
+        if len(names) < each and name not in names:
+            names.append(name)
+    return out
+
+
 def search(query: str) -> dict:
     q = normalize_name(query)
     empty = {
@@ -184,6 +195,7 @@ def search(query: str) -> dict:
         .filter(_name_q("normalized_name", q, core))
         .order_by("name")[:LIMIT]
     )
+    brands = brand_names([g.pk for g in generics])
     did_you_mean, fallback = [], None
     if not (generics or products or companies):
         for probe in dict.fromkeys([core, q]):
@@ -194,12 +206,15 @@ def search(query: str) -> dict:
         record_miss(query, q)  # nothing matched: tells staff which data to import
     return {
         "query": query,
-        "generics": [{"name": g.name, "slug": g.slug} for g in generics],
+        "generics": [
+            {"name": g.name, "slug": g.slug, "brands": brands.get(g.pk, [])} for g in generics
+        ],
         "products": [
             {
                 "name": p.brand_name,
                 "slug": p.slug,
                 "generic": p.generic.name,
+                "generic_slug": p.generic.slug,
                 "manufacturer": p.manufacturer.name,
             }
             for p in products

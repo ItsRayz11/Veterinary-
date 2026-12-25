@@ -109,7 +109,7 @@ export function AdminPanel() {
         <h1 className="sr-only">Review panel</h1>
         <Alert tone="warn" title="Two-factor authentication needed">
           Two-factor is on for your account. Sign out and sign in again, then enter your code, or{" "}
-          <Link href="/account" className="underline">
+          <Link href="/settings" className="underline">
             turn it off in your account
           </Link>
           .

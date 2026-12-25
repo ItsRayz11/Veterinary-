@@ -208,6 +208,9 @@ export interface ProductDetail extends Brand {
     regulatory_status: string;
     status: Status;
   }[];
+  /** The official label's own withdrawal wording, once a veterinarian has checked it. */
+  withdrawal_statements?: { country: string; text: string; url: string; status: Status }[];
+  labels?: { country: string; url: string; photos: string[]; photo_credit: string }[];
   sources: SourceRef[];
 }
 
@@ -266,7 +269,26 @@ export interface RegionComparison {
   spread_percent: string;
 }
 
+export interface ShopPriceRow {
+  title: string;
+  brand: string;
+  product: string;
+  shop: string;
+  country: string;
+  currency: string;
+  amount: string;
+  converted: Record<string, string>;
+  in_stock: boolean;
+  url: string;
+  seen_on: string;
+}
+
 export interface Prices {
+  /** Optional: an API that has not been updated yet does not send these. */
+  shops?: ShopPriceRow[];
+  similar?: ShopPriceRow[];
+  display_currencies?: string[];
+  rates?: { as_of: string; name: string; url: string } | null;
   current: PriceRow[];
   history: PriceRow[];
   analytics: { series: PriceSeries[]; region_comparison: RegionComparison[] };

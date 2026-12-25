@@ -1,6 +1,8 @@
 /** Security headers for every page. Kept in src/ so tests can check the policy. */
 import { AD_CSP } from "./ads";
 
+export const LABEL_IMAGES = "https://dailymed.nlm.nih.gov";
+
 /** `ads` adds the AdSense origins and nothing else; it is false unless an owner enabled ads. */
 export function contentSecurityPolicy(production: boolean, ads = false): string {
   const directives: Record<string, string[]> = {
@@ -13,7 +15,8 @@ export function contentSecurityPolicy(production: boolean, ads = false): string 
       ...(ads ? AD_CSP.script : []),
     ],
     "style-src": ["'self'", "'unsafe-inline'"],
-    "img-src": ["'self'", "data:", "blob:", ...(ads ? AD_CSP.img : [])],
+    // Pack pictures are shown from the US National Library of Medicine, never copied here.
+    "img-src": ["'self'", "data:", "blob:", LABEL_IMAGES, ...(ads ? AD_CSP.img : [])],
     "font-src": ["'self'", "data:"],
     // The browser only talks to this origin; the API is reached through the /api/v1 rewrite.
     // blob: lets the 3D viewer read the model it just fetched; no remote origin is allowed.

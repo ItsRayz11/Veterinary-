@@ -2,7 +2,7 @@ from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied, ValidationError
 
 from . import services
-from .models import PriceRecord, PriceSubmission
+from .models import PriceRecord, PriceShop, PriceSubmission, ShopPrice
 
 
 @admin.register(PriceRecord)
@@ -41,3 +41,17 @@ class PriceSubmissionAdmin(admin.ModelAdmin):
     list_filter = ("status", "kind", "country")
     actions = [approve, reject]
     readonly_fields = ("status", "moderated_by", "moderated_at", "moderation_note")
+
+
+@admin.register(PriceShop)
+class PriceShopAdmin(admin.ModelAdmin):
+    list_display = ("name", "country", "currency", "enabled", "last_run_at", "last_result")
+    list_editable = ("enabled",)
+
+
+@admin.register(ShopPrice)
+class ShopPriceAdmin(admin.ModelAdmin):
+    list_display = ("title", "product", "shop", "amount", "in_stock", "seen_at")
+    list_filter = ("shop",)
+    search_fields = ("title", "product__brand_name")
+    raw_id_fields = ("product",)

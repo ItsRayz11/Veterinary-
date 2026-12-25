@@ -292,3 +292,26 @@ class RegistrationSpecies(models.Model):
 
     def __str__(self):
         return f"{self.registration_id}: {self.label}"
+
+
+class ProductLabel(TimeStampedModel):
+    """Where one country's official label of a product is, and the pack pictures it carries.
+
+    Facts about a document only. What the label says about treatment or residues is clinical and
+    lives in `clinical.WithdrawalStatement`, behind review.
+    """
+
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="labels")
+    country = models.ForeignKey("countries.Country", on_delete=models.PROTECT, related_name="+")
+    url = models.URLField(max_length=500, help_text="The label's page or document")
+    photos = models.JSONField(default=list, blank=True, help_text="https addresses, best first")
+    photo_credit = models.CharField(max_length=200, blank=True)
+    checked_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["product", "country"], name="one_label_per_country")
+        ]
+
+    def __str__(self):
+        return f"{self.product} label [{self.country.iso2}]"

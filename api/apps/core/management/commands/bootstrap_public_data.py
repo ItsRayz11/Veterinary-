@@ -25,6 +25,12 @@ class Command(BaseCommand):
         from apps.education.open_books import load_open_books
 
         self.stdout.write(f"Free textbooks: {load_open_books()} added.")
+        from apps.education.past_papers import load_past_papers
+
+        self.stdout.write(f"Past papers: {load_past_papers()} added.")
+        from apps.pricing.seed import load_price_shops
+
+        self.stdout.write(f"Price shops: {load_price_shops()} added (off until switched on).")
         from apps.accounts import roles
 
         roles.ensure_groups()

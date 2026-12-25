@@ -190,7 +190,7 @@ def brand_key(name: str) -> str:
 
 
 class FxRate(TimeStampedModel):
-    """Admin-entered indicative rate. VetSphere never fetches or invents exchange rates."""
+    """Indicative rate, refreshed daily from a named public source (apps/pricing/rates.py)."""
 
     currency = models.CharField(max_length=3, unique=True)
     usd_per_unit = models.DecimalField(max_digits=18, decimal_places=8)

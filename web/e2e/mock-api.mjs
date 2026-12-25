@@ -39,7 +39,13 @@ createServer(async (req, res) => {
     if (q.length < 2 || q.toLowerCase().includes("nomatch")) return json(res, 200, empty);
     return json(res, 200, {
       ...empty,
-      generics: [{ name: `FIXTURE-${q}`, slug: `fixture-${q.toLowerCase().replace(/\W+/g, "-")}` }],
+      generics: [
+        {
+          name: `FIXTURE-${q}`,
+          slug: `fixture-${q.toLowerCase().replace(/\W+/g, "-")}`,
+          brands: ["FIXTURE brand"],
+        },
+      ],
     });
   }
 
@@ -161,6 +167,97 @@ createServer(async (req, res) => {
       children: [],
       generics: [],
     });
+
+  // One product with everything the page can show, and one that is only known from a register.
+  const product = /^\/api\/v1\/products\/(fixture-(?:full|plain))\/(prices\/)?$/.exec(url.pathname);
+  if (product) {
+    const full = product[1] === "fixture-full";
+    const shop = (n) => ({
+      title: `FIXTURE brand ${n} 100 mL`,
+      brand: `FIXTURE brand ${n}`,
+      product: "fixture-plain",
+      shop: "FIXTURE shop",
+      country: "US",
+      currency: "USD",
+      amount: "12.50",
+      converted: { USD: "12.50", PKR: "3456.70" },
+      in_stock: n !== 2,
+      url: `https://example.org/listing-${n}`,
+      seen_on: "2026-12-20",
+    });
+    if (product[2])
+      return json(res, 200, {
+        current: [],
+        history: [],
+        analytics: { series: [], region_comparison: [] },
+        note: "",
+        ...(full && {
+          shops: [shop(1)],
+          similar: [shop(2), shop(3)],
+          display_currencies: ["USD", "PKR"],
+          rates: {
+            as_of: "2026-12-20T00:00:00Z",
+            name: "Exchange Rate API",
+            url: "https://www.exchangerate-api.com",
+          },
+        }),
+      });
+    const status = { code: "imported_unverified", label: "Fixture", is_development_data: false };
+    const label = "https://dailymed.nlm.nih.gov/dailymed/";
+    return json(res, 200, {
+      brand_name: full ? "FIXTURE full" : "FIXTURE plain",
+      slug: product[1],
+      generic: "fixture-generic",
+      generic_name: "FIXTUROL",
+      manufacturer: { name: "FIXTURE maker", slug: "fixture-maker", country: "PK" },
+      countries: [],
+      status,
+      category: "",
+      is_biologic: false,
+      marketing_holder: null,
+      description: full
+        ? "Target species: Cattle, Sheep, Goats; Form: Solution for injection; Route: Subcutaneous; Therapeutic group: FIXTURE group\n\nComposition as stated by the source: Each 100 ml contains: | FIXTUROL 1.5 g | FIXTAZOLE sodium 250 mg"
+        : "Composition as stated by the source: FIXTUROL",
+      ingredients: [],
+      packs: [],
+      registrations: [],
+      withdrawal_periods: [],
+      ...(full && {
+        withdrawal_statements: [
+          {
+            country: "US",
+            text: "FIXTURE text of the label.",
+            url: `${label}drugInfo.cfm`,
+            status,
+          },
+        ],
+        labels: [
+          {
+            country: "US",
+            url: `${label}drugInfo.cfm`,
+            photos: [`${label}image.cfm?name=1.jpg`, `${label}image.cfm?name=2.jpg`],
+            photo_credit: "FIXTURE maker, via DailyMed",
+          },
+        ],
+      }),
+      sources: [],
+    });
+  }
+
+  if (url.pathname === "/api/v1/companies/fixture-maker/")
+    return json(res, 200, {
+      name: "FIXTURE maker",
+      slug: "fixture-maker",
+      country: "PK",
+      website: "",
+      description: "",
+      roles: [],
+      verified_profile: false,
+      status: { code: "imported_unverified", label: "Fixture", is_development_data: false },
+      products: [],
+    });
+  if (/^\/api\/v1\/products\/[^/]+\/offers\/$/.test(url.pathname))
+    return json(res, 200, { stores: [], results: [], note: "" });
 
   // Endpoints that answer an object, not a bare list (public pages are prerendered from these at build).
   if (url.pathname === "/api/v1/articles/" || url.pathname === "/api/v1/catalogs-3d/")

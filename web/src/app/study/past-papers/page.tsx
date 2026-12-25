@@ -8,17 +8,15 @@ import { DocumentCard, MetadataBadge } from "@/components/ui/visual";
 // they never wake the API or use function CPU (docs/HOSTING.md).
 export const revalidate = 3600;
 
-export const metadata: Metadata = { title: "Past-paper index" };
+export const metadata: Metadata = { title: "Past papers" };
 
 export default async function PastPapersPage() {
   const papers = await apiGet<PastPaper[]>("/study/past-papers/");
   return (
     <div className="space-y-4">
       <Breadcrumbs items={[{ label: "Study", href: "/study" }, { label: "Past papers" }]} />
-      <h1 className="text-[30px] sm:text-[40px]">Past-paper index</h1>
-      <p className="text-sm text-muted">
-        Links to papers hosted by their legal owners. We do not copy or host exam papers.
-      </p>
+      <h1 className="text-[30px] sm:text-[40px]">Past papers</h1>
+      <p className="text-sm text-muted">Each paper opens on its publisher&apos;s own site.</p>
       {papers.length === 0 ? (
         <EmptyState title="No past papers indexed yet.">
           Entries are added only with a legal source link and licence note.

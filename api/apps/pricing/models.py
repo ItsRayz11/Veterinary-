@@ -131,3 +131,53 @@ class PriceSubmission(TimeStampedModel):
 
     def __str__(self):
         return f"{self.kind} {self.pack_id} [{self.status}]"
+
+
+class PriceShop(TimeStampedModel):
+    """An online shop that publishes its price list at /products.json (Shopify shops do).
+
+    Off until a person has read the shop's terms and switched it on.
+    """
+
+    name = models.CharField(max_length=120, unique=True)
+    country = models.ForeignKey("countries.Country", on_delete=models.PROTECT, related_name="+")
+    currency = models.CharField(max_length=3, help_text="ISO 4217")
+    base_url = models.URLField(unique=True, help_text="https://shop.example, no path")
+    categories = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="Read only these product types of the shop; empty = all",
+    )
+    enabled = models.BooleanField(default=False)
+    last_run_at = models.DateTimeField(null=True, blank=True, editable=False)
+    last_result = models.CharField(max_length=300, blank=True, editable=False)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class ShopPrice(TimeStampedModel):
+    """The price a shop shows for its own listing today. Replaced at every read, never edited."""
+
+    shop = models.ForeignKey(PriceShop, on_delete=models.CASCADE, related_name="prices")
+    product = models.ForeignKey(
+        "pharma.Product", on_delete=models.CASCADE, related_name="shop_prices"
+    )
+    title = models.CharField(max_length=250, help_text="The shop's own name for the listing")
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    url = models.URLField(max_length=500)
+    in_stock = models.BooleanField(default=False)
+    seen_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["amount"]
+        constraints = [
+            models.UniqueConstraint(fields=["shop", "url"], name="one_price_per_listing"),
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="shop_price_positive"),
+        ]
+
+    def __str__(self):
+        return f"{self.title} {self.amount}"

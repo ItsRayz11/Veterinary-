@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { apiGetAll, isOutage, type UniversityBrief } from "@/lib/api";
 import credits from "@/lib/image-credits.json";
+import { CLASS_PHOTOS } from "@/components/ui/class-photo";
 import { Breadcrumbs, DataTable, PageHeader, Section, td } from "@/components/ui/primitives";
 
 // Cached and rebuilt at most hourly: crawlers and visitors are served the saved page, so
@@ -87,6 +88,20 @@ export default async function CreditsPage() {
             </a>{" "}
             (CC0).
           </li>
+          <li>
+            Pack pictures on product pages: the official label at{" "}
+            <a className="underline" href="https://dailymed.nlm.nih.gov/" {...ext}>
+              DailyMed
+            </a>
+            , US National Library of Medicine, supplied by each manufacturer and shown from there.
+          </li>
+          <li>
+            Exchange rates:{" "}
+            <a className="underline" href="https://www.exchangerate-api.com" {...ext}>
+              Exchange Rate API
+            </a>
+            .
+          </li>
         </ul>
       </Section>
 
@@ -112,6 +127,36 @@ export default async function CreditsPage() {
                 <td className={td}>
                   <a className="underline" href={c.page} {...ext}>
                     Wikimedia Commons
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </DataTable>
+      </Section>
+
+      <Section id="classes" title="Drug class photographs">
+        <DataTable
+          caption="Drug class photographs, authors and licences"
+          columns={["Shows", "Author", "Licence", "Source"]}
+        >
+          <tbody>
+            {Object.entries(CLASS_PHOTOS).map(([slug, c]) => (
+              <tr key={slug}>
+                <td className={td}>{c.alt}</td>
+                <td className={td}>{c.credit}</td>
+                <td className={td}>
+                  {c.license_url ? (
+                    <a className="underline" href={c.license_url} {...ext}>
+                      {c.license}
+                    </a>
+                  ) : (
+                    c.license
+                  )}
+                </td>
+                <td className={td}>
+                  <a className="underline" href={c.page} {...ext}>
+                    {new URL(c.page).hostname.replace(/^www\./, "")}
                   </a>
                 </td>
               </tr>

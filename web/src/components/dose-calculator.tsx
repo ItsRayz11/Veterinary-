@@ -31,6 +31,7 @@ export function DoseCalculator({ presetDose = "", presetDoseMax = "", presetLabe
   const [maxDose, setMaxDose] = useState("");
   const [high, setHigh] = useState(presetDoseMax); // top of a reviewed range, for the second result
   const [medicine, setMedicine] = useState("");
+  const [animal, setAnimal] = useState("");
   const [chosen, setChosen] = useState<DosingDose | null>(null);
 
   function applyDose(d: DosingDose | null) {
@@ -92,6 +93,7 @@ export function DoseCalculator({ presetDose = "", presetDoseMax = "", presetLabe
       )}
       <MedicinePicker
         onMedicine={setMedicine}
+        onAnimal={setAnimal}
         onDose={applyDose}
         onProduct={(p) => {
           setConcMode("mgml");
@@ -198,7 +200,7 @@ export function DoseCalculator({ presetDose = "", presetDoseMax = "", presetLabe
             draft={{
               kind: "dose",
               title: medicine ? `${medicine} dose` : "Dose",
-              species: chosen?.species,
+              species: chosen?.species ?? (animal || undefined),
               weight: `${weight} ${unit}`,
               details: [
                 ["Dose rate", chosen ? doseLabel(chosen) : `${dose} mg/kg`],

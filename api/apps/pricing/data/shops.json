@@ -1,0 +1,40 @@
+[
+  {
+    "name": "Jeffers Pet",
+    "country": "US",
+    "currency": "USD",
+    "base_url": "https://www.jefferspet.com",
+    "categories": [
+      "Animal Health & Wellness > Medicine",
+      "Animal Health & Wellness > Vaccines",
+      "Animal Health & Wellness > Vitamins & Supplements",
+      "Animal Health & Wellness > Flea & Tick Control",
+      "Animal Health & Wellness > Skin & Coat Care",
+      "Animal Health & Wellness > Medical Supplies",
+      "Animal & Pet Supplies > Pet Grooming > Pet Shampoo & Conditioner"
+    ]
+  },
+  {
+    "name": "Lambert Vet Supply",
+    "country": "US",
+    "currency": "USD",
+    "base_url": "https://www.lambertvetsupply.com",
+    "categories": [
+      "Animal Health & Wellness > Medicine",
+      "Animal Health & Wellness > Vaccines",
+      "Animal Health & Wellness > Vitamins & Supplements",
+      "Animal Health & Wellness > Flea & Tick Control",
+      "Animal Health & Wellness > Skin & Coat Care",
+      "Animal Health & Wellness > Medical Supplies",
+      "Animal & Pet Supplies > Pet Grooming > Pet Shampoo & Conditioner",
+      ""
+    ]
+  },
+  {
+    "name": "Bakhabar Kissan",
+    "country": "PK",
+    "currency": "PKR",
+    "base_url": "https://shop.bkk.ag",
+    "categories": []
+  }
+]

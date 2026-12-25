@@ -55,6 +55,8 @@ erDiagram
 ## Pricing
 - **PriceRecord**: product_pack, country, region, city, currency (ISO 4217), price_type, amount Decimal, source, verified_at, submitted_by, confidence. Append-only; history = query by date. **PriceSubmission** goes to moderation before becoming a PriceRecord.
 
+`PriceShop` is an online shop whose published list is read (`enabled` is off until the owner accepts its terms); `ShopPrice` is one listing matched to a product, replaced on every read. `FxRate` holds dollars per unit for each currency, refreshed daily. `pharma.ProductLabel` holds the official label link and pack pictures per product and country.
+
 ## Ingestion
 - **IngestionRun**, **RawDocument**(url, fetched_at, checksum, storage ref, license note), **StagedRecord**(entity_type, payload JSON, matched_entity, confidence, status), **ReviewTask**.
 

@@ -126,5 +126,199 @@
       "license": "Public domain",
       "license_url": ""
     }
+  },
+  "classes": {
+    "aminoglycosides": {
+      "file": "/classes/aminoglycosides.jpg",
+      "alt": "Streptomycin being tested in a laboratory",
+      "page": "https://commons.wikimedia.org/wiki/File:Streptomycin_assay.jpg",
+      "credit": "Author unknown",
+      "license": "Public domain",
+      "license_url": ""
+    },
+    "anaesthetics-and-sedatives": {
+      "file": "/classes/anaesthetics-and-sedatives.jpg",
+      "alt": "A veterinarian operating",
+      "page": "https://commons.wikimedia.org/wiki/File:Veterinarian_performing_surgery.jpg",
+      "credit": "Osan Air Base",
+      "license": "Public domain",
+      "license_url": ""
+    },
+    "anti-inflammatories": {
+      "file": "/classes/anti-inflammatories.jpg",
+      "alt": "A horse trotted up at a veterinary check",
+      "page": "https://commons.wikimedia.org/wiki/File:80_tarkastuksessa.JPG",
+      "credit": "Pitke",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    "antibacterials": {
+      "file": "/classes/antibacterials.jpg",
+      "alt": "Culture plates showing which antibiotics stop a bacterium",
+      "page": "https://commons.wikimedia.org/wiki/File:Antibiotic_sensitivity_and_resistance.jpg",
+      "credit": "Dr Graham Beards",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "antihistamines": {
+      "file": "/classes/antihistamines.jpg",
+      "alt": "Diphenhydramine tablets",
+      "page": "https://commons.wikimedia.org/wiki/File:DPH_Tablets.jpg",
+      "credit": "Waffleiron692",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0"
+    },
+    "antiparasitics": {
+      "file": "/classes/antiparasitics.jpg",
+      "alt": "Cattle being sprayed against parasites",
+      "page": "https://commons.wikimedia.org/wiki/File:MEDFLAG_11,_Ghana,_July_2011_(5963615926).jpg",
+      "credit": "US Army Africa from Vicenza, Italy",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0"
+    },
+    "antiprotozoals-and-anticoccidials": {
+      "file": "/classes/antiprotozoals-and-anticoccidials.jpg",
+      "alt": "Newly hatched chicks",
+      "page": "https://commons.wikimedia.org/wiki/File:Newly-hatched_chickens.jpg",
+      "credit": "Otwarte Klatki",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0"
+    },
+    "benzimidazoles": {
+      "file": "/classes/benzimidazoles.jpg",
+      "alt": "Empty bottles of the dewormer albendazole",
+      "page": "https://commons.wikimedia.org/wiki/File:US_Navy_090308-N-0506A-393_Empty_bottles_of_the_de-worming_medication_albendazole_are_discarded_in_a_box_during_a_Combined_Joint_Task_Force-Horn_of_Africa_medical_civil_action_project.jpg",
+      "credit": "U.S. Navy photo by Mass Communication Specialist 2nd Class Jesse B. Awalt",
+      "license": "Public domain",
+      "license_url": ""
+    },
+    "cephalosporins": {
+      "file": "/classes/cephalosporins.jpg",
+      "alt": "Cefalexin capsules",
+      "page": "https://commons.wikimedia.org/wiki/File:A_course_of_green_cefalexin_pills.jpg",
+      "credit": "Sage Ross",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    "corticosteroids": {
+      "file": "/classes/corticosteroids.jpg",
+      "alt": "Dexamethasone injection",
+      "page": "https://commons.wikimedia.org/wiki/File:Dexamethasone.jpg",
+      "credit": "melvil",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "diuretics": {
+      "file": "/classes/diuretics.jpg",
+      "alt": "A stethoscope",
+      "page": "https://commons.wikimedia.org/wiki/File:Electronic_stethoscope.jpg",
+      "credit": "Stethoscopes",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    "ectoparasiticides": {
+      "file": "/classes/ectoparasiticides.jpg",
+      "alt": "A castor bean tick waiting on grass",
+      "page": "https://commons.wikimedia.org/wiki/File:Ixodes_ricinus_on_dry_grass.jpg",
+      "credit": "W.alter",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "fluoroquinolones": {
+      "file": "/classes/fluoroquinolones.jpg",
+      "alt": "Ciprofloxacin tablets",
+      "page": "https://commons.wikimedia.org/wiki/File:Cipro_250_mg.JPG",
+      "credit": "Kristoferb",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    "imidazothiazoles": {
+      "file": "/classes/imidazothiazoles.jpg",
+      "alt": "Hookworms on the lining of the gut",
+      "page": "https://commons.wikimedia.org/wiki/File:Hookworms.JPG",
+      "credit": "US Centers for Disease Control and Prevention",
+      "license": "Public domain",
+      "license_url": ""
+    },
+    "lincosamides": {
+      "file": "/classes/lincosamides.jpg",
+      "alt": "A D-test, which checks a bacterium for clindamycin resistance",
+      "page": "https://commons.wikimedia.org/wiki/File:D_test.jpg",
+      "credit": "Gsbhalla",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "macrocyclic-lactones": {
+      "file": "/classes/macrocyclic-lactones.jpg",
+      "alt": "Beef cattle",
+      "page": "https://commons.wikimedia.org/wiki/File:Beef_cattle_in_a_feedlot_in_New_Mexico.jpg",
+      "credit": "Quintin Soloviev",
+      "license": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    },
+    "macrolides": {
+      "file": "/classes/macrolides.jpg",
+      "alt": "Erythromycin tablets",
+      "page": "https://www.flickr.com/photos/184927410@N08/49433811703",
+      "credit": "digitaleducationunit",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/"
+    },
+    "nsaids": {
+      "file": "/classes/nsaids.jpg",
+      "alt": "Ibuprofen tablets",
+      "page": "https://commons.wikimedia.org/wiki/File:200mg_ibuprofen_tablets.jpg",
+      "credit": "Ragesoss",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    "penicillins": {
+      "file": "/classes/penicillins.jpg",
+      "alt": "Penicillium mould under the microscope",
+      "page": "https://commons.wikimedia.org/wiki/File:Penicillium_Pengo.jpg",
+      "credit": "CactiStaccingCrane (uploader)",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    "phenicols": {
+      "file": "/classes/phenicols.jpg",
+      "alt": "A 1960s bottle of chloramphenicol eye drops",
+      "page": "https://commons.wikimedia.org/wiki/File:Chloramphenicol,_ca._1960s.jpg",
+      "credit": "The U.S. Food and Drug Administration",
+      "license": "Public domain",
+      "license_url": ""
+    },
+    "reproductive-hormones": {
+      "file": "/classes/reproductive-hormones.jpg",
+      "alt": "Suckler cows with their calves",
+      "page": "https://commons.wikimedia.org/wiki/File:Mutterkuhhaltung.jpg",
+      "credit": "Herzi Pinki",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    "salicylanilides": {
+      "file": "/classes/salicylanilides.jpg",
+      "alt": "A flock of sheep at pasture",
+      "page": "https://commons.wikimedia.org/wiki/File:A_flock_of_Australian_White_Sheep_in_Mudgegonga,_Victoria,_Australia._This_is_breed_of_hair_sheep_suited_for_the_hot_and_varied_Australian_climate.jpg",
+      "credit": "William Suhr",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "sulfonamides": {
+      "file": "/classes/sulfonamides.jpg",
+      "alt": "Sulfanilamide powder",
+      "page": "https://commons.wikimedia.org/wiki/File:Sulfanilamid.jpg",
+      "credit": "Milda 444",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "tetracyclines": {
+      "file": "/classes/tetracyclines.jpg",
+      "alt": "An early pack of Terramycin (oxytetracycline)",
+      "page": "https://commons.wikimedia.org/wiki/File:Bottle_of_Terramycin_with_original_contents_and_original_car_Wellcome_L0058544.jpg",
+      "credit": "Wellcome Collection",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0"
+    }
   }
 }

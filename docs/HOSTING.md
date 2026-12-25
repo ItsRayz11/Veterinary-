@@ -56,7 +56,7 @@ Public pages are prerendered from the API at build time:
 |---|---|---|
 | Vercel Hobby | 4 h Active CPU, 1M function invocations a month | One rebuild per page per hour at most, and only when that page is requested. Roughly: pages crawled per day × 30 × ~0.1 s CPU. 1,000 pages crawled daily ≈ 50 min a month. |
 | Render free | 750 instance hours a month per workspace; 0.1 CPU, 512 MB | Runs only while it has had traffic in the last 15 minutes. Even always-on, one service uses 744 h; keep it the only free service in its workspace. |
-| GitHub Actions | Free for public repositories; 2,000 minutes a month for private ones | About 2–3 minutes a day for the scheduled tasks. |
+| GitHub Actions | Free for public repositories; 2,000 minutes a month for private ones | About 2–3 minutes a day for the scheduled tasks. Reading the official labels adds about an hour once a month (`read-labels.yml`). |
 
 GitHub turns off scheduled workflows in a public repository after 60 days without repository activity. If the scheduled tasks stop, re-enable the workflow in the Actions tab; the staff digest also reports tasks with no run for over 26 hours.
 

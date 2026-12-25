@@ -5,13 +5,15 @@ name: Open a country catalogue
 # "us-label-doses" instead drafts doses from approved US labels into the review queue, hidden until a
 # veterinarian approves them (`manage.py draft_label_doses`); "-refresh" corrects waiting drafts only.
 # "pk-compositions-*" re-reads wrongly split Pakistani ingredients (`fix_drap_compositions`).
+# "shop-prices" switches on the shops in apps/pricing/data/shops.json and reads their prices: choosing it means
+# the owner accepts reading them. After that the daily tasks refresh each shop weekly.
 on:
   workflow_dispatch:
     inputs:
       target:
         description: "Which list to open"
         type: choice
-        options: [ca-health-canada-dpd, us-dailymed-animal, PK, us-label-doses, us-label-doses-refresh, pk-compositions-preview, pk-compositions-apply]
+        options: [ca-health-canada-dpd, us-dailymed-animal, PK, us-label-doses, us-label-doses-refresh, pk-compositions-preview, pk-compositions-apply, shop-prices]
 
 concurrency: { group: data-sync, cancel-in-progress: false }
 permissions: { contents: read }
@@ -40,5 +42,6 @@ jobs:
             us-label-doses-refresh) python manage.py draft_label_doses --refresh ;;
             pk-compositions-preview) python manage.py fix_drap_compositions ;;
             pk-compositions-apply) python manage.py fix_drap_compositions --apply ;;
+            shop-prices) python manage.py read_shop_prices --enable "Jeffers Pet" --enable "Lambert Vet Supply" --enable "Bakhabar Kissan" ;;
             *) python manage.py open_catalogue "$TARGET" --confirm-terms ;;
           esac

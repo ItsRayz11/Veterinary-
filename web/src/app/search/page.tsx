@@ -8,7 +8,7 @@ import { Alert, EmptyState } from "@/components/ui/primitives";
 export const metadata: Metadata = { title: "Search", robots: { index: false } };
 
 interface Results {
-  generics: { name: string; slug: string }[];
+  generics: { name: string; slug: string; brands?: string[] }[];
   products: { name: string; slug: string; generic: string; manufacturer: string }[];
   companies: { name: string; slug: string }[];
   did_you_mean: string[];
@@ -60,7 +60,11 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           <Group
             title="Generics"
             category="medicines"
-            items={results.generics.map((g) => ({ href: `/drugs/${g.slug}`, main: g.name }))}
+            items={results.generics.map((g) => ({
+              href: `/drugs/${g.slug}`,
+              main: g.name,
+              sub: g.brands?.length ? `Brands: ${g.brands.join(", ")}` : undefined,
+            }))}
           />
           <Group
             title="Brands"

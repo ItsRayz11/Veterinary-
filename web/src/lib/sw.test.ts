@@ -100,6 +100,7 @@ describe("service worker", () => {
     "/admin-panel",
     "/admin/login/",
     "/account",
+    "/settings",
     "/login",
     "/register",
     "/forgot-password",

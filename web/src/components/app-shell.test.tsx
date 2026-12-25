@@ -47,4 +47,10 @@ describe("AppShell responsive chrome", () => {
       expect(link).toContain("min-w-11");
     }
   });
+
+  it("keeps the credits link off every page and puts Settings in the site map", () => {
+    expect(html).not.toContain("/credits");
+    const sheet = html.match(/<dialog[\s\S]*<\/dialog>/)![0];
+    expect(sheet).toContain('href="/settings"');
+  });
 });

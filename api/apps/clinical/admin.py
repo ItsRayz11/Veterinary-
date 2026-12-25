@@ -40,6 +40,14 @@ class WithdrawalAdmin(ReviewActionsMixin, SimpleHistoryAdmin):
     autocomplete_fields = ("product",)
 
 
+@admin.register(models.WithdrawalStatement)
+class WithdrawalStatementAdmin(ReviewActionsMixin, SimpleHistoryAdmin):
+    list_display = ("product", "country", "text", "review_status")
+    list_filter = (*CLINICAL_FILTERS, "country")
+    search_fields = ("product__brand_name", "text")
+    autocomplete_fields = ("product",)
+
+
 @admin.register(models.ClinicalNote)
 class NoteAdmin(ReviewActionsMixin, SimpleHistoryAdmin):
     list_display = ("generic", "kind", "species", "review_status")
