@@ -1,5 +1,6 @@
 """Doses are drafted only from labels that state one clear dose, and never published."""
 
+from dataclasses import replace
 from decimal import Decimal
 
 import pytest
@@ -99,3 +100,82 @@ def test_drafts_wait_hidden_for_a_veterinarian(monkeypatch):
     assert all(has_usable_source(d) and CLEAR in d.notes for d in doses)
     body = APIClient().get(f"/api/v1/generics/{product.generic.slug}/dosing/").json()
     assert body["doses"] == [] and body["products"][0]["name"] == "Fixtubrand"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        # A daily total is never stored as if it were one dose.
+        (
+            "Give dogs a total daily dose of 0.8 mg/kg. The total daily dose should be divided into "
+            "2 equal portions administered approximately 12 hours apart.",
+            ("0.4", 12, None, None, None),
+        ),
+        (
+            "Dogs: 2 mg/kg/day, as a single daily dose or divided twice daily.",
+            ("2", 24, None, None, None),
+        ),
+        ("Dogs: 3 mg/kg every 6 hours.", ("3", 6, None, None, None)),
+        (
+            "Dogs: 3 mg/kg twice daily for five consecutive days. The total dose volume will be "
+            "divided over multiple syringe draws.",
+            ("3", 12, 5, 5, None),
+        ),
+        (
+            "The daily dose for dogs is 3 mg/kg for 3 days in a row. Treat for three days in a row.",
+            ("3", 24, 3, 3, None),
+        ),
+        ("Dogs: 3 mg/kg once daily, for a maximum of 3 days.", ("3", 24, None, 3, None)),
+        (
+            "Horses: 3 mg/kg up to a maximum dose of 700 mg per horse.",
+            ("3", None, None, None, "700"),
+        ),
+    ],
+)
+def test_frequency_duration_and_maximum_are_read(text, expected):
+    d, why = label_doses.read_label(label(text))
+    dose, interval, low, high, most = expected
+    assert why == "" and (d.dose_min, d.interval_hours) == (Decimal(dose), interval)
+    assert (d.min_days, d.max_days) == (low, high)
+    assert d.max_dose_mg == (Decimal(most) if most else None)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Dogs: a total daily dose of 2 mg/kg.",
+        "For calves (up to 250 lb): 2 mg/kg body weight daily.",
+    ],
+)
+def test_a_daily_total_or_a_dose_for_some_animals_is_skipped(text):
+    assert label_doses.read_label(label(text))[0] is None
+
+
+@pytest.mark.django_db
+def test_refresh_corrects_waiting_drafts_and_never_a_reviewed_dose(monkeypatch):
+    call_command("seed_reference")
+    us = Country.objects.get(iso2="US")
+    maker = Company.objects.create(name="Fixture Co", country=us)
+    generic = Generic.objects.create(name="Fixturol")
+    old, _ = label_doses.read_label(label("Dogs: 3 mg/kg."))
+    doses = []
+    for name in ("Waiting", "Reviewed", "Partial"):
+        product = Product.objects.create(brand_name=name, generic=generic, manufacturer=maker)
+        ProductRegistration.objects.create(product=product, country=us, registration_number=name)
+        draft = replace(old, brand_name=name, set_id=name.lower())
+        assert label_doses._store(draft) == "drafted"
+        doses.append(DoseRegimen.objects.get(product=product))
+    waiting, reviewed, partial = doses
+    DoseRegimen.objects.filter(pk=reviewed.pk).update(review_status=ReviewStatus.VERIFIED)
+    texts = {"waiting": "Dogs: 3 mg/kg every 6 hours.", "partial": "Calves (up to 9 lb) 3 mg/kg."}
+    monkeypatch.setattr(
+        label_doses.dm, "_get", lambda url: label(texts[url.split("/")[-1].removesuffix(".xml")])
+    )
+    report = label_doses.refresh_drafts()
+    for d in doses:
+        d.refresh_from_db()
+    assert (waiting.interval_hours, waiting.review_status) == (6, ReviewStatus.PENDING_REVIEW)
+    assert reviewed.interval_hours is None and reviewed.review_status == ReviewStatus.VERIFIED
+    assert partial.review_status == ReviewStatus.ARCHIVED
+    assert len(report["changed"]) == len(report["archived"]) == 1
+    assert label_doses.refresh_drafts()["unchanged"] == 1

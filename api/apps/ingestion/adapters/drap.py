@@ -63,6 +63,21 @@ SALTS = [
 ]
 ASIDE = re.compile(r"\s+as\s+(?:base|anhydrous|active|free base)\b.*$", re.I)
 
+SALT_FORM = re.compile(r"\(\s*as\s+([^)]*)\)", re.I)  # "(as Trihydrate)" -> "as Trihydrate"
+# "Danofloxacin Mesylate Eq. to Danofloxacin": one ingredient stated in two ways, not two.
+EQUIVALENT = re.compile(r"^(.+?)\s+(?:eq\.?|equivalent|corresponding)\s*to\s+(.+)$", re.I)
+AMOUNT = re.compile(r"\s*\d[\d,.]*\s*(?:mg|gm|g|mcg|miu|iu)\b\s*", re.I)
+# One ingredient broken over two lines: the second starts, or the first ends, mid-phrase.
+CONTINUES = re.compile(r"^(?:\(\s*as\b|(?:eq\.?|equivalent|corresponding)\s*to\b|to\s)", re.I)
+UNFINISHED = re.compile(r"\b(?:eq\.?|equivalent|corresponding)(?:\s*to)?$", re.I)
+STRENGTH_DOTS = re.compile(r"\s*(?:…|\.{2,})\s*")
+# Misspellings in the register's own list. The text shown "as stated by the source" is unchanged.
+SPELLING = {
+    "oxytetracycllin": "Oxytetracycline",
+    "ocytetracycllin": "Oxytetracycline",
+    "alpha-tcopherol": "Alpha-tocopherol",
+}
+
 
 @dataclass
 class Cleaned:
@@ -92,9 +107,11 @@ def clean_company(raw: str) -> tuple[str, str]:
 
 
 def clean_ingredient_name(name: str) -> str:
-    name = ASIDE.sub("", _text(name)).strip(" .,:-")
+    name = SALT_FORM.sub(r"as \1", _text(name))
+    name = ASIDE.sub("", name).strip(" .,:-")
     for pattern, replacement in SALTS:
         name = pattern.sub(replacement, name)
+    name = " ".join(SPELLING.get(w.lower(), w) for w in name.split())
     return " ".join(w if w.isupper() and len(w) <= 3 else w.capitalize() for w in name.split())
 
 
@@ -111,6 +128,41 @@ def parse_strength(value: str) -> tuple[str, str] | None:
     return (number, code) if code else None
 
 
+def _join_continuations(lines: list[str]) -> list[str]:
+    joined: list[str] = []
+    for line in lines:
+        if (
+            joined
+            and not STRENGTH_DOTS.search(joined[-1])
+            and not re.match(r"^(each|contains?)\b", joined[-1], re.I)
+            and (CONTINUES.match(line) or UNFINISHED.search(joined[-1]))
+        ):
+            joined[-1] = f"{joined[-1]} {line}"
+        else:
+            joined.append(line)
+    return joined
+
+
+def read_ingredient(stated: str) -> tuple[str, bool]:
+    """(name, whether the strength printed after the text belongs to that name).
+
+    "A Eq. to B…25mg" states B's amount. When one side carries its own amount, the strength at the
+    end belongs to the other side. Anything else is not guessed: the name is kept without strength.
+    """
+    m = EQUIVALENT.match(_text(stated))
+    if not m:
+        return clean_ingredient_name(stated), True
+    first, second = (
+        re.sub(r"\s+Base$", "", clean_ingredient_name(AMOUNT.sub(" ", part))) for part in m.groups()
+    )
+    first_has, second_has = (bool(AMOUNT.search(part)) for part in m.groups())
+    if first_has != second_has:
+        return (second if first_has else first), True
+    if not first_has and first.lower().startswith(second.lower()):
+        return second, True  # a salt, stated as its base
+    return first, False
+
+
 def parse_composition(text: str) -> dict:
     """Split a composition block into per-unit basis and ingredients.
 
@@ -120,23 +172,26 @@ def parse_composition(text: str) -> dict:
     """
     per_value, per_unit = "1", None
     ingredients, unparsed = [], []
-    for line in _lines(text):
+    for line in _join_continuations(_lines(text)):
         header = re.match(
-            r"^each\s+(\d+(?:\.\d+)?)?\s*(ml|gm|gram|g|kg|l)\b[^:]*contains?\s*:?\s*$", line, re.I
+            r"^ea[cx]h\s+(\d+(?:\.\d+)?)?\s*(ml|gm|gram|g|kg|l)\b[^:]*contains?\s*:?\s*$",
+            line,
+            re.I,
         )
         if header:
             per_value = header.group(1) or "1"
             per_unit = UNIT_CODES.get(header.group(2).lower())
             continue
-        parts = re.split(r"\s*(?:…|\.{2,})\s*", line, maxsplit=1)
+        parts = STRENGTH_DOTS.split(line, maxsplit=1)
         if len(parts) != 2 or not parts[0]:
             if not re.match(r"^(each|contains?)\b", line, re.I):
                 unparsed.append(line)
             continue
-        name, strength = clean_ingredient_name(parts[0]), parse_strength(parts[1])
+        name, strength_is_its_own = read_ingredient(parts[0])
+        strength = parse_strength(parts[1])
         if not name:
             continue
-        if strength:
+        if strength and strength_is_its_own:
             ingredients.append({"name": name, "value": strength[0], "unit": strength[1]})
         else:
             unparsed.append(name)
