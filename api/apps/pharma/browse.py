@@ -26,6 +26,7 @@ from .models import (
 from .serializers import GenericListSerializer, ProductBriefSerializer
 
 COUNTRY_PAGE_SIZE = 50
+CLASS_BRANDS = 4  # brand names shown beside each medicine
 
 
 def _descendant_ids(model, root) -> list[int]:
@@ -160,13 +161,38 @@ def drug_class_detail(request, slug):
         .select_related("drug_class")
         .order_by("name")
     )
+    # Medicines are known by brand in some places and by generic name in others: give both.
+    products = Product.objects.listed().filter(generic__in=generics)
+    brands: dict[int, list[str]] = {}
+    for generic_id, name in products.order_by("brand_name", "pk").values_list(
+        "generic_id", "brand_name"
+    ):
+        names = brands.setdefault(generic_id, [])
+        if name not in names:
+            names.append(name)
     return Response(
         {
             "slug": cls.slug,
             "name": cls.name,
             "ancestors": ancestors,
             "children": [{"slug": c.slug, "name": c.name} for c in cls.children.all()],
-            "generics": GenericListSerializer(generics, many=True).data,
+            "generics": [
+                {
+                    **row,
+                    "brands": brands.get(g.pk, [])[:CLASS_BRANDS],
+                    "brand_count": len(brands.get(g.pk, [])),
+                }
+                for g, row in zip(
+                    generics, GenericListSerializer(generics, many=True).data, strict=True
+                )
+            ],
+            "brand_count": sum(len(names) for names in brands.values()),
+            "company_count": products.values("manufacturer").distinct().count(),
+            "countries": sorted(
+                products.exclude(registrations=None)
+                .values_list("registrations__country__iso2", flat=True)
+                .distinct()
+            ),
         }
     )
 

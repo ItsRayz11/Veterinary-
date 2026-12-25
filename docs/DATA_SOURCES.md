@@ -41,3 +41,15 @@ Textbooks (e.g. Plumb's, Merck Vet Manual) are copyrighted: cite as references o
 - [ ] Legal sign-off for bulk storage
 
 Sources: DRAP portal, CDSCO, openFDA and DailyMed as linked above.
+
+## Product pages: pictures, prices, rates (December 2026)
+| Source | Used for | Terms |
+|---|---|---|
+| DailyMed (US National Library of Medicine) | Pack pictures, shown from its server and never copied; withdrawal wording | Labels are supplied by manufacturers, who may hold the copyright in the pictures. Credit and label link are shown. Remove a picture on request (delete it from `ProductLabel.photos`) |
+| UK VMD product information | Withdrawal wording, link to the document | Open Government Licence |
+| ExchangeRate-API open endpoint | USD/PKR conversion beside prices | Free without a key, may be cached, needs the credit link shown under the price table |
+| Shops in `apps/pricing/data/shops.json` | Name of the listing, price, link | robots.txt allows it and is checked on every run. **Off until the owner has read each shop's terms** |
+| UPSC (India) | Links to past papers (`apps/education/data/past_papers.json`) | Links only, nothing copied |
+| Wikimedia Commons, Flickr (open licences) | Drug class photos in `web/public/classes` | Listed on `/credits` |
+
+There is no openly licensed source of pack pictures for the UK, Canada, Pakistan or India; those products keep the drawn placeholder until a maker or store supplies one.

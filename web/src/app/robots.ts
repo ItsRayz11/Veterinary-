@@ -7,7 +7,14 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin-panel", "/account", "/records", "/my-store", "/study/exams/", "/search"],
+        disallow: [
+          "/admin-panel",
+          "/settings",
+          "/records",
+          "/my-store",
+          "/study/exams/",
+          "/search",
+        ],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

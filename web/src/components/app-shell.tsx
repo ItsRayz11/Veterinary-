@@ -38,8 +38,6 @@ export const SITE_MAP: { title: string; links: { href: string; label: string }[]
     title: "Tools and study",
     links: [
       { href: "/calculators", label: "Calculators" },
-      { href: "/records", label: "My records" },
-      { href: "/my-store", label: "My store" },
       { href: "/study", label: "Study" },
       { href: "/blog", label: "Articles" },
       { href: "/catalogs-3d", label: "3D catalogs" },
@@ -51,6 +49,14 @@ export const SITE_MAP: { title: string; links: { href: string; label: string }[]
       { href: "/universities", label: "Universities" },
       { href: "/jobs", label: "Jobs" },
       { href: "/scholarships", label: "Scholarships" },
+    ],
+  },
+  {
+    title: "Your account",
+    links: [
+      { href: "/settings", label: "Settings" },
+      { href: "/records", label: "My records" },
+      { href: "/my-store", label: "My store" },
     ],
   },
 ];
@@ -87,7 +93,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
       <PublicChrome>
         <footer className="border-t border-border bg-surface pb-24 lg:pb-8">
-          <div className="mx-auto grid max-w-6xl gap-8 px-4 pt-10 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+          <div className="mx-auto grid max-w-6xl gap-8 px-4 pt-10 sm:px-6 md:grid-cols-[1.2fr_repeat(4,1fr)]">
             <div className="space-y-3">
               <Logo />
             </div>
@@ -109,13 +115,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </ul>
               </nav>
             ))}
-          </div>
-          <div className="mx-auto mt-8 max-w-6xl px-4 sm:px-6">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-4 text-xs text-muted">
-              <Link href="/credits" className="underline-offset-2 hover:underline">
-                Image and data credits
-              </Link>
-            </div>
           </div>
         </footer>
       </PublicChrome>

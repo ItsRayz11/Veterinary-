@@ -63,7 +63,7 @@ ok(
 ok("sw: JS chunks cached", statics.length > 3, `(${statics.length} assets)`);
 ok(
   "sw: no private paths cached",
-  !pages.some((p) => /^\/(api|account|admin|login|register|ask)/.test(p)),
+  !pages.some((p) => /^\/(api|settings|admin|login|register|ask)/.test(p)),
 );
 
 // 4. Offline: calculators still work; private pages do not come from cache
@@ -90,11 +90,11 @@ ok("offline: CRI computes 1.20 mL/h", offlineText.includes("1.20 mL/h"));
 await page.goto(`${BASE}/species/dog`, { waitUntil: "domcontentloaded" }).catch(() => null);
 const offlineBody = await page.evaluate(() => document.body.innerText);
 ok("offline: uncached page shows the offline page", /You are offline/.test(offlineBody));
-await page.goto(`${BASE}/account`, { waitUntil: "domcontentloaded" }).catch(() => null);
+await page.goto(`${BASE}/settings`, { waitUntil: "domcontentloaded" }).catch(() => null);
 const accountBody = await page.evaluate(() => document.body.innerText).catch(() => "");
 ok(
-  "offline: /account is never served from cache",
-  !/Account/.test(accountBody) || /offline|ERR|can.t be reached/i.test(accountBody),
+  "offline: /settings is never served from cache",
+  !/Settings/.test(accountBody) || /offline|ERR|can.t be reached/i.test(accountBody),
 );
 await page.setOfflineMode(false);
 

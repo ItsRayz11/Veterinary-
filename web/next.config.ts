@@ -26,6 +26,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/drugs", destination: "/classes", permanent: false },
       { source: "/products", destination: "/search", permanent: false },
+      { source: "/account", destination: "/settings", permanent: false },
       { source: "/companies", destination: "/search", permanent: false },
     ];
   },

@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { CategoryIcon, type CategoryName } from "@/components/ui/icons";
 
 interface Results {
-  generics: { name: string; slug: string }[];
+  generics: { name: string; slug: string; brands?: string[] }[];
   products: { name: string; slug: string; generic: string; manufacturer: string }[];
   companies: { name: string; slug: string }[];
   did_you_mean: string[];
@@ -85,6 +85,7 @@ export function SearchBox({
         results.generics.map((g) => ({
           href: `/drugs/${g.slug}`,
           main: g.name,
+          sub: g.brands?.length ? `Brands: ${g.brands.join(", ")}` : undefined,
           category: GROUPS[0].category,
         })),
         results.products.map((p) => ({

@@ -8,6 +8,7 @@ ingredient. Anything else is returned as the source's own text for the person to
 import re
 from decimal import Decimal
 
+from django.db.models import Case, When
 from django.shortcuts import get_object_or_404
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
@@ -97,7 +98,12 @@ def generic_dosing(request, slug):
         .filter(generic=generic)
         .select_related("manufacturer__country")
         .prefetch_related("ingredients__strength_unit", "ingredients__per_unit")
-        .order_by("brand_name", "pk")[:MAX_PRODUCTS]
+        # A brand the person searched for comes first, so the limit never cuts it off.
+        .order_by(
+            Case(When(slug=request.query_params.get("product", ""), then=0), default=1),
+            "brand_name",
+            "pk",
+        )[:MAX_PRODUCTS]
     )
     return Response(
         {

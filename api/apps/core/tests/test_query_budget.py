@@ -20,9 +20,10 @@ from apps.units.models import Unit
 BUDGET = {
     "/api/v1/generics/": 5,  # +1: applications in the coverage report (cached 5 min)
     "/api/v1/generics/enrofloxacin/": 17,  # +1: applications in the coverage report (cached 5 min)
-    "/api/v1/products/dev-enro-1/": 17,  # +3: indexing coverage (cached ids, provenance, applications)
-    "/api/v1/products/dev-enro-1/prices/": 4,
-    "/api/v1/search/?q=enro": 6,
+    # +3: indexing coverage (cached ids, provenance, applications), +2: labels, withdrawal wording
+    "/api/v1/products/dev-enro-1/": 19,
+    "/api/v1/products/dev-enro-1/prices/": 7,  # +3: exchange rates, shop prices, similar brands
+    "/api/v1/search/?q=enro": 7,  # +1: brand names beside the generics, one query for all
     "/api/v1/countries/": 4,  # +1: applications per country, one grouped count
     "/api/v1/countries/PK/": 8,  # +2: coverage report, +1: product count for paging
     "/api/v1/species/": 3,

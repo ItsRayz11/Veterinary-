@@ -43,7 +43,7 @@ jobs:
         env:
           ONLY: ${{ inputs.task }}
         run: |
-          tasks="link-check feeds data-sources universities-sync review-pipeline autopilot reminders staff-digest"
+          tasks="link-check feeds data-sources universities-sync review-pipeline autopilot exchange-rates shop-prices reminders staff-digest"
           [ -n "$ONLY" ] && tasks="$ONLY"
           failed=0
           for t in $tasks; do

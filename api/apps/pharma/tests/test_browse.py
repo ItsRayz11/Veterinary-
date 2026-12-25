@@ -2,7 +2,7 @@ import pytest
 from django.core.management import call_command
 from rest_framework.test import APIClient
 
-from apps.pharma.models import DrugClass, Generic
+from apps.pharma.models import DrugClass, Generic, Product
 
 
 @pytest.fixture
@@ -63,3 +63,14 @@ def test_country_products_are_paged_without_gaps_or_repeats(api, monkeypatch):
     assert first["products"][0]["slug"] != second["products"][0]["slug"]
     assert api.get("/api/v1/countries/PK/?page=99").json()["page"] == 2
     assert api.get("/api/v1/countries/PK/?page=nonsense").json()["page"] == 1
+
+
+def test_a_class_lists_brand_names_beside_each_generic(api, classed):
+    _, leaf = classed
+    brand = Product.objects.get(slug="dev-enro-1").brand_name
+    data = api.get(f"/api/v1/drug-classes/{leaf.slug}/").json()
+    row = next(g for g in data["generics"] if g["slug"] == "enrofloxacin")
+    assert brand in row["brands"] and row["brand_count"] >= 1
+    assert data["brand_count"] >= row["brand_count"] and data["company_count"] >= 1
+    found = api.get("/api/v1/search/?q=enrofl").json()
+    assert any(brand in g["brands"] for g in found["generics"])

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseStated } from "./stated";
+import { compositionRows, parseStated } from "./stated";
 
 /** Shapes the importers write (api/apps/ingestion/adapters); names and numbers are invented. */
 const NOTE = "\n\nStrengths were not read automatically; check them against the source.";
@@ -53,5 +53,30 @@ describe("parseStated", () => {
   });
   it.each(["", null, undefined, "A hand-written description."])("finds nothing in %s", (t) => {
     expect(parseStated(t)).toEqual({ composition: [], facts: [], spc: null });
+  });
+});
+
+describe("compositionRows", () => {
+  it("splits a name from its amount and takes the basis out", () => {
+    expect(
+      compositionRows(["Each 1000ml Contains:", "Fixturol 22.65gm", "Testazole B2....1,000 I.U."]),
+    ).toEqual({
+      basis: "Each 1000ml Contains",
+      rows: [
+        { name: "Fixturol", strength: "22.65gm" },
+        { name: "Testazole B2", strength: "1,000 I.U." },
+      ],
+    });
+  });
+  it("keeps a line whole when no amount is clear", () => {
+    const lines = ["Fixturol, Testazole", "Fixtuvirus strain 12 grown in cells"];
+    expect(compositionRows(lines).rows).toEqual(lines.map((name) => ({ name, strength: "" })));
+  });
+  it("never mixes two bases", () => {
+    const lines = ["Each ml contains:", "A 1 mg", "Each vial contains:", "B 2 mg"];
+    expect(compositionRows(lines)).toEqual({
+      basis: "",
+      rows: lines.map((name) => ({ name, strength: "" })),
+    });
   });
 });

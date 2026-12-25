@@ -32,6 +32,11 @@ Company representatives may submit product/price updates but cannot set clinical
 - Bulk status changes go through `set_review_status` one record at a time, need a reason, and keep every rule above. "Publish as official listing" refuses clinical records.
 - The dose calculator's medicine picker (`/generics/<slug>/dosing/`) returns calculator-ready doses only, and a strength only when the source states mass per mL. With no reviewed dose it says so and leaves the rate empty.
 
+## Label pictures and withdrawal wording (2026-12-25)
+- `manage.py read_labels us|uk` (`apps/ingestion/label_facts.py`) reads the official US label (DailyMed) or the UK summary of product characteristics. The link and the pack pictures show at once: they are listing facts.
+- The withdrawal wording is copied word for word into `WithdrawalStatement`, never summarised or turned into a number, and waits in the review queue. Nobody sees it until a veterinarian approves it. If the label changes, or stops saying it, the text goes back to review.
+- Nothing is stored when the label is unclear: several brands in one label, two labels that disagree, two withdrawal sections, or a very long passage. The page then links to the document.
+
 ## Calculator rules
 Show inputs, formula, steps, source, assumptions, reviewed date. Reject impossible values (negative/zero weight, out-of-range species weight, unit mismatch). Warn when result exceeds the sourced maximum dose. Never round in a way that changes the dose by more than the display precision; store full precision.
 

@@ -79,6 +79,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/stores",
     "/study",
     "/study/past-papers",
+    "/study/calculation-test",
     "/study/lessons",
     ...lessons.map((l) => `/study/lessons/${l.slug}`),
     "/study/books",

@@ -9,7 +9,7 @@ from apps.core.throttling import UserThrottle
 from apps.countries.models import Country
 from apps.pharma.models import Product, ProductPack
 
-from . import analytics, selectors
+from . import analytics, selectors, shops
 from .models import PriceRecord, PriceSubmission, PriceType, SubmissionKind
 
 
@@ -45,6 +45,7 @@ def product_prices(request, slug):
     return Response(
         {
             "current": [_record(r) for r in selectors.current_prices(records)],
+            **shops.for_product(product),
             "history": [_record(r) for r in records],
             "analytics": {
                 "series": analytics.price_series(records),

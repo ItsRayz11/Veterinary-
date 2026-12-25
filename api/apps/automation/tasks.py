@@ -295,6 +295,20 @@ def reminders() -> dict:
     return send_reminders()
 
 
+def exchange_rates() -> dict:
+    """Refresh the daily rates behind the indicative price conversions (apps/pricing/rates.py)."""
+    from apps.pricing.rates import refresh
+
+    return refresh()
+
+
+def shop_prices() -> dict:
+    """Read the price lists of switched-on shops, weekly each (apps/pricing/shops.py)."""
+    from apps.pricing.shops import run
+
+    return run()
+
+
 def newsroom() -> dict:
     """Read the registered websites; write, check and publish low-risk items (apps/newsroom)."""
     from apps.newsroom.pipeline import run
@@ -311,10 +325,12 @@ TASKS = {
     "autopilot": autopilot,
     "reminders": reminders,
     "staff-digest": staff_digest,
+    "exchange-rates": exchange_rates,
+    "shop-prices": shop_prices,
     "newsroom": newsroom,
 }
 # Too long for a web request; these run in GitHub Actions only.
-OFFLINE_TASKS = frozenset({"newsroom"})
+OFFLINE_TASKS = frozenset({"newsroom", "shop-prices"})
 
 
 def run_task(name: str) -> JobRun:

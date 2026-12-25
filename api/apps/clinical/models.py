@@ -216,6 +216,36 @@ class WithdrawalPeriod(ClinicalRecord):
         return self.duration_value * factor
 
 
+class WithdrawalStatement(ClinicalRecord):
+    """What one country's official label says about withdrawal, word for word.
+
+    Kept beside `WithdrawalPeriod` (structured values) because labels carry conditions a table
+    loses. Nothing is calculated from it. If the label's wording changes, the record goes back to
+    review instead of showing an old period.
+    """
+
+    product = models.ForeignKey(
+        "pharma.Product", on_delete=models.CASCADE, related_name="withdrawal_statements"
+    )
+    country = models.ForeignKey("countries.Country", on_delete=models.PROTECT, related_name="+")
+    text = models.TextField()
+    url = models.URLField(max_length=500)
+
+    objects = WithdrawalQuerySet.as_manager()
+    history = HistoricalRecords()
+
+    class Meta(ClinicalRecord.Meta):
+        constraints = [
+            *ClinicalRecord.Meta.constraints,
+            models.UniqueConstraint(
+                fields=["product", "country"], name="one_withdrawal_statement_per_country"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.product} [{self.country.iso2}]: {self.text[:80]}"
+
+
 class NoteKind(models.TextChoices):
     CONTRAINDICATION = "contraindication", "Contraindication"
     PRECAUTION = "precaution", "Precaution"

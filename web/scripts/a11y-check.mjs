@@ -15,7 +15,7 @@ const axeSource = readFileSync(
 );
 const PAGES = (
   process.env.PAGES ??
-  "/,/calculators,/calculators/dilution,/calculators/cri,/drugs,/login,/register,/jobs,/scholarships,/study,/ask,/interactions,/offline,/countries,/account,/admin-panel"
+  "/,/calculators,/calculators/dilution,/calculators/cri,/drugs,/login,/register,/jobs,/scholarships,/study,/ask,/interactions,/offline,/countries,/settings,/admin-panel"
 ).split(",");
 const VIEWPORTS = [
   { name: "phone", width: 375, height: 812, isMobile: true, hasTouch: true },

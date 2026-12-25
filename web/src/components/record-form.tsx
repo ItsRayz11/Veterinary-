@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Button, Field, Select, TextInput } from "@/components/ui/forms";
 import { Alert } from "@/components/ui/primitives";
 import { ClientApiError, apiSend } from "@/lib/client-api";
+import { useSpecies } from "@/lib/use-species";
 
 export const KINDS = [
   ["dose", "Dose"],
@@ -50,6 +51,8 @@ export function RecordForm({
   onSaved: (r: SavedRecord) => void;
   onCancel: () => void;
 }) {
+  const animals = useSpecies();
+  const [species, setSpecies] = useState(draft?.species ?? "");
   const [busy, setBusy] = useState(false);
   const [repeats, setRepeats] = useState(false);
   const [error, setError] = useState<ClientApiError | null>(null);
@@ -75,7 +78,7 @@ export function RecordForm({
             repeat_unit: text("repeat_unit"),
             repeat_left: text("repeat_left") ? Number(text("repeat_left")) : null,
           }),
-          species: draft?.species || null,
+          species: species || null,
           details: draft?.details ?? [],
         }),
       );
@@ -114,6 +117,16 @@ export function RecordForm({
           </Select>
         </Field>
       )}
+      <Field id="r-species" label="Animal type" error={error?.fields.species}>
+        <Select id="r-species" value={species} onChange={(e) => setSpecies(e.target.value)}>
+          <option value="">Choose an animal</option>
+          {animals.map((s) => (
+            <option key={s.slug} value={s.slug}>
+              {s.name}
+            </option>
+          ))}
+        </Select>
+      </Field>
       <Field id="r-animal" label="Animal name or tag">
         <TextInput id="r-animal" name="animal" maxLength={80} autoComplete="off" />
       </Field>

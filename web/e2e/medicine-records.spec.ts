@@ -106,3 +106,33 @@ test("a reminder can be moved to another date", async ({ page }) => {
   await expect(page.getByText(/Reminder .*20.*2099/)).toBeVisible();
   expect(sent).toEqual({ remind_on: "2099-02-20" });
 });
+
+test("a medicine can be chosen by brand, with an animal that has no checked dose", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/search?**", (r) =>
+    r.fulfill({
+      json: {
+        generics: [{ name: "Fixturol", slug: "fixturol", brands: ["Fixture-1"] }],
+        products: [
+          { name: "Fixture-1", slug: "fixture-1", generic: "Fixturol", generic_slug: "fixturol" },
+        ],
+      },
+    }),
+  );
+  await page.route("**/api/v1/generics/fixturol/dosing**", (r) =>
+    r.fulfill({ json: { name: "Fixturol", slug: "fixturol", doses: [dose], products } }),
+  );
+  await page.goto("/calculators/dose-calculator");
+  const medicine = page.getByLabel("Medicine");
+  await waitForHydration(medicine);
+  await page.getByLabel("Animal").selectOption("cattle");
+  await medicine.fill("fixture-1");
+  await page.getByRole("button", { name: "Fixture-1 Fixturol", exact: true }).click();
+  await expect(page.getByLabel("Product", { exact: true })).toHaveValue("fixture-1");
+  await expect(page.getByLabel("Product concentration")).toHaveValue("10");
+  // The animal stays chosen, and a dog's dose is never offered for it.
+  await expect(page.getByLabel("Animal")).toHaveValue("cattle");
+  await expect(page.getByText(/No checked dose for Fixturol in fixture-cattle yet/)).toBeVisible();
+  await expect(page.getByLabel("Dose rate (mg/kg)")).toHaveValue("");
+});

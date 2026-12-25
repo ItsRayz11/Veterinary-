@@ -5,7 +5,7 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from apps.clinical.models import ClinicalNote, DoseRegimen, WithdrawalPeriod
+from apps.clinical.models import ClinicalNote, DoseRegimen, WithdrawalPeriod, WithdrawalStatement
 from apps.companies.models import Company
 from apps.core.schema import untyped_schema
 from apps.core.text import normalize_name
@@ -146,6 +146,7 @@ def product_detail(request, slug):
         .filter(product=product)
         .select_related("product", "country", "species", "commodity", "route")
     )
+    statements = WithdrawalStatement.objects.public().filter(product=product)
     brief = ProductBriefSerializer(product).data
     brief["status"] = {**brief["status"], "indexable": is_indexable(product)}
     return Response(
@@ -190,6 +191,19 @@ def product_detail(request, slug):
                 for r in product.registrations.all()
             ],
             "withdrawal_periods": WithdrawalSerializer(withdrawals, many=True).data,
+            "withdrawal_statements": [
+                {"country": w.country.iso2, "text": w.text, "url": w.url, "status": _status(w)}
+                for w in statements.select_related("country").order_by("country__name")
+            ],
+            "labels": [
+                {
+                    "country": lb.country.iso2,
+                    "url": lb.url,
+                    "photos": lb.photos,
+                    "photo_credit": lb.photo_credit,
+                }
+                for lb in product.labels.select_related("country").order_by("country__name")
+            ],
             "sources": source_payload([(s, "") for s in sources_for(product)]),
         }
     )

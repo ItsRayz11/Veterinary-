@@ -239,22 +239,29 @@ test.describe("signed out", () => {
 
 test.describe("signed in (mocked user, the API is never asked)", () => {
   for (const width of [390, 768, 1280]) {
-    test(`header shows the account controls @ ${width}px`, async ({ page, observed }) => {
+    test(`header names nobody, and Settings holds the account @ ${width}px`, async ({
+      page,
+      observed,
+    }) => {
       await mockSignedIn(page);
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/");
-
-      const account = page.getByRole("link", { name: MOCK_USER.username });
-      const signOut = page.getByRole("button", { name: "Sign out" });
-      await expect(account).toBeVisible();
-      await expect(signOut).toBeVisible();
       await expect(headerSignIn(page)).toHaveCount(0);
       await expect(page.getByRole("link", { name: "Register" })).toHaveCount(0);
+      await expect(page.getByText(MOCK_USER.username)).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
 
-      for (const el of [account, signOut]) {
-        const box = (await el.boundingBox())!;
-        expect.soft(box.height).toBeGreaterThanOrEqual(44);
-      }
+      if (width < 1024) await page.getByRole("button", { name: "More" }).click();
+      const settings = (
+        width < 1024 ? page.getByRole("dialog", { name: "More pages" }) : page.getByRole("banner")
+      ).getByRole("link", { name: "Settings" });
+      expect((await settings.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await settings.click();
+      await expect(page).toHaveURL(/\/settings$/);
+      await expect(
+        page.locator("main").getByText(MOCK_USER.username, { exact: true }),
+      ).toBeVisible();
+      await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );

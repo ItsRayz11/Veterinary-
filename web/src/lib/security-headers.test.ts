@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contentSecurityPolicy, securityHeaders } from "./security-headers";
+import { LABEL_IMAGES, contentSecurityPolicy, securityHeaders } from "./security-headers";
 
 describe("security headers", () => {
   const csp = contentSecurityPolicy(true);
@@ -17,7 +17,9 @@ describe("security headers", () => {
   it("only allows same-origin network access and no remote scripts", () => {
     expect(csp).toContain("connect-src 'self'");
     expect(csp).toContain("default-src 'self'");
-    expect(csp).not.toMatch(/https?:\/\//);
+    // Label pictures are the one remote origin, and only as images.
+    expect(csp).toContain(`img-src 'self' data: blob: ${LABEL_IMAGES}`);
+    expect(csp.replace(LABEL_IMAGES, "")).not.toMatch(/https?:\/\//);
     expect(csp).not.toContain("'unsafe-eval'"); // production only
   });
 

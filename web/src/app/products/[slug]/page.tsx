@@ -8,9 +8,12 @@ import { SourcesList } from "@/components/sources-list";
 import { PriceTrends } from "@/components/price-trends";
 import { PriceComparison, RetailerOffers } from "@/components/market-prices";
 import { PriceSubmitForm } from "@/components/price-submit-form";
-import { StatedFacts } from "@/components/stated-facts";
+import { Composition } from "@/components/stated-facts";
+import { ProductPhotos } from "@/components/product-photos";
+import { ShopPrices } from "@/components/shop-prices";
 import { StatusLine } from "@/components/status-line";
 import { ProvenanceList } from "@/components/official-listing";
+import { HelpTip } from "@/components/ui/help-tip";
 import { ProductArt } from "@/components/ui/product-art";
 import { MetadataBadge } from "@/components/ui/visual";
 import { Breadcrumbs, DataTable, EmptyState, Section, td } from "@/components/ui/primitives";
@@ -40,8 +43,19 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
   const prices = await apiGet<Prices>(`/products/${slug}/prices/`);
 
   const stated = parseStated(p.description);
-  const hasStated = stated.composition.length + stated.facts.length > 0;
-  const hasStructured = p.ingredients.length + p.packs.length > 0;
+  const hasComposition =
+    stated.composition.length + stated.facts.length + p.ingredients.length + p.packs.length > 0;
+  const statements = p.withdrawal_statements ?? [];
+  const labels = p.labels ?? [];
+  const pictured = labels.find((l) => l.photos.length > 0);
+  // Where the label can be read when its withdrawal wording is not on this page.
+  const documents = labels.length
+    ? labels.map((l) => ({ url: l.url, name: `Official label (${l.country})` }))
+    : stated.spc
+      ? [{ url: stated.spc, name: "Summary of product characteristics (PDF)" }]
+      : [];
+  const hasPrices =
+    prices.current.length + (prices.shops?.length ?? 0) + (prices.similar?.length ?? 0) > 0;
   const indexable =
     (p.status.indexable ?? !p.status.is_unverified_import) && !p.status.is_development_data;
 
@@ -66,8 +80,20 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
           { label: p.brand_name },
         ]}
       />
-      <header className="flex items-start gap-4">
-        <ProductArt forms={p.packs.map((k) => k.form)} />
+      <header
+        className={`flex items-start gap-4 ${pictured ? "flex-col sm:flex-row sm:gap-6" : ""}`}
+      >
+        {pictured ? (
+          <ProductPhotos
+            name={p.brand_name}
+            photos={pictured.photos}
+            credit={pictured.photo_credit}
+            source={pictured.url}
+            forms={p.packs.map((k) => k.form)}
+          />
+        ) : (
+          <ProductArt forms={p.packs.map((k) => k.form)} />
+        )}
         <div className="min-w-0 space-y-2">
           <h1 className="text-[30px] sm:text-[40px]">{p.brand_name}</h1>
           <p className="text-sm text-muted">
@@ -95,49 +121,10 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
       </header>
 
       <Section id="composition" title="Composition and presentations" category="medicines">
-        {!hasStructured && !hasStated && (
+        {hasComposition ? (
+          <Composition product={p} stated={stated} />
+        ) : (
           <EmptyState title="Strength and pack sizes are not recorded yet." />
-        )}
-        {hasStated && <StatedFacts stated={stated} />}
-        {hasStructured && (
-          <div className={`grid gap-4 sm:grid-cols-2 ${hasStated ? "mt-4" : ""}`}>
-            {p.ingredients.length > 0 && (
-              <DataTable
-                caption="Active ingredients and strengths"
-                columns={["Ingredient", "Strength"]}
-              >
-                <tbody>
-                  {p.ingredients.map((i) => (
-                    <tr key={i.name}>
-                      <th scope="row" className={td}>
-                        {i.name}
-                      </th>
-                      <td className={td}>
-                        {i.strength} {i.unit}
-                        {i.per && ` per ${i.per_value === "1" ? "" : `${i.per_value} `}${i.per}`}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </DataTable>
-            )}
-            {p.packs.length > 0 && (
-              <DataTable caption="Available forms and pack sizes" columns={["Form", "Pack size"]}>
-                <tbody>
-                  {p.packs.map((k) => (
-                    <tr key={`${k.form}-${k.size}-${k.unit}`}>
-                      <th scope="row" className={td}>
-                        {k.form}
-                      </th>
-                      <td className={td}>
-                        {k.size} {k.unit}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </DataTable>
-            )}
-          </div>
         )}
       </Section>
 
@@ -167,7 +154,9 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
             </tbody>
           </DataTable>
         ) : (
-          <EmptyState title="No registration records" />
+          <EmptyState title={`Made by ${p.manufacturer.name} (${p.manufacturer.country}).`}>
+            The official registers this site reads do not list this product.
+          </EmptyState>
         )}
         <ProvenanceList
           items={p.registrations.flatMap((r) => (r.provenance ? [r.provenance] : []))}
@@ -175,7 +164,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
       </Section>
 
       <Section id="withdrawal" title="Withdrawal periods" category="regulatory">
-        {p.withdrawal_periods.length ? (
+        {p.withdrawal_periods.length > 0 && (
           <DataTable
             caption="Withdrawal periods by country, species and commodity"
             columns={["Country", "Species", "Commodity", "Route", "Period"]}
@@ -197,14 +186,55 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
               ))}
             </tbody>
           </DataTable>
-        ) : (
-          <EmptyState title="No withdrawal period recorded. Use the product label." />
         )}
+        {statements.map((w) => (
+          <figure key={w.country} className="card mt-3 p-4 first:mt-0">
+            <figcaption className="flex items-center gap-1 text-sm text-muted">
+              Label in {w.country}
+              <HelpTip label="About this text">
+                Copied word for word from the official label and checked by a veterinarian. It
+                applies to this country and this product only.
+              </HelpTip>
+            </figcaption>
+            <blockquote cite={w.url} className="mt-2 whitespace-pre-line leading-relaxed">
+              {w.text}
+            </blockquote>
+            <a
+              href={w.url}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="mt-2 inline-flex min-h-11 items-center text-sm underline"
+            >
+              Open the official label
+            </a>
+          </figure>
+        ))}
+        {p.withdrawal_periods.length + statements.length === 0 &&
+          (documents.length ? (
+            <EmptyState title="The withdrawal period is in the official document:">
+              {documents.map((d) => (
+                <a
+                  key={d.url}
+                  href={d.url}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  className="mr-4 inline-flex min-h-11 items-center underline"
+                >
+                  {d.name}
+                </a>
+              ))}
+            </EmptyState>
+          ) : (
+            <EmptyState title="This site does not have the official label of this product yet.">
+              Follow the withdrawal period printed on the pack.
+            </EmptyState>
+          ))}
       </Section>
 
       <Section id="prices" title="Prices" category="reference">
-        {prices.current.length ? (
-          <>
+        <ShopPrices prices={prices} generic={p.generic_name} />
+        {prices.current.length > 0 && (
+          <div className="mt-4 first:mt-0">
             <DataTable
               caption="Latest published price per pack"
               columns={["Pack", "Type", "Price", "Location", "Source", "Last checked"]}
@@ -231,10 +261,9 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
               </tbody>
             </DataTable>
             <p className="mt-2 text-xs text-muted">{prices.note}</p>
-          </>
-        ) : (
-          <EmptyState title="No price recorded yet" />
+          </div>
         )}
+        {!hasPrices && <EmptyState title="No price found online yet." />}
         <PriceTrends analytics={prices.analytics} />
         <div className="mt-3">
           <PriceSubmitForm slug={p.slug} current={prices.current} />

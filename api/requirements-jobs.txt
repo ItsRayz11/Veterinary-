@@ -1,0 +1,3 @@
+# Extra packages for offline jobs only (GitHub Actions), never for the API host.
+-r requirements.txt
+pypdf==7.2.0

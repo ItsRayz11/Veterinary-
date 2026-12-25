@@ -30,6 +30,7 @@ const NEVER_CACHE = [
   /^\/api\//,
   /^\/admin/,
   /^\/account/,
+  /^\/settings/,
   /^\/login/,
   /^\/register/,
   /^\/(forgot|reset)-password/, // reset links carry a one-time token

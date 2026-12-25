@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
+import { ClassCard } from "@/components/ui/class-photo";
 import { Breadcrumbs, EmptyState, PageHeader } from "@/components/ui/primitives";
 
 // Cached and rebuilt at most hourly: crawlers and visitors are served the saved page, so
@@ -20,24 +21,12 @@ interface ClassRow {
   generic_count: number;
 }
 
-function Tree({ rows, parent }: { rows: ClassRow[]; parent: string | null }) {
-  const level = rows.filter((r) => r.parent === parent);
-  if (!level.length) return null;
+function Cards({ rows }: { rows: ClassRow[] }) {
   return (
-    <ul className={parent ? "ml-4 border-l border-border" : "card divide-y divide-border p-1"}>
-      {level.map((c) => (
+    <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+      {rows.map((c) => (
         <li key={c.slug}>
-          <Link
-            className="flex min-h-11 items-center justify-between gap-4 rounded-[var(--radius-md)] px-3 py-2 transition-colors hover:bg-surface-2 active:bg-surface-2"
-            href={`/classes/${c.slug}`}
-          >
-            <span className={parent ? "text-text-2" : "font-medium"}>{c.name}</span>
-            <span className="tabular text-sm text-muted">
-              {c.generic_count}
-              <span className="sr-only"> generics</span>
-            </span>
-          </Link>
-          <Tree rows={rows} parent={c.slug} />
+          <ClassCard slug={c.slug} name={c.name} count={c.generic_count} />
         </li>
       ))}
     </ul>
@@ -46,14 +35,41 @@ function Tree({ rows, parent }: { rows: ClassRow[]; parent: string | null }) {
 
 export default async function ClassesIndex() {
   const rows = await apiGet<ClassRow[]>("/drug-classes/");
+  const childrenOf = (slug: string) => rows.filter((r) => r.parent === slug);
+  const top = rows.filter((r) => r.parent === null);
+  const groups = top.filter((r) => childrenOf(r.slug).length > 0);
+  const single = top.filter((r) => childrenOf(r.slug).length === 0);
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Drug classes" }]} />
       <PageHeader title="Drug classes" />
       {rows.length === 0 ? (
         <EmptyState title="No drug classes available yet." />
       ) : (
-        <Tree rows={rows} parent={null} />
+        <>
+          {groups.map((g) => (
+            <section key={g.slug} aria-labelledby={`${g.slug}-h`}>
+              <h2 id={`${g.slug}-h`} className="mb-3 text-lg font-medium">
+                <Link
+                  href={`/classes/${g.slug}`}
+                  className="inline-flex min-h-11 items-center gap-2 hover:underline"
+                >
+                  {g.name}
+                  <span className="tabular text-sm font-normal text-muted">
+                    {g.generic_count} medicines
+                  </span>
+                </Link>
+              </h2>
+              <Cards rows={childrenOf(g.slug)} />
+            </section>
+          ))}
+          {single.length > 0 && (
+            <section aria-label="Other classes">
+              {groups.length > 0 && <h2 className="mb-3 text-lg font-medium">Other classes</h2>}
+              <Cards rows={single} />
+            </section>
+          )}
+        </>
       )}
     </div>
   );

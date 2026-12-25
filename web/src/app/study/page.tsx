@@ -45,6 +45,12 @@ export default async function StudyPage() {
       ready: flashcards.length > 0,
     },
     {
+      href: "/study/calculation-test",
+      title: "Calculation mock test",
+      category: "calculators",
+      ready: true, // made in the browser, so it never depends on published content
+    },
+    {
       href: "/study/past-papers",
       title: "Past papers",
       category: "papers",
@@ -82,7 +88,7 @@ export default async function StudyPage() {
       {ready.length > 0 && (
         <section aria-labelledby="revise-h">
           <SectionHeader id="revise-h" title="Revise" />
-          <ul className="grid gap-2 sm:grid-cols-3 sm:gap-3">
+          <ul className="grid gap-2 sm:grid-cols-2 sm:gap-3">
             {ready.map((t) => (
               <li key={t.href}>
                 <FeatureCard layout="row" href={t.href} category={t.category} title={t.title} />

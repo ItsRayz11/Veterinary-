@@ -50,7 +50,7 @@ await Promise.all([
   page.waitForNavigation({ waitUntil: "networkidle0" }).catch(() => {}),
   page.click("button[type=submit]"),
 ]);
-await page.goto(`${BASE}/account`, { waitUntil: "networkidle0" });
+await page.goto(`${BASE}/settings`, { waitUntil: "networkidle0" });
 await page.waitForFunction(() => document.body.innerText.includes("Set up two-factor"), {
   timeout: 10000,
 });
