@@ -3,14 +3,15 @@ name: Open a country catalogue
 # Run by hand, once per country: imports an official product list into the production database and
 # lists it publicly (names, companies, numbers and statuses only). See `manage.py open_catalogue`.
 # "us-label-doses" instead drafts doses from approved US labels into the review queue, hidden until a
-# veterinarian approves them (`manage.py draft_label_doses`).
+# veterinarian approves them (`manage.py draft_label_doses`); "-refresh" corrects waiting drafts only.
+# "pk-compositions-*" re-reads wrongly split Pakistani ingredients (`fix_drap_compositions`).
 on:
   workflow_dispatch:
     inputs:
       target:
         description: "Which list to open"
         type: choice
-        options: [ca-health-canada-dpd, us-dailymed-animal, PK, us-label-doses]
+        options: [ca-health-canada-dpd, us-dailymed-animal, PK, us-label-doses, us-label-doses-refresh, pk-compositions-preview, pk-compositions-apply]
 
 concurrency: { group: data-sync, cancel-in-progress: false }
 permissions: { contents: read }
@@ -34,8 +35,10 @@ jobs:
         with: { python-version: "3.12", cache: pip, cache-dependency-path: api/requirements.txt }
       - run: pip install -r requirements.txt
       - run: |
-          if [ "$TARGET" = us-label-doses ]; then
-            python manage.py draft_label_doses
-          else
-            python manage.py open_catalogue "$TARGET" --confirm-terms
-          fi
+          case "$TARGET" in
+            us-label-doses) python manage.py draft_label_doses ;;
+            us-label-doses-refresh) python manage.py draft_label_doses --refresh ;;
+            pk-compositions-preview) python manage.py fix_drap_compositions ;;
+            pk-compositions-apply) python manage.py fix_drap_compositions --apply ;;
+            *) python manage.py open_catalogue "$TARGET" --confirm-terms ;;
+          esac
