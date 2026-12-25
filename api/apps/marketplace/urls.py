@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import stores, views
 
 urlpatterns = [
     path("products/<slug:slug>/offers/", views.product_offers),
@@ -11,6 +11,18 @@ urlpatterns = [
     path("catalog-leads/", views.lead_create),
     path("my/supplier/", views.my_supplier),
     path("my/catalogs-3d/", views.my_catalog_upload),
+    path("stores/", stores.directory),
+    path("stores/availability/", stores.search),
+    path("my/store/", stores.my_store),
+    path("my/store/confirm/", stores.confirm_counts),
+    path("my/store/suggest/", stores.suggest),
+    path("my/store/items/", stores.items),
+    path("my/store/items/import/", stores.import_items),
+    path("my/store/items/<int:pk>/", stores.item),
+    path("my/store/items/<int:pk>/move/", stores.move),
+    path("staff/store-brands/", stores.unmatched_brands),
+    path("staff/store-brands/match/", stores.match_brand),
+    path("staff/guide-models/", views.guide_model_upload),
     path("staff/lookups/countries/", views.lookup_countries),
     path("staff/lookups/packs/", views.lookup_packs),
     path("staff/retailers/", views.retailers),

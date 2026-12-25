@@ -73,6 +73,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/countries",
     ...countries.filter((c) => c.indexable).map((c) => `/countries/${c.iso2}`),
     "/interactions",
+    "/stores",
     "/study",
     "/study/past-papers",
     "/study/lessons",

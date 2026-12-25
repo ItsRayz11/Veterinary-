@@ -9,6 +9,7 @@ from apps.core.models import ReviewStatus
 from apps.countries.coverage import coverage_report
 from apps.countries.models import Country
 from apps.pharma.models import Generic, Product, ProductRegistration
+from apps.sources.models import Source, SourceLink
 
 pytestmark = pytest.mark.django_db
 
@@ -53,7 +54,7 @@ def row(iso2="GB"):
 def test_small_country_is_not_indexable_and_says_why(gb_product):
     r = row()
     assert r["registrations"] == 1 and r["indexable"] is False
-    assert "1 of 300 registrations needed" in r["blockers"][0]
+    assert "1 of 300 official records needed" in r["blockers"][0]
 
 
 def test_thresholds_are_data_per_country(gb_product):
@@ -175,3 +176,20 @@ def test_product_specific_dose_does_not_make_the_drug_page_indexable(gb_product)
     assert APIClient().get(url).json()["status"]["indexable"] is False
     DoseRegimen.objects.filter(pk=dose.pk).update(product=None)
     assert APIClient().get(url).json()["status"]["indexable"] is True
+
+
+def test_published_applications_count_and_become_indexable(gb_product):
+    gb, product, reg = gb_product
+    reg.delete()
+    Product.objects.filter(pk=product.pk).update(listing_kind="application")
+    Country.objects.filter(pk=gb.pk).update(index_min_registrations=1)
+    cache.clear()
+    assert (row()["applications"], row()["registrations"], row()["indexable"]) == (1, 0, False)
+    source = Source.objects.create(title="FIXTURE list", publisher="Test", source_type="regulatory")
+    SourceLink.objects.create(source=source, target=product)
+    cache.clear()
+    assert row()["indexable"] is True  # now traceable to its published list
+    assert _flags(APIClient())[product.slug] is False
+    Product.objects.filter(pk=product.pk).update(review_status=ReviewStatus.IMPORTED_UNVERIFIED)
+    cache.clear()
+    assert row()["indexable"] is False

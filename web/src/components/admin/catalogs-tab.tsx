@@ -1,8 +1,12 @@
 "use client";
 
+import { useState, type FormEvent } from "react";
+import { Button, Field, TextInput } from "@/components/ui/forms";
+import { Alert } from "@/components/ui/primitives";
 import { apiSend } from "@/lib/client-api";
+import { readGlb } from "@/lib/glb-upload";
 import { CrudSection } from "./crud-section";
-import { fmt } from "./tabs";
+import { errText, fmt } from "./tabs";
 
 interface Supplier extends Record<string, unknown> {
   id: number;
@@ -50,7 +54,81 @@ const STATUS = [
   ["removed", "Removed"],
 ] as const;
 
+/** A model the team adds itself. It waits below for approval like any other. */
+function GuideUpload({ onSaved }: { onSaved: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!open)
+    return (
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Add a guide model
+      </Button>
+    );
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    setBusy(true);
+    setError(null);
+    try {
+      const model = await readGlb(f.get("file"));
+      if ("error" in model) return setError(model.error);
+      await apiSend("POST", "/staff/guide-models/", {
+        title: f.get("title"),
+        description: f.get("description"),
+        credit: f.get("credit"),
+        credit_url: f.get("credit_url"),
+        rights_confirmed: f.get("rights") === "on",
+        asset_base64: model.data,
+      });
+      setOpen(false);
+      onSaved();
+    } catch (err) {
+      setError(errText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form onSubmit={submit} className="card space-y-3 p-4">
+      {error && <Alert tone="danger">{error}</Alert>}
+      <Field id="g-title" label="Title">
+        <TextInput id="g-title" name="title" required maxLength={160} />
+      </Field>
+      <Field id="g-desc" label="What it shows">
+        <TextInput id="g-desc" name="description" maxLength={2000} />
+      </Field>
+      <Field
+        id="g-credit"
+        label="Credit"
+        hint="Author and licence, shown under the model. Leave empty if you made it."
+      >
+        <TextInput id="g-credit" name="credit" maxLength={200} />
+      </Field>
+      <Field id="g-url" label="Credit link">
+        <TextInput id="g-url" name="credit_url" type="url" maxLength={500} />
+      </Field>
+      <Field id="g-file" label="Model (.glb, up to 3 MB)">
+        <TextInput id="g-file" name="file" type="file" accept=".glb" required className="py-2" />
+      </Field>
+      <label className="flex min-h-11 items-center gap-2 text-sm">
+        <input type="checkbox" name="rights" required className="size-4 shrink-0" />I made this
+        model, or its licence allows using it here
+      </label>
+      <div className="flex gap-2">
+        <Button type="submit" loading={busy}>
+          Upload
+        </Button>
+        <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 export function CatalogsTab({ admin }: { admin: boolean }) {
+  const [uploads, setUploads] = useState(0);
   return (
     <div className="grid items-start gap-6 xl:grid-cols-2">
       <section className="min-w-0 space-y-2" aria-label="Suppliers">
@@ -81,16 +159,20 @@ export function CatalogsTab({ admin }: { admin: boolean }) {
           extensions, plus ClamAV or VirusTotal when configured) and blocked if unsafe. Approval
           needs a clean scan and the supplier&rsquo;s rights confirmation; still look at each model.
         </p>
+        <GuideUpload onSaved={() => setUploads((n) => n + 1)} />
         <CrudSection<Catalog>
+          key={uploads}
           path="/staff/catalogs-3d"
           caption="3D models"
-          empty="No models yet. A supplier uploads one from the public 3D catalogs page."
+          empty="No models yet. Add a guide model above."
           canCreate={false}
           fields={[
             { name: "title", label: "Title" },
             { name: "description", label: "Description", type: "textarea" },
             { name: "collection", label: "Collection" },
             { name: "fallback_image_path", label: "Fallback image path (e.g. /images/x.png)" },
+            { name: "credit", label: "Credit (author and licence)" },
+            { name: "credit_url", label: "Credit link", type: "url" },
             { name: "rights_confirmed", label: "Rights confirmed", type: "checkbox" },
             { name: "price_amount", label: "Reference price", type: "number" },
             { name: "price_currency", label: "Price currency (ISO 4217)" },

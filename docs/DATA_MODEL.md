@@ -67,3 +67,13 @@ Education: Subject > Topic > Question(+Options, Explanation, source), PastPaper,
 
 ## Casebook
 `casebook.Record`: a user's own note or saved calculation (kind, title, animal name or tag, species, age and weight as typed, displayed details, notes, `remind_on`). Visible only to its owner; deleted with the account; never logged or shown to staff in the panel.
+
+## Local stores (`apps/marketplace`)
+- `Retailer` is also a store or clinic that registered itself: one per account (`owner`), `status` set by staff, `share_stock` set by the owner. A new name, type or website sends an approved store back to pending. The owner can delete the store, which deletes its stock list.
+- `StockItem`: one line per brand and pack on a store's own list. `product` is empty until the name fits exactly one listed product of that country, or staff match it. Never public: quantity, low level, expiry date.
+- Visitors see a line only while all of these hold (`StockItem.objects.visible()`): store approved, owner shares, line shared, quantity above 0, not expired, counted within 14 days.
+- Store prices are the store's own statement with a date. They are not written to `PriceRecord`.
+
+## Care schedules (`apps/clinical`, `apps/casebook`)
+- `CareSchedule` is a clinical record: a source and a veterinarian's sign-off are required before anyone can start it, and an edit withdraws the sign-off. `steps` is text, one step a line, checked by `parse_steps`.
+- Starting one writes ordinary `Record` rows. A `Record` with `repeat_every`/`repeat_unit` writes its next reminder when it is marked done (`follows` links the two), counted from that day.

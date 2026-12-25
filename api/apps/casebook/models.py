@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+from apps.core.dates import DateUnit
 from apps.core.models import TimeStampedModel
 
 
@@ -34,6 +35,20 @@ class Record(TimeStampedModel):
     remind_on = models.DateField(null=True, blank=True)
     reminded_at = models.DateTimeField(null=True, blank=True, editable=False)
     done_at = models.DateTimeField(null=True, blank=True)
+    # A repeating reminder: marking it done writes the next one, counted from that day.
+    repeat_every = models.PositiveSmallIntegerField(null=True, blank=True)
+    repeat_unit = models.CharField(max_length=5, choices=DateUnit.choices, blank=True)
+    repeat_left = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Repeats still to come; empty = no end"
+    )
+    follows = models.OneToOneField(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="next",
+        editable=False,
+    )
 
     class Meta:
         ordering = ["-created_at", "-pk"]

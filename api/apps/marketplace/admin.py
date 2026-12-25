@@ -1,13 +1,29 @@
 from django.contrib import admin
 from simple_history.admin import SimpleHistoryAdmin
 
-from .models import Catalog3D, CatalogPlan, FxRate, Lead, Retailer, RetailerOffer, Supplier
+from .models import (
+    Catalog3D,
+    CatalogPlan,
+    FxRate,
+    Lead,
+    Retailer,
+    RetailerOffer,
+    StockItem,
+    Supplier,
+)
 
 
 @admin.register(Retailer)
 class RetailerAdmin(admin.ModelAdmin):
     list_display = ("name", "country", "kind", "status", "integrates_stock")
     list_filter = ("status", "kind", "country")
+
+
+@admin.register(StockItem)
+class StockItemAdmin(admin.ModelAdmin):
+    list_display = ("brand", "pack", "retailer", "product", "price", "currency", "counted_at")
+    search_fields = ("brand", "contains")
+    raw_id_fields = ("retailer", "product")
 
 
 @admin.register(RetailerOffer)

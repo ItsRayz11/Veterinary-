@@ -81,6 +81,7 @@ def report(now=None) -> dict:
     Each item names the admin panel section that resolves it, so the dashboard and the push
     digest point at the same place.
     """
+    from apps.marketplace.models import ApprovalStatus, Retailer
     from apps.monitoring.models import ClientError
     from apps.search.models import SearchMiss
 
@@ -132,6 +133,15 @@ def report(now=None) -> dict:
                 "severity": "info",
                 "section": "queue",
                 "text": f"{clinical} dose or safety record(s) waiting for a veterinarian",
+            }
+        )
+    stores = Retailer.objects.filter(status=ApprovalStatus.PENDING).count()
+    if stores:
+        items.append(
+            {
+                "severity": "warn",
+                "section": "market",
+                "text": f"{stores} store(s) or clinic(s) waiting for approval",
             }
         )
     if broken:

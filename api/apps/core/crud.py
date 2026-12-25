@@ -34,6 +34,8 @@ def coerce(model, name: str, value):
         except (TypeError, ValueError):
             _bad(name, "Must be a whole number.")
     if isinstance(f, models.DecimalField):
+        if f.null and value in (None, ""):
+            return None
         try:
             return Decimal(str(value))
         except (InvalidOperation, ValueError):

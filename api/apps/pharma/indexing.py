@@ -12,19 +12,26 @@ from apps.clinical.models import ClinicalNote, DoseRegimen
 from apps.core.models import PUBLIC_STATUSES, ReviewStatus
 from apps.countries.coverage import indexable_country_ids
 
-from .models import Generic, Product, ProductRegistration
+from .models import Generic, ListingKind, Product, ProductRegistration
 
 SIGNED = [ReviewStatus.EXPERT_REVIEWED, ReviewStatus.VERIFIED]
 PUBLIC = [s.value for s in PUBLIC_STATUSES]
 
 
 def _in_ready_country():
-    return Exists(
-        ProductRegistration.objects.filter(
-            product=OuterRef("pk"),
-            review_status__in=PUBLIC,
-            country_id__in=indexable_country_ids(),
+    """A public registration in a ready country, or a published application from one."""
+    return Q(
+        Exists(
+            ProductRegistration.objects.filter(
+                product=OuterRef("pk"),
+                review_status__in=PUBLIC,
+                country_id__in=indexable_country_ids(),
+            )
         )
+    ) | Q(
+        listing_kind=ListingKind.APPLICATION,
+        review_status__in=PUBLIC,
+        manufacturer__country_id__in=indexable_country_ids(),
     )
 
 
@@ -49,30 +56,10 @@ def annotate_indexable(qs):
         ready = _in_ready_country()
     elif model is Generic:
         content = _generic_has_content()
-        ready = Exists(
-            Product.objects.filter(generic=OuterRef("pk")).filter(
-                Exists(
-                    ProductRegistration.objects.filter(
-                        product=OuterRef("pk"),
-                        review_status__in=PUBLIC,
-                        country_id__in=indexable_country_ids(),
-                    )
-                )
-            )
-        )
+        ready = Exists(Product.objects.filter(_in_ready_country(), generic=OuterRef("pk")))
     else:  # Company
-        ready = Exists(
-            Product.objects.filter(manufacturer=OuterRef("pk")).filter(
-                Exists(
-                    ProductRegistration.objects.filter(
-                        product=OuterRef("pk"),
-                        review_status__in=PUBLIC,
-                        country_id__in=indexable_country_ids(),
-                    )
-                )
-            )
-        )
-    return qs.annotate(_ready=ready).annotate(
+        ready = Exists(Product.objects.filter(_in_ready_country(), manufacturer=OuterRef("pk")))
+    return qs.annotate(_ready=ExpressionWrapper(Q(ready), output_field=BooleanField())).annotate(
         indexable=ExpressionWrapper(
             (Q(review_status__in=SIGNED) | (Q(review_status__in=PUBLIC) & Q(_ready=True) & content))
             & Q(is_development_data=False),

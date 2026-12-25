@@ -8,6 +8,7 @@ from django.utils import timezone
 from simple_history.models import HistoricalRecords
 
 from apps.core.models import TimeStampedModel
+from apps.core.text import normalize_name
 
 STOCK_STALE_AFTER = timedelta(days=14)
 MAX_GLB_BYTES = (
@@ -29,6 +30,7 @@ class RetailerKind(models.TextChoices):
     ONLINE = "online", "Online shop"
     OFFLINE = "offline", "Physical store"
     BOTH = "both", "Online and physical"
+    CLINIC = "clinic", "Vet or clinic"
 
 
 class Retailer(TimeStampedModel):
@@ -47,9 +49,22 @@ class Retailer(TimeStampedModel):
     integrates_stock = models.BooleanField(
         default=False, help_text="Retailer syncs stock itself; otherwise staff confirm manually"
     )
+    address = models.CharField(max_length=200, blank=True)
+    phone = models.CharField(max_length=30, blank=True)
+    share_stock = models.BooleanField(
+        default=False,
+        help_text="The owner agreed to show visitors what is available and its price",
+    )
 
     class Meta:
         ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["owner"],
+                condition=models.Q(owner__isnull=False),
+                name="one_store_per_account",
+            )
+        ]
 
     def __str__(self):
         return self.name
@@ -108,6 +123,72 @@ class RetailerOffer(TimeStampedModel):
         return self.stock_state
 
 
+class StockItemQuerySet(models.QuerySet):
+    def visible(self):
+        """What visitors may see: shared by an approved store, in stock, in date, counted lately."""
+        return self.filter(
+            models.Q(expires_on__isnull=True) | models.Q(expires_on__gt=timezone.localdate()),
+            retailer__status=ApprovalStatus.APPROVED,
+            retailer__share_stock=True,
+            shared=True,
+            quantity__gt=0,
+            counted_at__gte=timezone.now() - STOCK_STALE_AFTER,
+        )
+
+    def low(self):
+        return self.filter(quantity__lte=models.F("low_at"))
+
+
+class StockItem(TimeStampedModel):
+    """One line of a store's own stock list. The quantity is private to the store; visitors see at
+    most that the item is available, its price and when it was counted."""
+
+    retailer = models.ForeignKey(Retailer, on_delete=models.CASCADE, related_name="stock")
+    product = models.ForeignKey(
+        "pharma.Product", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        help_text="The catalogue record of this brand, once matched",
+    )  # fmt: skip
+    brand = models.CharField(max_length=200)  # as long as a catalogue brand name
+    brand_key = models.CharField(max_length=200, editable=False, db_index=True)
+    contains = models.CharField(max_length=200, blank=True, help_text="Active ingredient")
+    maker = models.CharField(max_length=160, blank=True)
+    pack = models.CharField(max_length=80, blank=True)
+    quantity = models.PositiveIntegerField(default=0)
+    low_at = models.PositiveIntegerField(default=0, help_text="Running short at this quantity")
+    price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    currency = models.CharField(max_length=3)
+    price_on = models.DateField(null=True, blank=True)
+    expires_on = models.DateField(null=True, blank=True)
+    shared = models.BooleanField(default=True)
+    counted_at = models.DateTimeField(default=timezone.now)
+
+    objects = StockItemQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["brand", "pack", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["retailer", "brand_key", "pack"], name="one_line_per_brand_and_pack"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(price__isnull=True) | models.Q(price__gt=0),
+                name="stock_price_positive",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.brand} {self.pack}".strip()
+
+    def save(self, *args, **kwargs):
+        self.brand_key = brand_key(self.brand)
+        super().save(*args, **kwargs)
+
+
+def brand_key(name: str) -> str:
+    """Two spellings of a name compare equal. A name in another script keeps its own letters."""
+    return (normalize_name(name) or " ".join(name.lower().split()))[:200]
+
+
 class FxRate(TimeStampedModel):
     """Admin-entered indicative rate. VetSphere never fetches or invents exchange rates."""
 
@@ -162,8 +243,19 @@ def validate_glb(data: bytes) -> None:
         raise ValidationError("The GLB's first chunk must be JSON.")
 
 
+class CatalogQuerySet(models.QuerySet):
+    def public(self):
+        return self.filter(
+            models.Q(supplier__isnull=True) | models.Q(supplier__status=ApprovalStatus.APPROVED),
+            status=ApprovalStatus.APPROVED,
+        )
+
+
 class Catalog3D(TimeStampedModel):
-    supplier = models.ForeignKey(Supplier, on_delete=models.CASCADE, related_name="catalogs")
+    supplier = models.ForeignKey(
+        Supplier, null=True, blank=True, on_delete=models.CASCADE, related_name="catalogs",
+        help_text="Empty for a guide model added by the VetSphere team",
+    )  # fmt: skip
     title = models.CharField(max_length=160)
     description = models.TextField(blank=True)
     collection = models.CharField(max_length=100, blank=True)
@@ -178,6 +270,8 @@ class Catalog3D(TimeStampedModel):
     rights_confirmed = models.BooleanField(
         default=False, help_text="Supplier confirms it owns or may license the asset"
     )
+    credit = models.CharField(max_length=200, blank=True, help_text="Author and licence")
+    credit_url = models.URLField(max_length=500, blank=True)
     price_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     price_currency = models.CharField(max_length=3, blank=True)
     sha256 = models.CharField(max_length=64, blank=True, editable=False)
@@ -188,6 +282,8 @@ class Catalog3D(TimeStampedModel):
         max_length=10, choices=ApprovalStatus.choices, default=ApprovalStatus.PENDING
     )
     reject_reason = models.CharField(max_length=300, blank=True)
+
+    objects = CatalogQuerySet.as_manager()
 
     class Meta:
         ordering = ["-created_at"]

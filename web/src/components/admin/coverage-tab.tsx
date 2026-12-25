@@ -11,6 +11,7 @@ interface Coverage {
   name: string;
   mode: string;
   registrations: number;
+  applications?: number;
   products: number;
   sourced_pct: number;
   min_registrations: number;
@@ -39,9 +40,10 @@ export function CoverageTab() {
                   )}
                 </p>
                 <p className="text-xs text-muted">
-                  {c.registrations} public registrations (needs {c.min_registrations}) ·{" "}
-                  {c.products} products · {c.sourced_pct}% sourced and dated (needs{" "}
-                  {c.min_sourced_pct}%)
+                  {c.registrations} registrations
+                  {!!c.applications && ` and ${c.applications} applications`} (needs{" "}
+                  {c.min_registrations}) · {c.products} products · {c.sourced_pct}% sourced and
+                  dated (needs {c.min_sourced_pct}%)
                 </p>
                 {c.blockers.length > 0 && (
                   <p className="mt-1 text-xs">Still needed: {c.blockers.join("; ")}</p>

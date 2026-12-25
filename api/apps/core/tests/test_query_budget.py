@@ -18,13 +18,13 @@ from apps.units.models import Unit
 
 # Measured on the development catalogue, with a little headroom. Raising one needs a reason.
 BUDGET = {
-    "/api/v1/generics/": 4,
-    "/api/v1/generics/enrofloxacin/": 16,
-    "/api/v1/products/dev-enro-1/": 16,  # +2: indexing coverage (cached ids, provenance)
+    "/api/v1/generics/": 5,  # +1: applications in the coverage report (cached 5 min)
+    "/api/v1/generics/enrofloxacin/": 17,  # +1: applications in the coverage report (cached 5 min)
+    "/api/v1/products/dev-enro-1/": 17,  # +3: indexing coverage (cached ids, provenance, applications)
     "/api/v1/products/dev-enro-1/prices/": 4,
     "/api/v1/search/?q=enro": 6,
     "/api/v1/countries/": 4,  # +1: applications per country, one grouped count
-    "/api/v1/countries/PK/": 7,  # +1: coverage report, +1: product count for paging
+    "/api/v1/countries/PK/": 8,  # +2: coverage report, +1: product count for paging
     "/api/v1/species/": 3,
     "/api/v1/species/dog/": 6,
     "/api/v1/drug-classes/": 4,
