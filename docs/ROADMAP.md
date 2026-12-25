@@ -238,3 +238,14 @@ Verification after all three rounds: 262 API tests (CI-equivalent environment, `
 - [ ] A veterinarian reviews the drafted doses and the fluid rates
 - [ ] India and Australia lists: the regulators' files could not be read from here; import them when supplied
 - [ ] Continuing education (CPD/CE): after the basics above are filled
+
+## Phase 20: Local stores, care schedules, guide models (2026-12-25)
+- [x] My store (`/my-store`): a store keeps its own stock list (quantity, low level, price, earliest expiry), marks sales and deliveries, pastes a list from a spreadsheet
+- [x] Find a medicine (`/stores`, and "Where to buy" on product pages): which approved store has it, its price and contact, by city. Vets and clinics can be listed the same way
+- [x] Local brands: names from store lists that fit no product record are queued for staff to match (Stores & prices)
+- [x] Repeating reminders in My records; vaccination and deworming schedules that start all their reminders at once
+- [x] Six schedule drafts from WSAVA, ESCCAP and ACIAR documents, waiting for a veterinarian
+- [x] Staff add guide 3D models without a supplier
+- [x] Published applications count toward the search-engine threshold of a country
+- [ ] A veterinarian completes and approves the schedule drafts
+- [ ] First real stores join; then decide on barcodes, several users per store and sales history

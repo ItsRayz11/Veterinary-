@@ -29,6 +29,7 @@ export const SITE_MAP: { title: string; links: { href: string; label: string }[]
       { href: "/species", label: "Species" },
       { href: "/classes", label: "Drug classes" },
       { href: "/countries", label: "Countries" },
+      { href: "/stores", label: "Find a medicine" },
       { href: "/interactions", label: "Interactions" },
       { href: "/ask", label: "Ask the reference" },
     ],
@@ -38,6 +39,7 @@ export const SITE_MAP: { title: string; links: { href: string; label: string }[]
     links: [
       { href: "/calculators", label: "Calculators" },
       { href: "/records", label: "My records" },
+      { href: "/my-store", label: "My store" },
       { href: "/study", label: "Study" },
       { href: "/blog", label: "Articles" },
       { href: "/catalogs-3d", label: "3D catalogs" },

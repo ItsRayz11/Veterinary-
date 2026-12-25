@@ -22,6 +22,7 @@ import { CatalogsTab } from "./catalogs-tab";
 import { ContentTab } from "./content-tab";
 import { CoverageTab, MissesTab } from "./coverage-tab";
 import { MarketTab } from "./market-tab";
+import { SchedulesTab } from "./schedules-tab";
 import { AutomationTab } from "./automation-tab";
 import { ErrorsTab } from "./errors-tab";
 import { NewsroomTab } from "./newsroom-tab";
@@ -395,6 +396,7 @@ export function AdminPanel() {
             {tab === "coverage" && <CoverageTab />}
             {tab === "misses" && <MissesTab />}
             {tab === "content" && <ContentTab />}
+            {tab === "schedules" && <SchedulesTab />}
             {tab === "market" && isModerator && <MarketTab admin={user.role === "admin"} />}
             {tab === "catalogs" && isModerator && <CatalogsTab admin={user.role === "admin"} />}
             {tab === "ai" && user.role === "admin" && <AiTab />}

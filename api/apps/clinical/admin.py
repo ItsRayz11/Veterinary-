@@ -54,6 +54,13 @@ class InteractionAdmin(ReviewActionsMixin, SimpleHistoryAdmin):
     autocomplete_fields = ("generic_a", "generic_b")
 
 
+@admin.register(models.CareSchedule)
+class ScheduleAdmin(ReviewActionsMixin, SimpleHistoryAdmin):
+    list_display = ("title", "species", "kind", "country", "review_status")
+    list_filter = (*CLINICAL_FILTERS, "kind", "species")
+    search_fields = ("title",)
+
+
 admin.site.register(models.Indication, search_fields=("name",))
 admin.site.register(models.Route, list_display=("code", "name"))
 admin.site.register(models.Commodity)

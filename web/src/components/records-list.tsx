@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { NotificationSettings } from "@/components/notification-settings";
+import { ScheduleStarter } from "@/components/schedule-starter";
 import { KINDS, RecordForm, type SavedRecord } from "@/components/record-form";
 import { Button, Skeleton, TextInput } from "@/components/ui/forms";
 import { Alert, EmptyState } from "@/components/ui/primitives";
@@ -21,6 +22,11 @@ const day = (iso: string) =>
     dateStyle: "medium",
   });
 
+const every = (r: SavedRecord) =>
+  `every ${r.repeat_every === 1 ? r.repeat_unit : `${r.repeat_every} ${r.repeat_unit}s`}${
+    r.repeat_left ? `, ${r.repeat_left} more` : ""
+  }`;
+
 /** The signed-in person's own records and reminders. */
 export function RecordsList() {
   const user = useUser();
@@ -29,7 +35,7 @@ export function RecordsList() {
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Page | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<"record" | "schedule" | null>(null);
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   const signedIn = !!user;
@@ -108,14 +114,35 @@ export function RecordsList() {
             }}
           />
         </div>
-        {!adding && <Button onClick={() => setAdding(true)}>Add record</Button>}
+        {!adding && (
+          <>
+            <Button onClick={() => setAdding("record")}>Add record</Button>
+            <Button variant="secondary" onClick={() => setAdding("schedule")}>
+              Vaccination or deworming schedule
+            </Button>
+          </>
+        )}
       </div>
-      {adding && (
+      {adding === "schedule" && (
+        <div className="card p-4">
+          <ScheduleStarter
+            onCancel={() => setAdding(null)}
+            onOwn={() => setAdding("record")}
+            onStarted={() => {
+              setAdding(null);
+              setView("reminders");
+              setPage(1);
+              reload();
+            }}
+          />
+        </div>
+      )}
+      {adding === "record" && (
         <div className="card p-4">
           <RecordForm
-            onCancel={() => setAdding(false)}
+            onCancel={() => setAdding(null)}
             onSaved={() => {
-              setAdding(false);
+              setAdding(null);
               reload();
             }}
           />
@@ -192,6 +219,7 @@ function RecordCard({
           {r.done_at
             ? `Reminder done (${day(r.remind_on)})`
             : `${due ? "Due" : "Reminder"} ${day(r.remind_on)}`}
+          {!!r.repeat_every && !r.done_at && r.repeat_left !== 0 && `, then ${every(r)}`}
         </p>
       )}
       <div className="mt-auto flex flex-wrap gap-2">

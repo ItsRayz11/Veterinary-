@@ -1,3 +1,5 @@
+import re
+from dataclasses import dataclass
 from decimal import Decimal
 
 from django.conf import settings
@@ -5,7 +7,9 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from simple_history.models import HistoricalRecords
 
+from apps.core.dates import DateUnit
 from apps.core.models import (
+    SIGNED_OFF_STATUSES,
     PublishableModel,
     PublishableQuerySet,
     ReviewStatus,
@@ -276,3 +280,106 @@ class Interaction(ClinicalRecord):
             raise ValueError("An interaction needs two different generics")
         lo, hi = (a, b) if a.pk < b.pk else (b, a)
         return cls.objects.create(generic_a=lo, generic_b=hi, **kwargs)
+
+
+class ScheduleKind(models.TextChoices):
+    VACCINATION = "vaccination", "Vaccination"
+    DEWORMING = "deworming", "Deworming"
+
+
+class ScheduleAnchor(models.TextChoices):
+    BIRTH = "birth", "Date of birth"
+    FIRST = "first", "Date of the first dose"
+    LAST = "last", "Date of the last dose"
+
+
+@dataclass(frozen=True)
+class ScheduleStep:
+    when: str
+    after: int
+    after_unit: str
+    every: int | None
+    every_unit: str | None
+    label: str
+    note: str
+
+
+_UNITS = "|".join(DateUnit.values)
+STEP_WHEN = re.compile(
+    rf"(\d{{1,4}}) ({_UNITS})s?(?:, then every ([1-9]\d{{0,2}}) ({_UNITS})s?)?", re.I
+)
+MAX_STEPS = 30
+
+
+def parse_steps(text: str) -> list[ScheduleStep]:
+    """One step a line: `6 weeks | Label | note`, or `14 days, then every 2 weeks | Label`."""
+    steps = []
+    for n, line in enumerate((x.strip() for x in text.splitlines()), start=1):
+        if not line:
+            continue
+        when, _, rest = line.partition("|")
+        label, _, note = rest.partition("|")
+        m = STEP_WHEN.fullmatch(when.strip())
+        too_far = m and m[2].lower() == DateUnit.YEAR and int(m[1]) > 50
+        if not m or too_far or not label.strip():
+            raise ValidationError(
+                {"steps": f'Line {n}: write it as "6 weeks | What is given | note".'}
+            )
+        steps.append(
+            ScheduleStep(
+                when=when.strip(),
+                after=int(m[1]),
+                after_unit=m[2].lower(),
+                every=int(m[3]) if m[3] else None,
+                every_unit=m[4].lower() if m[4] else None,
+                label=label.strip(),
+                note=note.strip(),
+            )  # fmt: skip
+        )
+    if not 0 < len(steps) <= MAX_STEPS:
+        raise ValidationError({"steps": f"Give 1 to {MAX_STEPS} steps, one a line."})
+    return steps
+
+
+class ScheduleQuerySet(PublishableQuerySet):
+    def signed_off(self):
+        """The only schedules anyone may start: a veterinarian approved them."""
+        return self.filter(review_status__in=[s.value for s in SIGNED_OFF_STATUSES])
+
+
+class CareSchedule(ClinicalRecord):
+    """A vaccination or deworming schedule for one species, as its source states it."""
+
+    title = models.CharField(max_length=160)
+    kind = models.CharField(max_length=12, choices=ScheduleKind.choices)
+    species = models.ForeignKey("species.Species", on_delete=models.PROTECT, related_name="+")
+    country = models.ForeignKey(
+        "countries.Country", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    anchor = models.CharField(
+        max_length=5, choices=ScheduleAnchor.choices, default=ScheduleAnchor.BIRTH
+    )
+    steps = models.TextField(
+        help_text="One a line: 6 weeks | What is given | note. "
+        "Repeating: 14 days, then every 2 weeks | What is given"
+    )
+    notes = models.TextField(blank=True)
+    source_url = models.URLField(max_length=1000, blank=True, help_text="Where it is published")
+
+    objects = ScheduleQuerySet.as_manager()
+    history = HistoricalRecords()
+
+    class Meta(ClinicalRecord.Meta):
+        ordering = ["species", "title"]
+
+    def __str__(self):
+        return f"{self.title} ({self.species})"
+
+    def clean(self):
+        parse_steps(self.steps)
+
+    def parsed(self) -> list[ScheduleStep]:
+        return parse_steps(self.steps)
+
+    def validate_publishable(self):
+        parse_steps(self.steps)

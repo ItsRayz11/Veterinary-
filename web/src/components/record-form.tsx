@@ -33,6 +33,9 @@ export interface SavedRecord {
   details: [string, string][];
   notes: string;
   remind_on: string | null;
+  repeat_every: number | null;
+  repeat_unit: string;
+  repeat_left: number | null;
   done_at: string | null;
   created_at: string;
 }
@@ -48,6 +51,7 @@ export function RecordForm({
   onCancel: () => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [repeats, setRepeats] = useState(false);
   const [error, setError] = useState<ClientApiError | null>(null);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -66,6 +70,11 @@ export function RecordForm({
           weight: text("weight"),
           notes: text("notes"),
           remind_on: text("remind_on") || null,
+          ...(repeats && {
+            repeat_every: Number(text("repeat_every")) || null,
+            repeat_unit: text("repeat_unit"),
+            repeat_left: text("repeat_left") ? Number(text("repeat_left")) : null,
+          }),
           species: draft?.species || null,
           details: draft?.details ?? [],
         }),
@@ -121,8 +130,55 @@ export function RecordForm({
         />
       </Field>
       <Field id="r-remind" label="Remind me on" error={error?.fields.remind_on}>
-        <TextInput id="r-remind" name="remind_on" type="date" />
+        <TextInput id="r-remind" name="remind_on" type="date" error={error?.fields.remind_on} />
       </Field>
+      <div className="space-y-2 sm:col-span-2">
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={repeats}
+            onChange={(e) => setRepeats(e.target.checked)}
+            className="size-4"
+          />
+          Repeat this reminder
+        </label>
+        {repeats && (
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field id="r-every" label="Every" error={error?.fields.repeat_every}>
+              <TextInput
+                id="r-every"
+                name="repeat_every"
+                type="number"
+                min={1}
+                max={1000}
+                error={error?.fields.repeat_every}
+              />
+            </Field>
+            <Field id="r-unit" label="Period">
+              <Select id="r-unit" name="repeat_unit" defaultValue="month">
+                <option value="day">Days</option>
+                <option value="week">Weeks</option>
+                <option value="month">Months</option>
+                <option value="year">Years</option>
+              </Select>
+            </Field>
+            <Field
+              id="r-left"
+              label="Repeats after the first"
+              hint="Leave empty to repeat until you delete it."
+            >
+              <TextInput
+                id="r-left"
+                name="repeat_left"
+                type="number"
+                min={0}
+                max={1000}
+                hint="Leave empty to repeat until you delete it."
+              />
+            </Field>
+          </div>
+        )}
+      </div>
       <div className="sm:col-span-2">
         <Field id="r-notes" label="Notes">
           <textarea

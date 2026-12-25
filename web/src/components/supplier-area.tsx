@@ -5,20 +5,12 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Button, Field, TextInput } from "@/components/ui/forms";
 import { Alert } from "@/components/ui/primitives";
 import { ClientApiError, apiFetch, apiSend } from "@/lib/client-api";
+import { readGlb } from "@/lib/glb-upload";
 import { useUser } from "@/lib/use-user";
 
 interface Me {
   supplier: { id: number; name: string; status: string } | null;
 }
-const MAX = 3 * 1024 * 1024;
-
-function toBase64(buf: ArrayBuffer): string {
-  let s = "";
-  const b = new Uint8Array(buf);
-  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
-  return btoa(s);
-}
-
 export function SupplierArea() {
   const user = useUser();
   const [me, setMe] = useState<Me | null>(null);
@@ -68,10 +60,8 @@ export function SupplierArea() {
     e.preventDefault();
     const form = e.currentTarget;
     const f = new FormData(form);
-    const file = f.get("file");
-    if (!(file instanceof File) || !file.name.toLowerCase().endsWith(".glb"))
-      return setMsg({ tone: "danger", text: "Choose a .glb file." });
-    if (file.size > MAX) return setMsg({ tone: "danger", text: "The file is larger than 3 MB." });
+    const model = await readGlb(f.get("file"));
+    if ("error" in model) return setMsg({ tone: "danger", text: model.error });
     setBusy(true);
     try {
       await apiSend("POST", "/my/catalogs-3d/", {
@@ -81,7 +71,7 @@ export function SupplierArea() {
         price_amount: f.get("price_amount") || null,
         price_currency: f.get("price_currency"),
         rights_confirmed: f.get("rights") === "on",
-        asset_base64: toBase64(await file.arrayBuffer()),
+        asset_base64: model.data,
       });
       form.reset();
       setMsg({ tone: "info", text: "Uploaded. Staff review each model before it is shown." });

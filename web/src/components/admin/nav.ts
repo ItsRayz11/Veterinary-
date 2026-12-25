@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   Bell,
   Briefcase,
+  CalendarClock,
   Bot,
   Box,
   Globe,
@@ -37,6 +38,7 @@ export type SectionKey =
   | "automation"
   | "ai"
   | "content"
+  | "schedules"
   | "market"
   | "catalogs"
   | "errors"
@@ -97,12 +99,15 @@ export const NAV: NavGroup[] = [
   },
   {
     label: "Content & knowledge",
-    items: [{ key: "content", label: "Articles & topics", icon: Newspaper, access: "editor" }],
+    items: [
+      { key: "content", label: "Articles & topics", icon: Newspaper, access: "editor" },
+      { key: "schedules", label: "Care schedules", icon: CalendarClock, access: "editor" },
+    ],
   },
   {
     label: "Catalogs & market",
     items: [
-      { key: "market", label: "Retailers & prices", icon: Globe, access: "moderator" },
+      { key: "market", label: "Stores & prices", icon: Globe, access: "moderator" },
       { key: "catalogs", label: "3D catalogs", icon: Box, access: "moderator" },
     ],
   },

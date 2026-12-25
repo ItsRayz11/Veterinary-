@@ -202,7 +202,7 @@ export function MedicinePicker({
                 ? `Stated composition: ${chosen.composition}. `
                 : "The register does not state a strength for this product. "}
               Enter the strength in mg/mL from the label.{" "}
-              <Link href={`/products/${chosen.slug}`} className="underline">
+              <Link href={`/products/${chosen.slug}`} prefetch={false} className="underline">
                 Open product
               </Link>
             </p>

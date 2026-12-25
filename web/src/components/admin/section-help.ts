@@ -19,7 +19,7 @@ export const SECTION_HELP: Record<SectionKey, string> = {
   sources:
     "The official lists VetSphere reads. After you accept a publisher's terms and turn import on, the daily job checks its records and publishes the ones that pass. Register a source only to add a new list.",
   coverage:
-    "“Kept out of Google” means people can open the country's pages here, but search engines are asked not to list them until the country has enough official registrations. A country with applications only, and no registrations, stays out for now.",
+    "“Kept out of Google” is VetSphere's own rule, not Google's: a country with very few records looks like an empty site and can hurt the ranking of every page. A country is offered to Google once enough official registrations or applications are published. Applications always say they are not approved.",
   misses:
     "Words visitors searched for and did not find. Link a word to the right drug and the next search finds it. Empty is good.",
   newsroom:
@@ -28,9 +28,12 @@ export const SECTION_HELP: Record<SectionKey, string> = {
     "The daily jobs: checking links, reading feeds, updating official lists, publishing and reminders. Each run is listed with its result.",
   ai: "The AI services the site may use, their keys and what they cost. Without a key the AI features stay off and everything else works.",
   content: "Articles and their topics.",
-  market: "Shops, their offers and currency rates used on product pages.",
+  schedules:
+    "Vaccination and deworming schedules people can start from My records. Each needs a source and a veterinarian's approval in the Review queue. Editing an approved one sends it back for approval.",
+  market:
+    "Stores and clinics that added themselves, the brands they sell, partner offers and currency rates. Approve a store to make it public.",
   catalogs:
-    "Rotating 3D models of products, such as a bottle or an instrument, uploaded by a supplier (GLB file). A supplier applies on the public 3D catalogs page, uploads a model, and you approve it here; then it appears on the site.",
+    "Rotating 3D models of products, such as a bottle or an instrument (GLB file). Add a guide model yourself here, no supplier needed. Suppliers can also apply on the public page and send their own. Approve a model to show it.",
   errors: "Errors that happened in visitors' browsers. Ones not seen for 14 days close themselves.",
   audit: "Who changed what, and when.",
 };

@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { Field, TextInput } from "@/components/ui/forms";
-import { apiFetch } from "@/lib/client-api";
+import { useEffect, useState } from "react";
+import { Button, Field, TextInput } from "@/components/ui/forms";
+import { apiFetch, apiSend } from "@/lib/client-api";
 import { CrudSection, type FieldDef } from "./crud-section";
-import { fmt, useList } from "./tabs";
+import { ListShell, errText, fmt, useList } from "./tabs";
 
 interface Retailer extends Record<string, unknown> {
   id: number;
@@ -13,6 +13,11 @@ interface Retailer extends Record<string, unknown> {
   kind: string;
   status: string;
   city: string;
+  address: string;
+  phone: string;
+  owner: string;
+  share_stock: boolean;
+  items: number;
 }
 interface Offer extends Record<string, unknown> {
   id: number;
@@ -74,6 +79,118 @@ function PackFinder() {
   );
 }
 
+interface Brand {
+  id: string;
+  brand_key: string;
+  country: string;
+  stores: number;
+  brand: string;
+  contains: string;
+  maker: string;
+  pack: string;
+}
+
+/** Brands stores sell that no catalogue record matches yet. Matching one updates every store. */
+function StoreBrands() {
+  const list = useList<Brand>("/staff/store-brands/");
+  const [open, setOpen] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  return (
+    <section className="space-y-2" aria-label="Local brands">
+      <h3 className="font-semibold">Local brands to match</h3>
+      <p className="text-sm text-muted">
+        Names from store lists that fit no product record. Match one and it shows on that
+        product&apos;s page for every store that sells it.
+      </p>
+      {note && <p role="status">{note}</p>}
+      <ListShell list={list} empty="Nothing to match.">
+        {(rows) => (
+          <ul className="grid gap-3 md:grid-cols-2">
+            {rows.map((b) => (
+              <li key={b.id} className="card space-y-2 p-3 text-sm [overflow-wrap:anywhere]">
+                <p>
+                  <span className="font-medium">{b.brand}</span> · {b.country} · {b.stores}{" "}
+                  {b.stores === 1 ? "store" : "stores"}
+                  <span className="block text-muted">
+                    {[b.contains, b.maker, b.pack].filter(Boolean).join(" · ") ||
+                      "No other details given"}
+                  </span>
+                </p>
+                {open === b.id ? (
+                  <BrandMatch
+                    brand={b}
+                    onDone={(name) => {
+                      setOpen(null);
+                      setNote(`${b.brand} is matched to ${name}.`);
+                      list.reload();
+                    }}
+                  />
+                ) : (
+                  <Button variant="secondary" onClick={() => setOpen(b.id)}>
+                    Match
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </ListShell>
+    </section>
+  );
+}
+
+function BrandMatch({ brand, onDone }: { brand: Brand; onDone: (name: string) => void }) {
+  const [q, setQ] = useState(brand.brand);
+  const [hits, setHits] = useState<{ slug: string; name: string; manufacturer: string }[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    const t = setTimeout(() => {
+      apiFetch<{ results: typeof hits }>(
+        `/my/store/suggest/?country=${brand.country}&q=${encodeURIComponent(q)}`,
+      )
+        .then((d) => live && setHits(d?.results ?? []))
+        .catch(() => live && setError("Could not search."));
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [q, brand.country]);
+  const id = `match-${brand.id}`;
+  return (
+    <div className="space-y-2">
+      <Field id={id} label="Product record">
+        <TextInput id={id} value={q} maxLength={100} onChange={(e) => setQ(e.target.value)} />
+      </Field>
+      {error && <p className="text-danger">{error}</p>}
+      <div className="flex flex-wrap gap-2">
+        {hits.map((h) => (
+          <Button
+            key={h.slug}
+            variant="secondary"
+            onClick={async () => {
+              try {
+                await apiSend("POST", "/staff/store-brands/match/", {
+                  brand_key: brand.brand_key,
+                  country: brand.country,
+                  product: h.slug,
+                });
+                onDone(h.name);
+              } catch (e) {
+                setError(errText(e));
+              }
+            }}
+          >
+            {h.name}, {h.manufacturer}
+          </Button>
+        ))}
+        {hits.length === 0 && <p className="text-muted">No product record with this name.</p>}
+      </div>
+    </div>
+  );
+}
+
 export function MarketTab({ admin }: { admin: boolean }) {
   const retailers = useList<Retailer>("/staff/retailers/");
   const countries = useList<{ id: number; iso2: string; name: string }>(
@@ -97,8 +214,11 @@ export function MarketTab({ admin }: { admin: boolean }) {
         ["online", "Online shop"],
         ["offline", "Physical store"],
         ["both", "Online and physical"],
+        ["clinic", "Vet or clinic"],
       ],
     },
+    { name: "address", label: "Address" },
+    { name: "phone", label: "Phone" },
     { name: "website", label: "Website", type: "url" },
     { name: "status", label: "Status", type: "select", options: STATUS },
     { name: "integrates_stock", label: "Retailer syncs stock itself", type: "checkbox" },
@@ -106,23 +226,48 @@ export function MarketTab({ admin }: { admin: boolean }) {
   return (
     <div className="space-y-8">
       <section className="space-y-2" aria-label="Retailers">
-        <h3 className="font-semibold">Retailers</h3>
+        <h3 className="font-semibold">Stores and clinics</h3>
         <CrudSection<Retailer>
           path="/staff/retailers"
           caption="Retailers"
-          empty="No retailers yet."
-          newLabel="Add a retailer"
+          empty="No stores yet. Owners add theirs on the My store page."
+          newLabel="Add a store"
           dynamicOptions={{ country: countryOptions }}
           defaults={{ kind: "online", status: "pending" }}
           fields={retailerFields}
           columns={[
-            { header: "Retailer", render: (r) => r.name },
+            {
+              header: "Store",
+              render: (r) => (
+                <>
+                  {r.name}
+                  <p className="text-xs text-muted">
+                    {[r.address, r.phone, r.owner && `account ${r.owner}`]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </>
+              ),
+            },
             { header: "Where", render: (r) => [r.city, r.country_iso2].filter(Boolean).join(", ") },
             { header: "Type", render: (r) => r.kind },
+            {
+              header: "Stock list",
+              render: (r) => `${r.items} items, ${r.share_stock ? "shared" : "private"}`,
+            },
             { header: "Status", render: (r) => r.status },
+          ]}
+          actions={[
+            {
+              label: "Approve",
+              show: (r) => r.status === "pending",
+              run: (r) => apiSend("PATCH", `/staff/retailers/${r.id}/`, { status: "approved" }),
+            },
           ]}
         />
       </section>
+
+      <StoreBrands />
 
       <section className="space-y-2" aria-label="Offers">
         <h3 className="font-semibold">Offers and stock</h3>

@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Field, Select, Skeleton } from "@/components/ui/forms";
 import { DataTable, EmptyState, td } from "@/components/ui/primitives";
+import { AvailableTable } from "@/components/store-finder";
 import { apiFetch } from "@/lib/client-api";
+import type { Available } from "@/lib/stores";
 
 interface Comparison {
   packs: {
@@ -26,6 +29,8 @@ interface Comparison {
   currencies: string[];
 }
 interface Offers {
+  /** Local stores that share their own stock list. */
+  stores?: Available[];
   results: {
     retailer: string;
     kind: string;
@@ -159,16 +164,26 @@ export function RetailerOffers({ slug }: { slug: string }) {
     };
   }, [slug]);
   if (data === undefined) return <Skeleton className="h-16 w-full" />;
-  if (!data || data.results.length === 0)
+  const local = data?.stores ?? [];
+  if (!data || (data.results.length === 0 && local.length === 0))
     return (
-      <EmptyState title="No participating retailers have listed this product yet.">
-        Availability is unknown. Retailers can join through VetSphere staff.
+      <EmptyState title="No store has listed this product yet.">
+        <Link href="/stores" className="underline">
+          Find a store near you
+        </Link>
+        , or{" "}
+        <Link href="/my-store" className="underline">
+          add your own store
+        </Link>
+        .
       </EmptyState>
     );
+  if (data.results.length === 0) return <AvailableTable rows={local} hideBrand />;
   const where = [...new Set(data.results.map((o) => o.country))].sort();
   const shown = data.results.filter((o) => !country || o.country === country);
   return (
     <div className="space-y-2">
+      {local.length > 0 && <AvailableTable rows={local} hideBrand />}
       {where.length > 1 && (
         <Field id="offer-country" label="Country">
           <Select id="offer-country" value={country} onChange={(e) => setCountry(e.target.value)}>

@@ -51,3 +51,6 @@ Limits that do not change: anything a reader could act on medically or for food 
 
 ## Fluid rates by animal
 `web/src/lib/calc/species-rates.ts` holds published maintenance fluid rates with their source links. A row stays hidden until a veterinarian has checked it and its `reviewedOn` date is filled in.
+
+## Vaccination and deworming schedules
+Schedules are clinical content. Drafts are copied from a named document, keep its wording on timing, and state in their notes what the document leaves open. They are offered to users only as Expert reviewed or Verified; "Official regulatory source" is not enough. A person cannot approve a schedule they added themselves. Reminders a user types in are that user's own note, not VetSphere advice.

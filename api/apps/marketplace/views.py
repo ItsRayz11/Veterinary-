@@ -2,6 +2,7 @@ import base64
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
+from django.db.models import Count
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -20,7 +21,7 @@ from apps.core.throttling import ClientIPMixin, UserThrottle
 from apps.pharma.models import Product
 from apps.pricing import selectors
 
-from . import scan
+from . import scan, stores
 from .models import (
     ApprovalStatus,
     Catalog3D,
@@ -87,6 +88,7 @@ def product_offers(request, slug):
                 }
                 for o in qs[:100]
             ],
+            "stores": stores.availability(product=product, country=c, city=""),
             "note": (
                 "Offers are listed by participating retailers. Stock is shown only when the "
                 "retailer or VetSphere staff confirmed it recently; otherwise it is Unknown. "
@@ -160,7 +162,9 @@ def _catalog_row(c: Catalog3D, *, detail=False) -> dict:
         "title": c.title,
         "description": c.description,
         "collection": c.collection,
-        "supplier": c.supplier.name,
+        "supplier": c.supplier.name if c.supplier_id else "VetSphere guide",
+        "credit": c.credit,
+        "credit_url": c.credit_url,
         "product": c.product.slug if c.product_id else None,
         "fallback_image": c.fallback_image_path,
         "price": (
@@ -178,13 +182,7 @@ def _catalog_row(c: Catalog3D, *, detail=False) -> dict:
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def catalog_list(request):
-    qs = (
-        Catalog3D.objects.filter(
-            status=ApprovalStatus.APPROVED, supplier__status=ApprovalStatus.APPROVED
-        )
-        .select_related("supplier", "product")
-        .defer("asset")
-    )
+    qs = Catalog3D.objects.public().select_related("supplier", "product").defer("asset")
     return Response({"results": [_catalog_row(c) for c in qs[:100]]})
 
 
@@ -192,12 +190,7 @@ def catalog_list(request):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def catalog_asset(request, pk):
-    c = get_object_or_404(
-        Catalog3D.objects.filter(
-            status=ApprovalStatus.APPROVED, supplier__status=ApprovalStatus.APPROVED
-        ),
-        pk=pk,
-    )
+    c = get_object_or_404(Catalog3D.objects.public(), pk=pk)
     if not c.asset_size:
         return Response({"detail": "No model."}, status=http.HTTP_404_NOT_FOUND)
     resp = HttpResponse(bytes(c.asset), content_type="model/gltf-binary")
@@ -278,6 +271,18 @@ def my_catalog_upload(request):
     s = Supplier.objects.filter(owner=request.user).first()
     if s is None or s.status != ApprovalStatus.APPROVED:
         return Response({"detail": "Your supplier profile must be approved first."}, status=403)
+    return _save_model(request, s)
+
+
+@untyped_schema
+@api_view(["POST"])
+@permission_classes([IsModerator])
+def guide_model_upload(request):
+    """Staff add a guide model themselves, without a supplier. Same checks, scan and approval."""
+    return _save_model(request, None)
+
+
+def _save_model(request, s):
     d = request.data
     c = Catalog3D(
         supplier=s, title=str(d.get("title", ""))[:160],
@@ -285,6 +290,7 @@ def my_catalog_upload(request):
         collection=str(d.get("collection", ""))[:100],
         fallback_image_path=str(d.get("fallback_image_path", ""))[:200],
         rights_confirmed=bool(d.get("rights_confirmed")),
+        credit=str(d.get("credit", ""))[:200], credit_url=str(d.get("credit_url", ""))[:500],
         price_amount=d.get("price_amount") or None,
         price_currency=str(d.get("price_currency", ""))[:3],
     )  # fmt: skip
@@ -317,10 +323,17 @@ def my_catalog_upload(request):
 # ---------- staff ----------
 
 
-RETAILER_FIELDS = ["name", "country", "city", "kind", "website", "status", "integrates_stock"]
+RETAILER_FIELDS = [
+    "name", "country", "city", "kind", "address", "phone", "website", "status", "integrates_stock",
+]  # fmt: skip
 retailers, retailer_update = crud_views(
     Retailer, fields=RETAILER_FIELDS, perm=IsModerator, name="retailer",
-    row=simple_row(RETAILER_FIELDS, lambda r: {"country_iso2": r.country.iso2}),
+    row=simple_row(RETAILER_FIELDS, lambda r: {
+        "country_iso2": r.country.iso2, "owner": r.owner.username if r.owner_id else "",
+        "share_stock": r.share_stock, "items": r.items if hasattr(r, "items") else r.stock.count(),
+    }),
+    queryset=lambda: Retailer.objects.select_related("country", "owner")
+    .annotate(items=Count("stock")).order_by("-created_at"),
 )  # fmt: skip
 
 OFFER_FIELDS = [
@@ -359,14 +372,15 @@ suppliers, supplier_update = crud_views(
 
 CATALOG_FIELDS = [
     "title", "description", "collection", "fallback_image_path", "rights_confirmed", "status",
-    "reject_reason", "price_amount", "price_currency",
+    "reject_reason", "price_amount", "price_currency", "credit", "credit_url",
 ]  # fmt: skip
 catalogs, catalog_update = crud_views(
     Catalog3D, fields=CATALOG_FIELDS, perm=IsModerator, name="catalog3d",
     row=simple_row(
         CATALOG_FIELDS,
         lambda c: {
-            "supplier_name": c.supplier.name, "asset_size": c.asset_size,
+            "supplier_name": c.supplier.name if c.supplier_id else "VetSphere guide",
+            "asset_size": c.asset_size,
             "scan_status": c.scan_status, "scan_detail": c.scan_detail,
             "scanned_at": c.scanned_at, "sha256": c.sha256,
         },

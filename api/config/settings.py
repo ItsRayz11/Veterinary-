@@ -155,6 +155,7 @@ REST_FRAMEWORK = {
         "submit_listing": "20/hour",
         "report": "30/hour",
         "records": "120/min",
+        "store": "240/min",
         "password_reset": "5/hour",
         "password_reset_confirm": "20/hour",
     },

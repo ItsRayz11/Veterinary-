@@ -194,3 +194,25 @@ def test_payments_are_off_and_leads_are_the_only_path():
         == 400
     )
     assert APIClient().get("/api/v1/staff/leads/").status_code in (401, 403)
+
+
+def test_staff_add_a_guide_model_without_a_supplier(setup):
+    mod, _ = api(Role.MODERATOR)
+    body = {
+        "title": "FIXTURE guide", "asset_base64": base64.b64encode(glb()).decode(),
+        "credit": "FIXTURE author, CC BY 4.0", "credit_url": "https://example.org/model",
+    }  # fmt: skip
+    url = "/api/v1/staff/guide-models/"
+    assert api(Role.EDITOR, "plain")[0].post(url, body, format="json").status_code == 403
+    assert mod.post(url, body, format="json").status_code == 400  # rights not confirmed
+    pk = mod.post(url, {**body, "rights_confirmed": True}, format="json").json()["id"]
+    public = APIClient()
+    assert public.get("/api/v1/catalogs-3d/").json()["results"] == []
+    Catalog3D.objects.filter(pk=pk).update(scan_status="clean")
+    # The edit form sends every field, an empty price included.
+    change = {"status": "approved", "price_amount": None, "price_currency": ""}
+    r = mod.patch(f"/api/v1/staff/catalogs-3d/{pk}/", change, format="json")
+    assert r.status_code == 200, r.json()
+    row = public.get("/api/v1/catalogs-3d/").json()["results"][0]
+    assert (row["supplier"], row["credit"]) == ("VetSphere guide", "FIXTURE author, CC BY 4.0")
+    assert public.get(f"/api/v1/catalogs-3d/{pk}/asset/").status_code == 200

@@ -11,7 +11,7 @@ export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "3D catalogs",
-  description: "Interactive 3D product catalogs from approved veterinary suppliers.",
+  description: "Veterinary products and instruments as 3D models you can turn and zoom.",
   alternates: { canonical: "/catalogs-3d" },
   robots: { index: false }, // kept out of search engines until there is an approved model
 };
@@ -22,6 +22,8 @@ interface Catalog {
   description: string;
   collection: string;
   supplier: string;
+  credit?: string;
+  credit_url?: string;
   product: string | null;
   fallback_image: string;
   asset_url: string | null;
@@ -58,8 +60,8 @@ export default async function Page() {
       </div>
       {results.length === 0 ? (
         <EmptyState title="No 3D models yet.">
-          Suppliers can show a product here as a model you can turn and zoom, such as a bottle or an
-          instrument. Apply in the supplier area; each model is checked before it appears.
+          Guide models and supplier products appear here once added: bottles, instruments and other
+          objects you can turn and zoom.
         </EmptyState>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2">
@@ -87,6 +89,23 @@ export default async function Page() {
               <p className="text-xs text-muted">
                 {c.supplier}
                 {c.collection && ` · ${c.collection}`}
+                {c.credit && (
+                  <>
+                    {" · "}
+                    {c.credit_url ? (
+                      <a
+                        href={c.credit_url}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        className="underline"
+                      >
+                        {c.credit}
+                      </a>
+                    ) : (
+                      c.credit
+                    )}
+                  </>
+                )}
               </p>
               {c.description && <p className="text-sm">{c.description}</p>}
               {c.product && (
