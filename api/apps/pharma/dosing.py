@@ -25,6 +25,9 @@ COMPOSITION = re.compile(r"Composition as stated by the source: ([^\n]+)")
 MASS_PER_ML = re.compile(
     r"^\D*?(?P<value>\d+(?:\.\d+)?) (?P<unit>mg|g|ug|mcg) per (?P<per>\d+(?:\.\d+)?) mL$", re.I
 )
+# "Fixtubrand 1.5 mg/ml Oral Suspension": the registered name itself states the strength.
+NAME_STRENGTH = re.compile(r"(?<![\d.,/+])(\d+(?:\.\d+)?)\s*mg\s*/\s*ml\b", re.I)
+SEVERAL_ACTIVES = re.compile(r"[;,+&/]|\band\b|\d", re.I)
 MG = {"mg": Decimal(1), "g": Decimal(1000), "ug": Decimal("0.001"), "mcg": Decimal("0.001")}
 
 
@@ -35,6 +38,17 @@ def _plain(value: Decimal) -> str:
 def stated_composition(product: Product) -> str:
     m = COMPOSITION.search(product.description or "")
     return m.group(1).strip() if m else ""
+
+
+def _strength_in_name(name: str, composition: str) -> str | None:
+    """Only when the source lists one active by name and the product name holds one strength."""
+    found = NAME_STRENGTH.findall(name)
+    amounts = re.findall(r"\d\s*(?:mg|mcg|g|iu|%)", name, re.I)
+    if not composition or SEVERAL_ACTIVES.search(composition) or len(found) != 1:
+        return None
+    if len(amounts) != 1 or Decimal(found[0]) <= 0:
+        return None
+    return _plain(Decimal(found[0]))
 
 
 def mg_per_ml(product: Product) -> str | None:
@@ -50,7 +64,9 @@ def mg_per_ml(product: Product) -> str | None:
         return None
     text = stated_composition(product)
     m = None if ";" in text else MASS_PER_ML.match(text)
-    if not m or Decimal(m["value"]) <= 0 or Decimal(m["per"]) <= 0:
+    if not m:
+        return _strength_in_name(product.brand_name, text)
+    if Decimal(m["value"]) <= 0 or Decimal(m["per"]) <= 0:
         return None
     return _plain(Decimal(m["value"]) * MG[m["unit"].lower()] / Decimal(m["per"]))
 

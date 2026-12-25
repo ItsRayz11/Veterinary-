@@ -71,3 +71,23 @@ def test_only_reviewed_doses_reach_the_calculator(product):
 def test_strength_is_read_only_when_it_is_stated_per_ml(product, text, expected):
     product.description = f"Composition as stated by the source: {text}\n\nmore" if text else ""
     assert dosing.mg_per_ml(product) == expected
+
+
+@pytest.mark.parametrize(
+    "name,composition,expected",
+    [
+        ("Fixtubrand 1.5 mg/ml Oral Suspension for Dogs", "Fixturol", "1.5"),
+        ("Fixtubrand 20mg/ml Solution", "Fixturol Sodium", "20"),
+        ("Fixtubrand 100 mg/ml + 50 mg/ml", "Fixturol", None),
+        ("Fixtubrand 100/50 mg/ml", "Fixturol", None),
+        ("Fixtubrand 5% 50 mg/ml", "Fixturol", None),
+        ("Fixtubrand 50 mg/ml", "Fixturol, Otherol", None),
+        ("Fixtubrand 50 mg/ml", "", None),
+        ("Fixtubrand 50 mg Tablets", "Fixturol", None),
+    ],
+)
+def test_strength_in_the_registered_name(product, name, composition, expected):
+    product.brand_name = name
+    if composition:
+        product.description = f"Composition as stated by the source: {composition}\n\nmore"
+    assert dosing.mg_per_ml(product) == expected
