@@ -1,4 +1,4 @@
-import { waitForHydration } from "./helpers";
+import { mockSignedIn, waitForHydration } from "./helpers";
 import { expect, test } from "./fixtures";
 
 /** Invented medicine and round numbers: these check the wiring, never a clinical value. */
@@ -66,4 +66,43 @@ test("my records asks a signed-out visitor to sign in", async ({ page }) => {
     "href",
     "/login?next=/records",
   );
+});
+
+test("a reminder can be moved to another date", async ({ page }) => {
+  await mockSignedIn(page);
+  const record = {
+    id: 5,
+    kind: "vaccination",
+    title: "Fixture booster",
+    animal: "Fixture",
+    species: null,
+    species_name: null,
+    age: "",
+    weight: "",
+    details: [],
+    notes: "",
+    remind_on: "2099-01-10",
+    repeat_every: null,
+    repeat_unit: "",
+    repeat_left: null,
+    done_at: null,
+    created_at: "2026-12-01T00:00:00Z",
+  };
+  let sent: unknown = null;
+  await page.route("**/api/v1/my/records/**", (r) => {
+    if (r.request().method() === "PATCH") {
+      sent = r.request().postDataJSON();
+      Object.assign(record, sent);
+      return r.fulfill({ json: record });
+    }
+    return r.fulfill({ json: { results: [record], has_more: false } });
+  });
+  await page.route("**/api/v1/auth/csrf**", (r) => r.fulfill({ json: { csrfToken: "fixture" } }));
+  await page.goto("/records");
+  await page.getByRole("button", { name: "Change date" }).click();
+  await page.getByLabel("Reminder date for Fixture booster").fill("2099-02-20");
+  await page.getByRole("button", { name: "Save date" }).click();
+  await expect(page.getByRole("button", { name: "Change date" })).toBeVisible();
+  await expect(page.getByText(/Reminder .*20.*2099/)).toBeVisible();
+  expect(sent).toEqual({ remind_on: "2099-02-20" });
 });
