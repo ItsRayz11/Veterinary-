@@ -1,3 +1,4 @@
+import { StatusLine } from "@/components/status-line";
 import Link from "next/link";
 import type { Brand } from "@/lib/api";
 import { CollapsibleRows } from "@/components/ui/collapsible-rows";
@@ -26,8 +27,13 @@ export function BrandList({ brands, label }: { brands: Brand[]; label: string })
                 {b.manufacturer.name}
               </Link>
               {b.countries.length > 0 && `\u00a0· ${b.countries.join(", ")}`}
-              {b.listing_kind === "application" && " · application, not approved"}
-              {b.status.is_unverified_import && " · not reviewed"}
+              {b.listing_kind === "application" && " · application"}
+              {b.status.is_unverified_import && (
+                <>
+                  {" "}
+                  <StatusLine status={b.status} what="product" />
+                </>
+              )}
             </p>
           </li>
         ))}

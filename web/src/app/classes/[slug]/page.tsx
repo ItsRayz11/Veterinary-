@@ -51,7 +51,7 @@ export default async function ClassPage({ params }: PageProps<"/classes/[slug]">
         />
       )}
       {c.generics.length === 0 ? (
-        <EmptyState title="No reviewed drugs in this class yet." />
+        <EmptyState title="No drugs in this class yet." />
       ) : (
         <LinkList
           items={c.generics.map((g) => ({

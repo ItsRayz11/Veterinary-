@@ -1,9 +1,10 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { DilutionDemo } from "@/components/dilution-demo";
 import { SearchBox } from "@/components/search-box";
 import { Flag } from "@/components/ui/flag";
+import { HelpTip } from "@/components/ui/help-tip";
 import type { CategoryName } from "@/components/ui/icons";
 import { SpeciesRail } from "@/components/ui/species-rail";
 import { LinkList, SectionHeader } from "@/components/ui/visual";
@@ -50,13 +51,13 @@ const TOOLS: Entry[] = [
   {
     href: "/interactions",
     title: "Interaction checker",
-    desc: "Reviewed drug-drug interactions",
+    desc: "Documented drug-drug interactions",
     category: "interactions",
   },
   {
     href: "/ask",
     title: "Ask the reference",
-    desc: "Answers from reviewed records, with citations",
+    desc: "Answers from our records, with citations",
     category: "ask",
   },
   {
@@ -78,19 +79,6 @@ const listSize = (c: CountryRow) =>
   c.registrations
     ? count(c.registrations, "registration")
     : count(c.applications ?? 0, "application");
-
-function Legend({ reviewed, children }: { reviewed: boolean; children: ReactNode }) {
-  return (
-    <span className="inline-flex items-center gap-2">
-      <span
-        className={`review-mark ${reviewed ? "text-ok" : "text-warn"}`}
-        data-reviewed={reviewed}
-        aria-hidden="true"
-      />
-      {children}
-    </span>
-  );
-}
 
 export default async function Home() {
   const [species, countries, classes, books, universities, jobs, scholarships] = await Promise.all([
@@ -163,13 +151,14 @@ export default async function Home() {
             <p className="text-text-2 sm:text-lg sm:leading-8">
               Generics, brands and makers by country, with the source of every clinical statement.
               For licensed veterinary professionals; it does not replace clinical judgement or the
-              product label.
+              product label.{" "}
+              <HelpTip label="How records are checked">
+                Names, companies and registrations come from regulators&apos; public lists. Doses,
+                withdrawal periods and safety notes are published only after a person has approved
+                them. The (?) on a record says how it was checked.
+              </HelpTip>
             </p>
             <SearchBox />
-            <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted">
-              <Legend reviewed>Clinically reviewed</Legend>
-              <Legend reviewed={false}>Official listing or not yet reviewed</Legend>
-            </p>
           </div>
         </div>
         {topSpecies.length > 0 && <SpeciesRail species={topSpecies} />}

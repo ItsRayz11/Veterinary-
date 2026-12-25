@@ -83,7 +83,7 @@ export function ScheduleStarter({
   if (!all.length)
     return (
       <div className="space-y-2">
-        <p>No schedule has been approved by a veterinarian yet.</p>
+        <p>No ready-made schedules yet.</p>
         {own}
         {cancel}
       </div>

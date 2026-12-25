@@ -9,7 +9,7 @@ Owner-approved 2026-11-14. This extends the existing review gate (`CLINICAL_GOVE
 | Clinically reviewed | `expert_reviewed`, `verified` | A qualified person signed off (existing workflow). |
 | Pending / unverified | everything else (incl. `imported_unverified`) | Not eligible for publication. Hidden. |
 
-`manufacturer_supplied` stays a separate, labelled public tier. Registration **applications** (DRAP lists) carry `Product.listing_kind = application` and are shown as "Application, not approved" on the product page and in product lists.
+`manufacturer_supplied` stays a separate, labelled public tier. Registration **applications** (DRAP lists) carry `Product.listing_kind = application` and are shown as "Application" on the product page and in product lists; the (?) beside it says it is not an approval.
 
 The factual tier can only ever touch `Generic`, `Company`, `Product`, `ProductRegistration` (`automation/publishing.py::FACTUAL_MODELS`, asserted in tests). Doses, withdrawal periods, contraindications, interactions and treatment advice are never published by it and never become verified automatically.
 
@@ -27,7 +27,7 @@ States (`publication_state`): monitor only, 1 confirm terms, 2 approve field map
 Every registration shows regulator, jurisdiction, regulatory status, source link, last checked date, clinical-review state and the licence attribution (`provenance` in the product API, `ProvenanceList` in the web app).
 
 ## Country indexing
-`Country.index_mode` (auto/never/always), `index_min_registrations` (default 300), `index_min_provenance_pct` (default 95). A page is `indexable` if clinically reviewed, or an official listing registered in an indexable country. Published applications count toward the threshold of the applicant's country and are indexable with it; every page still says they are not approvals. An official-listing generic (drug page) also needs clinical content of its own: an overview, or a publicly visible dose or safety note; otherwise it only repeats its product pages, which are indexed instead. Drug pages leave out empty Overview/Dosing/Safety sections. Non-indexable pages stay reachable, get `noindex` and are left out of the sitemap. Report: admin panel > Country coverage, `GET /api/v1/staff/country-coverage/`.
+`Country.index_mode` (auto/never/always), `index_min_registrations` (default 300), `index_min_provenance_pct` (default 95). A page is `indexable` if clinically reviewed, or an official listing registered in an indexable country. Published applications count toward the threshold of the applicant's country and are indexable with it; every page labels them "Application", with a (?) that says it is not an approval. An official-listing generic (drug page) also needs clinical content of its own: an overview, or a publicly visible dose or safety note; otherwise it only repeats its product pages, which are indexed instead. Drug pages leave out empty Overview/Dosing/Safety sections. Non-indexable pages stay reachable, get `noindex` and are left out of the sitemap. Report: admin panel > Country coverage, `GET /api/v1/staff/country-coverage/`.
 
 ## Search
 Zero-result searches are counted (normalised text + counter only, no user data; `SearchMiss`). Admin panel > Failed searches. Matching covers generic, synonym, ingredient, brand and company, ignores form/strength/salt words, falls back to typo suggestions, popular generics and countries.

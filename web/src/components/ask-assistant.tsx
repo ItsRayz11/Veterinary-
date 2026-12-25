@@ -49,7 +49,7 @@ export function AskAssistant() {
         <Link href="/login?next=/ask" className="underline">
           Sign in
         </Link>{" "}
-        to ask questions about reviewed drug records.
+        to ask questions about our drug records.
       </Alert>
     );
 
@@ -88,9 +88,8 @@ export function AskAssistant() {
           </div>
         )}
         {result?.status === "no_reviewed_data" && (
-          <EmptyState title="No reviewed record matches this question.">
-            The assistant only answers about drugs that have reviewed records. Try the generic name
-            of the drug, or use search.
+          <EmptyState title="No record answers this question yet.">
+            Try the generic name of the drug, or use search.
           </EmptyState>
         )}
         {result?.status === "unverified" && (
@@ -106,7 +105,7 @@ export function AskAssistant() {
         )}
         {result?.status === "unavailable" && (
           <Alert tone="info" title="The assistant is not switched on">
-            These reviewed records match your question:
+            These records match your question:
           </Alert>
         )}
         {result?.status === "error" && (

@@ -133,14 +133,14 @@ export default async function SpeciesPage({ params }: PageProps<"/species/[slug]
       {s.generics.length > 0 ? (
         <section aria-labelledby="doses" className="space-y-2">
           <h2 id="doses" className="flex items-center gap-1 font-semibold">
-            Reviewed dose references
+            Dose references
             <HelpTip label="About species dosing">
               Drugs appear here only when a sourced, veterinarian-reviewed dose exists for {s.name}.
               Doses are never copied from another species or inferred from a drug name.
             </HelpTip>
           </h2>
           <DataTable
-            caption={`Drugs with reviewed doses for ${s.name}`}
+            caption={`Drugs with doses for ${s.name}`}
             rows={s.generics.length}
             columns={["Drug", "Class", "Doses"]}
           >

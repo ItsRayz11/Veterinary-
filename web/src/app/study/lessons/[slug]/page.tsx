@@ -44,9 +44,8 @@ export default async function LessonPage({ params }: PageProps<"/study/lessons/[
       />
       <PageTitle category="lessons">{l.title}</PageTitle>
       <p className="text-sm text-muted">
-        {l.subject} · {l.topic}
+        {l.subject} · {l.topic} <StatusLine status={l.status} what="lesson" />
       </p>
-      <StatusLine status={l.status} />
       <div className="space-y-3 text-sm leading-relaxed">
         {l.body
           .split(/\n\s*\n/)

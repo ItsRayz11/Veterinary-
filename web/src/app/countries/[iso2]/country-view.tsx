@@ -33,7 +33,7 @@ export async function generateMetadata({
     description: c.product_count
       ? `${c.product_count} veterinary products listed for ${c.name}${
           c.regulator ? `, with regulator ${c.regulator}` : ""
-        }. Imported entries are labelled until reviewed.`
+        }.`
       : `The veterinary product list for ${c.name} is in preparation.`,
     alternates: { canonical: `/countries/${c.iso2}` },
     robots: { index: c.coverage?.indexable ?? false },

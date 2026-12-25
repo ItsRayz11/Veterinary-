@@ -5,7 +5,7 @@ import { Breadcrumbs } from "@/components/ui/primitives";
 
 export const metadata: Metadata = {
   title: "Drug interaction checker",
-  description: "Check reviewed interactions between veterinary drugs.",
+  description: "Check documented interactions between veterinary drugs.",
   alternates: { canonical: "/interactions" },
 };
 

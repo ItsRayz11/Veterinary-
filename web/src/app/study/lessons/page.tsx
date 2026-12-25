@@ -29,9 +29,7 @@ export default async function LessonsPage() {
       <Breadcrumbs items={[{ label: "Study", href: "/study" }, { label: "Lessons" }]} />
       <PageTitle category="lessons">Lessons</PageTitle>
       {rows.length === 0 ? (
-        <EmptyState title="No reviewed lessons yet.">
-          Lessons are published only after editors add sources and a reviewer approves them.
-        </EmptyState>
+        <EmptyState title="No lessons yet.">Lessons appear here as they are published.</EmptyState>
       ) : (
         [...bySubject.entries()].map(([subject, items]) => (
           <section key={subject} aria-label={subject} className="space-y-1">

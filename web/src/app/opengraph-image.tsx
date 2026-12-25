@@ -9,8 +9,6 @@ const BG = "#f6f7f7";
 const TEXT = "#121a1c";
 const TEXT_2 = "#3e4b51";
 const PRIMARY = "#0b6e6e";
-const OK = "#1b7a3d";
-const WARN = "#8a5a00";
 
 export default function OpengraphImage() {
   return new ImageResponse(
@@ -39,18 +37,7 @@ export default function OpengraphImage() {
           Veterinary drug reference
         </div>
         <div style={{ fontSize: 36, color: TEXT_2, maxWidth: 900 }}>
-          Generics, brands and manufacturers by country, with the source and review status of every
-          clinical statement
-        </div>
-      </div>
-      <div style={{ display: "flex", gap: 40, fontSize: 28, color: TEXT_2 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <div style={{ width: 18, height: 18, borderRadius: 9, background: OK }} />
-          Clinically reviewed
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <div style={{ width: 18, height: 18, borderRadius: 9, border: `3px solid ${WARN}` }} />
-          Imported, not yet reviewed
+          Generics, brands and manufacturers by country, with the source of every clinical statement
         </div>
       </div>
     </div>,
