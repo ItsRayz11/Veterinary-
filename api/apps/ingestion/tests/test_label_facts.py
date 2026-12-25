@@ -133,6 +133,8 @@ def test_two_labels_that_disagree_give_no_wording(product, monkeypatch):
         lf.Facts("https://e.org/2", "Four fixture days.", ("https://e.org/p.jpg",), names),
     ]
     monkeypatch.setattr(lf, "us_labels", lambda: iter(rows))
+    # The job reconnects between transactions; here that would close the test's own transaction.
+    monkeypatch.setattr(lf, "close_old_connections", lambda: None)
     lf.run_us()
     assert not WithdrawalStatement.objects.exists()
     assert ProductLabel.objects.get().photos == ["https://e.org/p.jpg"]
