@@ -8,6 +8,9 @@ export const revalidate = 3600;
 
 const API_URL = process.env.API_URL ?? "http://127.0.0.1:8000";
 
+/** Thousands of rows: at the usual 25 a page the cap below would cut them off. */
+const LONG = "?page_size=1000";
+
 interface Page<T> {
   results: T[];
   next: string | null;
@@ -51,12 +54,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     list<{ slug: string }>("/species/"),
     list<{ slug: string }>("/drug-classes/"),
     list<{ iso2: string; indexable?: boolean }>("/countries/"),
-    list<{ slug: string; unverified?: boolean }>("/generics/"),
+    list<{ slug: string; unverified?: boolean }>(`/generics/${LONG}`),
     list<{ slug: string }>("/study/lessons/"),
     list<{ id: number }>("/listings/jobs/"),
     list<{ id: number }>("/listings/scholarships/"),
-    list<{ slug: string; unverified?: boolean }>("/companies/"),
-    list<{ slug: string; unverified?: boolean }>("/products/"),
+    list<{ slug: string; unverified?: boolean }>(`/companies/${LONG}`),
+    list<{ slug: string; unverified?: boolean }>(`/products/${LONG}`),
     list<{ slug: string; status: { is_unverified_import?: boolean } }>("/universities/"),
     list<{ slug: string }>("/articles/"),
   ]);

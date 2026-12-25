@@ -1,6 +1,7 @@
 from django.shortcuts import get_object_or_404
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.generics import ListAPIView
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
@@ -32,7 +33,15 @@ from .serializers import (
 )
 
 
+class SitemapPagination(PageNumberPagination):
+    """The sitemap reads whole lists: `?page_size=1000` keeps that to a few requests."""
+
+    page_size_query_param = "page_size"
+    max_page_size = 1000
+
+
 class GenericList(ListAPIView):
+    pagination_class = SitemapPagination
     permission_classes = [AllowAny]
     serializer_class = GenericListSerializer
 
@@ -47,6 +56,8 @@ class GenericList(ListAPIView):
 class ProductSlugList(ListAPIView):
     """Every publicly listed product, slug only. Feeds the sitemap."""
 
+    pagination_class = SitemapPagination
+
     permission_classes = [AllowAny]
     serializer_class = SlugStampSerializer
 
@@ -58,6 +69,7 @@ class ProductSlugList(ListAPIView):
 
 
 class CompanySlugList(ListAPIView):
+    pagination_class = SitemapPagination
     permission_classes = [AllowAny]
     serializer_class = SlugStampSerializer
 
