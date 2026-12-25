@@ -219,8 +219,7 @@ def test_regenerating_recovery_codes_invalidates_the_old_ones(db):
 # ---------- disabling ----------
 
 
-def test_ordinary_users_can_turn_it_off_with_a_code(db, settings):
-    settings.REQUIRE_STAFF_MFA = True
+def test_ordinary_users_can_turn_it_off_with_a_code(db):
     user, secret, _ = enrolled("plain", role=Role.REGISTERED)
     c = logged_in_client(user)
     assert c.post("/api/v1/auth/mfa/disable/", {"code": "000000"}, format="json").status_code == 400
@@ -230,42 +229,19 @@ def test_ordinary_users_can_turn_it_off_with_a_code(db, settings):
     assert not RecoveryCode.objects.filter(user=user).exists()
 
 
-def test_staff_cannot_turn_it_off_while_it_is_required(db, settings):
-    settings.REQUIRE_STAFF_MFA = True
-    user, secret, _ = enrolled("boss", role=Role.ADMIN)
-    c = logged_in_client(user, verified=True)
-    r = c.post("/api/v1/auth/mfa/disable/", {"code": totp_now(secret, 1)}, format="json")
-    assert r.status_code == 400 and "must keep" in str(r.json())
-    assert TotpDevice.objects.filter(user=user).exists()
-
-
 # ---------- enforcement on the staff API ----------
 
 
 STAFF_URL = "/api/v1/staff/summary/"
 
 
-def test_staff_api_refuses_a_session_that_has_not_passed_two_factor(db, settings):
-    settings.REQUIRE_STAFF_MFA = True
+def test_staff_without_two_factor_are_never_asked_for_it(db):
     for role in (Role.EDITOR, Role.REVIEWER, Role.VET_REVIEWER, Role.MODERATOR, Role.ADMIN):
         user = User.objects.create_user(f"s-{role}", password=PASSWORD, role=role)
-        r = logged_in_client(user).get(STAFF_URL)
-        assert r.status_code == 403 and r.json()["error"]["code"] == "mfa_required", role
-        assert logged_in_client(user, verified=True).get(STAFF_URL).status_code == 200, role
+        assert logged_in_client(user).get(STAFF_URL).status_code == 200, role
 
 
-def test_enforcement_can_be_switched_off_and_never_affects_ordinary_users(db, settings):
-    staff = User.objects.create_user("st", password=PASSWORD, role=Role.EDITOR)
-    settings.REQUIRE_STAFF_MFA = False
-    assert logged_in_client(staff).get(STAFF_URL).status_code == 200
-    settings.REQUIRE_STAFF_MFA = True
-    student = User.objects.create_user("stu", password=PASSWORD, role=Role.STUDENT)
-    assert logged_in_client(student).get(STAFF_URL).status_code == 403  # role, not MFA
-    assert logged_in_client(student).get("/api/v1/auth/me/").status_code == 200
-
-
-def test_two_factor_is_optional_for_staff_by_default(db, settings):
-    assert settings.REQUIRE_STAFF_MFA is False
+def test_staff_who_switched_it_on_are_asked_and_can_switch_it_off(db):
     user, secret, _ = enrolled("opt", role=Role.ADMIN)
     # Someone who switched it on is asked once per sign-in...
     assert logged_in_client(user).get(STAFF_URL).json()["error"]["code"] == "mfa_required"
@@ -277,11 +253,10 @@ def test_two_factor_is_optional_for_staff_by_default(db, settings):
     assert logged_in_client(user).get(STAFF_URL).status_code == 200
 
 
-def test_me_reports_what_the_web_app_needs(db, settings):
-    settings.REQUIRE_STAFF_MFA = True
-    staff = User.objects.create_user("st", password=PASSWORD, role=Role.MODERATOR)
+def test_me_reports_what_the_web_app_needs(db):
+    staff, _, _ = enrolled("st", role=Role.MODERATOR)
     me = logged_in_client(staff).get("/api/v1/auth/me/").json()
-    assert (me["mfa_enabled"], me["mfa_required"], me["mfa_verified"]) == (False, True, False)
+    assert (me["mfa_enabled"], me["mfa_verified"]) == (True, False)
     me = logged_in_client(staff, verified=True).get("/api/v1/auth/me/").json()
     assert me["mfa_verified"] is True
 
@@ -305,57 +280,43 @@ def admin_client(verified=False):
     return c, user
 
 
-def test_admin_redirects_unverified_staff_to_the_two_factor_page(db, settings):
-    settings.REQUIRE_STAFF_MFA = True
-    c, _ = admin_client()
+def admin_with_two_factor():
+    c, user = admin_client()
+    secret = mfa.begin_setup(user)["secret"]
+    assert mfa.confirm_setup(user, totp_now(secret))
+    TotpDevice.objects.filter(user=user).update(last_used_step=0)
+    return c, secret
+
+
+def test_admin_asks_for_the_code_only_when_two_factor_is_on(db):
+    assert admin_client()[0].get("/admin/").status_code == 200
+    c, secret = admin_with_two_factor()
     r = c.get("/admin/")
     assert r.status_code == 302 and r["Location"].startswith(
         "/api/v1/auth/mfa/admin/?next=%2Fadmin%2F"
     )
-    assert admin_client(verified=True)[0].get("/admin/").status_code == 200
+    assert "Verify" in c.get(r["Location"]).content.decode()
+    wrong = c.post("/api/v1/auth/mfa/admin/", {"code": "000000", "next": "/admin/"})
+    assert "not right" in wrong.content.decode()
+    ok = c.post("/api/v1/auth/mfa/admin/", {"code": totp_now(secret, 1), "next": "/admin/"})
+    assert ok.status_code == 302 and ok["Location"] == "/admin/"
+    assert c.get("/admin/").status_code == 200
 
 
-def test_admin_is_untouched_when_two_factor_is_not_required(db, settings):
-    settings.REQUIRE_STAFF_MFA = False
-    assert admin_client()[0].get("/admin/").status_code == 200
+def test_admin_code_page_never_enrols_an_account(db):
+    c, user = admin_client()
+    r = c.get("/api/v1/auth/mfa/admin/?next=/admin/")
+    assert r.status_code == 302 and r["Location"] == "/admin/"
+    assert not TotpDevice.objects.filter(user=user).exists()
 
 
-def test_admin_login_and_logout_pages_stay_reachable(db, settings):
-    settings.REQUIRE_STAFF_MFA = True
-    c, _ = admin_client()
-    assert c.get("/admin/login/").status_code in (200, 302)
-    assert (
-        c.get("/admin/login/").get("Location", "")
-        != "/api/v1/auth/mfa/admin/?next=%2Fadmin%2Flogin%2F"
-    )
+def test_admin_login_and_logout_pages_stay_reachable(db):
+    c, _ = admin_with_two_factor()
+    assert "/mfa/" not in c.get("/admin/login/").get("Location", "")
     assert c.post("/admin/logout/").status_code in (200, 302)
 
 
-def test_admin_page_walks_through_enrolment_then_verification(db, settings):
-    settings.REQUIRE_STAFF_MFA = True
-    c, user = admin_client()
-    page = c.get("/api/v1/auth/mfa/admin/?next=/admin/")
-    html = page.content.decode()
-    assert page.status_code == 200 and "Turn on two-factor" in html
-    secret = mfa._decrypt(TotpDevice.objects.get(user=user).secret)
-    assert secret in html
-    wrong = c.post("/api/v1/auth/mfa/admin/", {"code": "000000", "next": "/admin/"})
-    assert "not right" in wrong.content.decode()
-    done = c.post("/api/v1/auth/mfa/admin/", {"code": totp_now(secret), "next": "/admin/"})
-    assert "recovery codes" in done.content.decode() and mfa.enabled(User.objects.get(pk=user.pk))
-    assert c.get("/admin/").status_code == 200  # this session is now verified
-    # a new session must verify with a code
-    c2 = Client()
-    c2.force_login(user)
-    assert "Verify" in c2.get("/api/v1/auth/mfa/admin/").content.decode()
-    assert c2.get("/admin/").status_code == 302
-    ok = c2.post("/api/v1/auth/mfa/admin/", {"code": totp_now(secret, 1), "next": "/admin/"})
-    assert ok.status_code == 302 and ok["Location"] == "/admin/"
-    assert c2.get("/admin/").status_code == 200
-
-
-def test_admin_page_never_redirects_to_another_site(db, settings):
-    settings.REQUIRE_STAFF_MFA = True
+def test_admin_page_never_redirects_to_another_site(db):
     user, secret, codes = enrolled("adm", role=Role.ADMIN)
     c = Client()
     c.force_login(user)

@@ -101,9 +101,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           register ? "/auth/register" : "/auth/login",
           payload,
         );
-        // A pending second factor replies with only {mfa_required: true}. A signed-in user (which
-        // also carries mfa_required for staff who have not enrolled yet) has an id: let them in so
-        // they can enrol from their account page instead of being asked for a code they cannot have.
+        // Accounts with two-factor on reply with only {mfa_required: true} until the code is entered.
         if (res?.mfa_required && res.id === undefined) {
           setNeedsCode(true);
           return;

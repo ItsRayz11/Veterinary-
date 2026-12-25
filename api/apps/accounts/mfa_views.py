@@ -38,7 +38,6 @@ def _status(request) -> dict:
     user = request.user
     return {
         "enabled": mfa.enabled(user),
-        "required": mfa.required_for(user),
         "verified": mfa.session_passed(request),
         "recovery_codes_left": mfa.remaining_recovery_codes(user) if mfa.enabled(user) else 0,
     }
@@ -106,8 +105,6 @@ def mfa_verify(request):
 @permission_classes([IsAuthenticated])
 @throttle_classes([AuthThrottle])
 def mfa_disable(request):
-    if mfa.required_for(request.user):
-        raise ValidationError({"detail": "Staff accounts must keep two-factor authentication on."})
     _limited(request.user)
     if not mfa.disable(request.user, _code(request)):
         lockout.failure(f"mfa:{request.user.pk}")
@@ -142,37 +139,20 @@ def _safe_next(request) -> str:
 
 @login_required(login_url="/admin/login/")
 def mfa_admin_page(request):
-    """Enrol or verify two-factor for a session that signed in through the Django admin form."""
-    user, ctx = request.user, {"next": _safe_next(request), "error": "", "recovery_codes": None}
-    if mfa.session_passed(request) and request.method == "GET":
+    """Ask for the two-factor code of a session that signed in through the Django admin form."""
+    user, ctx = request.user, {"next": _safe_next(request), "error": ""}
+    if not mfa.enabled(user) or (mfa.session_passed(request) and request.method == "GET"):
         return HttpResponseRedirect(ctx["next"])
-    if mfa.enabled(user):
-        ctx["mode"] = "verify"
-        if request.method == "POST":
-            try:
-                _limited(user)
-            except Exception:  # noqa: BLE001 - shown as text, never a stack trace
-                ctx["error"] = "Too many wrong codes. Try again later."
-            else:
-                if mfa.verify(user, _code(request)):
-                    lockout.success(f"mfa:{user.pk}")
-                    request.session["mfa_verified"] = True
-                    return HttpResponseRedirect(ctx["next"])
-                lockout.failure(f"mfa:{user.pk}")
-                ctx["error"] = BAD_CODE
-    else:
-        ctx["mode"] = "setup"
-        device = getattr(user, "totp_device", None)
-        if request.method == "POST" and device is not None:
-            codes = mfa.confirm_setup(user, _code(request))
-            if codes:
+    if request.method == "POST":
+        try:
+            _limited(user)
+        except Exception:  # noqa: BLE001 - shown as text, never a stack trace
+            ctx["error"] = "Too many wrong codes. Try again later."
+        else:
+            if mfa.verify(user, _code(request)):
+                lockout.success(f"mfa:{user.pk}")
                 request.session["mfa_verified"] = True
-                ctx.update(mode="done", recovery_codes=codes)
-            else:
-                ctx["error"] = BAD_CODE
-        if ctx["mode"] == "setup":
-            if device is None or request.method == "GET":
-                ctx.update(mfa.begin_setup(user))
-            else:
-                ctx["secret"] = mfa._decrypt(device.secret)
+                return HttpResponseRedirect(ctx["next"])
+            lockout.failure(f"mfa:{user.pk}")
+            ctx["error"] = BAD_CODE
     return render(request, "accounts/mfa_admin.html", ctx)

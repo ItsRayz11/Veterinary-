@@ -8,7 +8,6 @@ import { notifyAuthChanged } from "@/lib/use-user";
 
 interface Status {
   enabled: boolean;
-  required: boolean;
   verified: boolean;
   recovery_codes_left: number;
 }
@@ -104,10 +103,8 @@ export function SecuritySettings() {
       {!status.enabled && !setup && (
         <>
           <p className="text-sm text-muted">
-            {status.required
-              ? "Required for staff accounts. "
-              : "Optional. Asks for a code from your phone each time you sign in. "}
-            Works with Google Authenticator, Authy, Microsoft Authenticator and 1Password.
+            Optional. Asks for a code from your phone each time you sign in. Works with Google
+            Authenticator, Authy, Microsoft Authenticator and 1Password.
           </p>
           <Button loading={busy} onClick={start}>
             Set up two-factor
@@ -169,26 +166,27 @@ export function SecuritySettings() {
               Make new recovery codes
             </Button>
           </form>
-          {!status.required && (
-            <form
-              onSubmit={withCode("/auth/mfa/disable", (r) => setStatus(r))}
-              className="space-y-2"
-              noValidate
+          <form
+            onSubmit={withCode("/auth/mfa/disable", (r) => setStatus(r))}
+            className="space-y-2"
+            noValidate
+          >
+            <Field
+              id="mfa-off"
+              label="Turn off (enter a current code or a recovery code to confirm)"
             >
-              <Field id="mfa-off" label="Turn off (enter a current code to confirm)">
-                <TextInput
-                  id="mfa-off"
-                  name="code"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  required
-                />
-              </Field>
-              <Button variant="danger" type="submit" loading={busy}>
-                Turn off two-factor
-              </Button>
-            </form>
-          )}
+              <TextInput
+                id="mfa-off"
+                name="code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                required
+              />
+            </Field>
+            <Button variant="danger" type="submit" loading={busy}>
+              Turn off two-factor
+            </Button>
+          </form>
         </div>
       )}
     </section>

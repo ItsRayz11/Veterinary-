@@ -11,7 +11,7 @@ class StaffMFAMiddleware:
     """A staff account with two-factor on may only use the admin after passing it.
 
     The admin has its own password form, so a session can exist without the second factor;
-    this sends it to a small server-rendered page to verify (or enrol, if required) first.
+    this sends it to a small server-rendered page to enter the code first.
     """
 
     def __init__(self, get_response):

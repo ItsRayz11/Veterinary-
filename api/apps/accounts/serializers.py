@@ -11,19 +11,15 @@ SELF_SERVE_ROLES = (Role.REGISTERED, Role.STUDENT, Role.PROFESSIONAL)
 
 class UserSerializer(serializers.ModelSerializer):
     mfa_enabled = serializers.SerializerMethodField()
-    mfa_required = serializers.SerializerMethodField()
     mfa_verified = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ("id", "username", "email", "role", "mfa_enabled", "mfa_required", "mfa_verified")
+        fields = ("id", "username", "email", "role", "mfa_enabled", "mfa_verified")
         read_only_fields = fields
 
     def get_mfa_enabled(self, user):
         return mfa.enabled(user)
-
-    def get_mfa_required(self, user):
-        return mfa.required_for(user)
 
     def get_mfa_verified(self, user):
         request = self.context.get("request")
