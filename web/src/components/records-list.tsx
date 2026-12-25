@@ -76,6 +76,7 @@ export function RecordsList() {
   async function act(fn: () => Promise<unknown>) {
     try {
       await fn();
+      setError(null);
       reload();
     } catch {
       setError("That did not work. Please try again.");
@@ -191,6 +192,7 @@ function RecordCard({
   act: (fn: () => Promise<unknown>) => Promise<void>;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const [moving, setMoving] = useState(false);
   const due = !!r.remind_on && !r.done_at && r.remind_on <= today();
   const facts = [r.animal, r.species_name, r.age, r.weight].filter(Boolean).join(" · ");
   const url = `/my/records/${r.id}/`;
@@ -222,6 +224,31 @@ function RecordCard({
           {!!r.repeat_every && !r.done_at && r.repeat_left !== 0 && `, then ${every(r)}`}
         </p>
       )}
+      {moving && (
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const remind_on = String(new FormData(e.currentTarget).get("remind_on"));
+            void act(() => apiSend("PATCH", url, { remind_on })).then(() => setMoving(false));
+          }}
+        >
+          <div className="min-w-0 flex-1 basis-40">
+            <TextInput
+              id={`move-${r.id}`}
+              name="remind_on"
+              type="date"
+              required
+              aria-label={`Reminder date for ${r.title}`}
+              defaultValue={r.remind_on ?? ""}
+            />
+          </div>
+          <Button type="submit">Save date</Button>
+          <Button type="button" variant="secondary" onClick={() => setMoving(false)}>
+            Cancel
+          </Button>
+        </form>
+      )}
       <div className="mt-auto flex flex-wrap gap-2">
         {r.remind_on && (
           <Button
@@ -229,6 +256,11 @@ function RecordCard({
             onClick={() => act(() => apiSend("PATCH", url, { done: !r.done_at }))}
           >
             {r.done_at ? "Not done" : "Mark done"}
+          </Button>
+        )}
+        {!r.done_at && !moving && !confirming && (
+          <Button variant="secondary" onClick={() => setMoving(true)}>
+            {r.remind_on ? "Change date" : "Remind me"}
           </Button>
         )}
         {confirming ? (

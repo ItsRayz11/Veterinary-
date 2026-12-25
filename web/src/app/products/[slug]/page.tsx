@@ -3,10 +3,12 @@ import Link from "next/link";
 import { apiGet, type Prices, type ProductDetail } from "@/lib/api";
 import { JsonLd } from "@/components/json-ld";
 import { SITE_URL } from "@/lib/site";
+import { parseStated } from "@/lib/stated";
 import { SourcesList } from "@/components/sources-list";
 import { PriceTrends } from "@/components/price-trends";
 import { PriceComparison, RetailerOffers } from "@/components/market-prices";
 import { PriceSubmitForm } from "@/components/price-submit-form";
+import { StatedFacts } from "@/components/stated-facts";
 import { StatusLine } from "@/components/status-line";
 import { ProvenanceList } from "@/components/official-listing";
 import { ProductArt } from "@/components/ui/product-art";
@@ -37,6 +39,9 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
   const p = await apiGet<ProductDetail>(`/products/${slug}/`);
   const prices = await apiGet<Prices>(`/products/${slug}/prices/`);
 
+  const stated = parseStated(p.description);
+  const hasStated = stated.composition.length + stated.facts.length > 0;
+  const hasStructured = p.ingredients.length + p.packs.length > 0;
   const indexable =
     (p.status.indexable ?? !p.status.is_unverified_import) && !p.status.is_development_data;
 
@@ -90,10 +95,12 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
       </header>
 
       <Section id="composition" title="Composition and presentations" category="medicines">
-        {p.ingredients.length + p.packs.length === 0 ? (
+        {!hasStructured && !hasStated && (
           <EmptyState title="Strength and pack sizes are not recorded yet." />
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
+        )}
+        {hasStated && <StatedFacts stated={stated} />}
+        {hasStructured && (
+          <div className={`grid gap-4 sm:grid-cols-2 ${hasStated ? "mt-4" : ""}`}>
             {p.ingredients.length > 0 && (
               <DataTable
                 caption="Active ingredients and strengths"
