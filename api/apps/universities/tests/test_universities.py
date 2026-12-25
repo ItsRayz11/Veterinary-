@@ -192,12 +192,13 @@ def test_api_lists_unreviewed_labelled_and_hides_unlisted(pk, settings):
     assert c.get("/api/v1/universities/hidden/").status_code == 404
 
 
-def test_unreviewed_hidden_when_setting_off(pk, settings):
+def test_imported_schools_are_listed_without_the_catalogue_switch(pk, settings):
     settings.SHOW_UNVERIFIED_IMPORTS = False
     University.objects.create(
         name="UVAS", country=pk, review_status=ReviewStatus.IMPORTED_UNVERIFIED
     )
-    assert APIClient().get("/api/v1/universities/").json()["results"] == []
+    rows = APIClient().get("/api/v1/universities/").json()["results"]
+    assert [r["name"] for r in rows] == ["UVAS"]
 
 
 def test_sitemap_slug_lists(pk, settings):

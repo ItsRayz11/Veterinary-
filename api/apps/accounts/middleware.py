@@ -8,10 +8,10 @@ from . import mfa
 
 
 class StaffMFAMiddleware:
-    """When two-factor is required, a staff session may only use the admin after passing it.
+    """A staff account with two-factor on may only use the admin after passing it.
 
     The admin has its own password form, so a session can exist without the second factor;
-    this sends it to a small server-rendered page to enrol or verify first.
+    this sends it to a small server-rendered page to verify (or enrol, if required) first.
     """
 
     def __init__(self, get_response):
@@ -23,8 +23,7 @@ class StaffMFAMiddleware:
         if (
             request.path.startswith(prefix)
             and not request.path.endswith(("logout/", "login/"))
-            and mfa.required_for(user)
-            and not mfa.session_passed(request)
+            and mfa.needs_code(user, request)
         ):
             return HttpResponseRedirect(
                 "/api/v1/auth/mfa/admin/?" + urlencode({"next": request.get_full_path()})

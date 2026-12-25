@@ -20,7 +20,6 @@ export default async function BooksPage() {
     <div className="space-y-4">
       <Breadcrumbs items={[{ label: "Study", href: "/study" }, { label: "Books" }]} />
       <PageTitle category="study">Textbooks and references</PageTitle>
-      <p className="text-sm text-muted">Links open the publisher&apos;s own site.</p>
       {books.length === 0 ? (
         <EmptyState title="No book references yet." />
       ) : (

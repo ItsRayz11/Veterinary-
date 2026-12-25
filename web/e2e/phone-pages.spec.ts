@@ -4,20 +4,19 @@ import { waitForHydration } from "./helpers";
 test.describe("reference pages on a phone", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  test("a table reads as labelled rows, without sideways scrolling", async ({ page }) => {
+  test("a table reads as two-line rows, without sideways scrolling", async ({ page }) => {
     await page.goto("/species/cattle");
     const table = page.getByRole("table");
     await expect(table).toBeVisible();
     // Still a table to assistive technology, although its rows are laid out as blocks.
     await expect(page.getByRole("columnheader")).toHaveCount(4);
     const second = page.getByRole("row", { name: /FIXTURE-medicine-2 / });
-    const label = (n: number) =>
-      second
-        .getByRole("cell")
-        .nth(n)
-        .evaluate((e) => getComputedStyle(e, "::before").content);
-    expect(await label(1)).toBe('"Class"');
-    expect(await label(2)).toBe('"Products"');
+    // The name on the first line, the other cells together on the line below it.
+    const cells = second.getByRole("cell");
+    const top = (n: number) => cells.nth(n).evaluate((e) => e.getBoundingClientRect().top);
+    expect(await top(1)).toBeGreaterThan(await top(0));
+    expect(Math.abs((await top(2)) - (await top(1)))).toBeLessThan(4);
+    expect((await second.boundingBox())!.height).toBeLessThan(90);
     const overflow = await table.evaluate((e) => {
       const box = e.parentElement!;
       return [box.scrollWidth - box.clientWidth, document.documentElement.scrollWidth - innerWidth];

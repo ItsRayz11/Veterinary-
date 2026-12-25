@@ -18,20 +18,18 @@ interface CountryRow {
   iso2: string;
   name: string;
   registrations?: number;
+  applications?: number;
 }
 
+const size = (c: CountryRow) => c.registrations || c.applications || 0;
+
 export default async function CountriesIndex() {
-  // Countries with a product list first; the API's own order is kept within each group.
-  const rows = (await apiGet<CountryRow[]>("/countries/")).sort(
-    (a, b) => Number(!!b.registrations) - Number(!!a.registrations),
-  );
+  // Longest list first; the API's own order is kept for countries without one.
+  const rows = (await apiGet<CountryRow[]>("/countries/")).sort((a, b) => size(b) - size(a));
   return (
     <div className="space-y-4">
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Countries" }]} />
-      <PageHeader
-        title="Countries"
-        lead="Catalogue records by country. Imported entries are labelled until reviewed."
-      />
+      <PageHeader title="Countries" />
       {rows.length === 0 ? (
         <EmptyState title="No countries available." />
       ) : (
@@ -44,8 +42,8 @@ export default async function CountriesIndex() {
                 category="countries"
                 title={c.name}
                 desc={
-                  c.registrations
-                    ? `${c.registrations.toLocaleString("en")} registrations`
+                  size(c)
+                    ? `${size(c).toLocaleString("en")} ${c.registrations ? "registrations" : "applications"}`
                     : "Product list in preparation"
                 }
                 lead={<Flag iso2={c.iso2} className="h-10 w-14" />}

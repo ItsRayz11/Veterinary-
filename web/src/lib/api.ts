@@ -124,6 +124,8 @@ export interface Brand {
   generic_name: string;
   manufacturer: { name: string; slug: string; country: string };
   countries: string[];
+  /** "application" is a request for registration, never an approval. */
+  listing_kind?: string;
   status: Status;
 }
 

@@ -23,6 +23,7 @@ interface CountryRow {
   iso2: string;
   name: string;
   registrations?: number;
+  applications?: number;
 }
 
 interface ClassRow {
@@ -72,6 +73,12 @@ const TOP_CLASSES = 6;
 const count = (n: number, one: string, many = `${one}s`) =>
   `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
 
+const hasList = (c: CountryRow) => Boolean(c.registrations || c.applications);
+const listSize = (c: CountryRow) =>
+  c.registrations
+    ? count(c.registrations, "registration")
+    : count(c.applications ?? 0, "application");
+
 function Legend({ reviewed, children }: { reviewed: boolean; children: ReactNode }) {
   return (
     <span className="inline-flex items-center gap-2">
@@ -100,8 +107,8 @@ export default async function Home() {
     .filter((c) => !c.parent && c.generic_count > 0)
     .sort((a, b) => b.generic_count - a.generic_count)
     .slice(0, TOP_CLASSES);
-  const live = countries.filter((c) => (c.registrations ?? 0) > 0);
-  const upcoming = countries.filter((c) => !c.registrations);
+  const live = countries.filter(hasList);
+  const upcoming = countries.filter((c) => !hasList(c));
 
   // A section is offered from here only once it has something in it; all stay in the menu.
   const learn: Entry[] = [
@@ -155,11 +162,13 @@ export default async function Home() {
           <div className="max-w-xl space-y-4">
             <p className="text-text-2 sm:text-lg sm:leading-8">
               Generics, brands and makers by country, with the source of every clinical statement.
+              For licensed veterinary professionals; it does not replace clinical judgement or the
+              product label.
             </p>
             <SearchBox />
             <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted">
               <Legend reviewed>Clinically reviewed</Legend>
-              <Legend reviewed={false}>Not yet reviewed</Legend>
+              <Legend reviewed={false}>Official listing or not yet reviewed</Legend>
             </p>
           </div>
         </div>
@@ -226,9 +235,7 @@ export default async function Home() {
                     <Flag iso2={c.iso2} className="h-8 w-12 shrink-0 rounded-[3px]" />
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium">{c.name}</span>
-                      <span className="tabular block text-sm text-muted">
-                        {count(c.registrations ?? 0, "registration")}
-                      </span>
+                      <span className="tabular block text-sm text-muted">{listSize(c)}</span>
                     </span>
                     <ArrowRight
                       size={16}

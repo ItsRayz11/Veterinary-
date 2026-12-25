@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 /** Books shown here before the "All books" link. */
-const TOP_BOOKS = 4;
+const TOP_BOOKS = 8;
 
 /** The calculators students are asked to do by hand most often come first in the registry. */
 const PRACTICE = CALCULATORS.slice(0, 4);
@@ -52,18 +52,13 @@ export default async function StudyPage() {
     },
   ];
   const ready = tools.filter((t) => t.ready);
-  const waiting = [
-    ...(subjects.length ? [] : ["mock exams"]),
-    ...tools.filter((t) => !t.ready).map((t) => t.title.toLowerCase()),
-  ];
 
   return (
     <div className="space-y-10 sm:space-y-12">
       <header className="space-y-2">
         <PageTitle category="study">Study</PageTitle>
         <p className="max-w-xl text-text-2">
-          Free textbooks, calculations to practise, and revision tools built only from reviewed
-          material.
+          Free books to read or download, and calculations to practise.
         </p>
       </header>
 
@@ -71,7 +66,7 @@ export default async function StudyPage() {
         <section aria-labelledby="books-h">
           <SectionHeader
             id="books-h"
-            title="Free to read online"
+            title="Free books"
             action={
               books.length > TOP_BOOKS
                 ? { href: "/study/books", label: `All ${books.length} books` }
@@ -111,12 +106,6 @@ export default async function StudyPage() {
           ))}
         </ul>
       </section>
-
-      {waiting.length > 0 && (
-        <p className="border-t border-border pt-5 text-sm text-muted">
-          In preparation: {waiting.join(", ")}. They open once reviewed, sourced material is ready.
-        </p>
-      )}
     </div>
   );
 }

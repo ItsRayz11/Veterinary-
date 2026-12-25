@@ -23,7 +23,7 @@ BUDGET = {
     "/api/v1/products/dev-enro-1/": 16,  # +2: indexing coverage (cached ids, provenance)
     "/api/v1/products/dev-enro-1/prices/": 4,
     "/api/v1/search/?q=enro": 6,
-    "/api/v1/countries/": 3,
+    "/api/v1/countries/": 4,  # +1: applications per country, one grouped count
     "/api/v1/countries/PK/": 7,  # +1: coverage report, +1: product count for paging
     "/api/v1/species/": 3,
     "/api/v1/species/dog/": 6,

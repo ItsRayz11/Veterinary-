@@ -18,7 +18,7 @@ from django.utils import timezone
 
 from apps.companies.models import Company
 from apps.core.models import AuditLog, ReviewStatus
-from apps.pharma.models import Generic, Product, ProductRegistration
+from apps.pharma.models import Generic, ListingKind, Product, ProductRegistration
 from apps.sources.models import SourceLink
 
 from .models import DataSource
@@ -88,9 +88,36 @@ def promote(source: DataSource, registrations, by, *, reason: str) -> dict:
         Q(manufactured_products__in=products) | Q(marketed_products__in=products),
         review_status=hidden,
     ).distinct()
+    return _publish(
+        (generics, companies, products, ProductRegistration.objects.filter(pk__in=ids)), by, reason
+    )
+
+
+@transaction.atomic
+def publish_applications(country, by, *, reason: str) -> dict:
+    """List a country's applications for registration (DRAP publishes nothing else in the open).
+    They keep `listing_kind=application`, so every page says they are not approvals."""
+    hidden = ReviewStatus.IMPORTED_UNVERIFIED
+    linked = SourceLink.objects.filter(content_type__model="product").values("object_id")
+    products = Product.objects.filter(
+        listing_kind=ListingKind.APPLICATION,
+        manufacturer__country=country,
+        review_status=hidden,
+        is_development_data=False,
+        pk__in=linked,
+    )
+    generics = Generic.objects.filter(products__in=products, review_status=hidden).distinct()
+    companies = Company.objects.filter(
+        manufactured_products__in=products, review_status=hidden
+    ).distinct()
+    return _publish((generics, companies, products), by, reason)
+
+
+def _publish(querysets, by, reason: str) -> dict:
+    hidden = ReviewStatus.IMPORTED_UNVERIFIED
     now = timezone.now()
     counts, audit = {}, []
-    for qs in (generics, companies, products, ProductRegistration.objects.filter(pk__in=ids)):
+    for qs in querysets:
         model = qs.model
         if model not in FACTUAL_MODELS:  # structural guard, see module docstring
             raise RuntimeError(f"{model.__name__} can never be published as an official listing")

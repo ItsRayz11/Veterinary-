@@ -13,12 +13,13 @@ describe("calculator registry (hand-computed)", () => {
     expect([...CALCULATOR_SLUGS].sort()).toEqual(CALCULATORS.map((c) => c.slug).sort());
   });
 
-  it("withdrawal: the period shown is the period used (36.5 h is not shown as 37 h)", () => {
-    const def = bySlug("withdrawal-date")!;
-    const out = def.outputs.find((o) => o.key === "withdrawal_hours")!;
-    const value = def.run({ last_treatment: "2026-01-01T00:00:00Z", withdrawal_hours: "36.5" })
-      .values.withdrawal_hours;
-    expect(value.toDecimalPlaces(out.places ?? 2).toString()).toBe("36.5");
+  it("withdrawal: 1.5 days and 36 hours end at the same moment", () => {
+    const end = (withdrawal_period: string, withdrawal_period_unit: string) =>
+      bySlug("withdrawal-date")!
+        .run({ last_treatment: "2026-01-01T00:00:00Z", withdrawal_period, withdrawal_period_unit })
+        .eligible_from!.toISOString();
+    expect(end("1.5", "days")).toBe("2026-01-02T12:00:00.000Z");
+    expect(end("36", "hours")).toBe(end("1.5", "days"));
   });
 
   it("dilution: 10 -> 2 in 100 mL needs 20 mL stock + 80 mL diluent", () => {
@@ -52,7 +53,8 @@ describe("calculator registry (hand-computed)", () => {
   it("withdrawal: 24 h after a fixed instant", () => {
     const r = bySlug("withdrawal-date")!.run({
       last_treatment: "2026-01-01T00:00:00Z",
-      withdrawal_hours: "24",
+      withdrawal_period: "24",
+      withdrawal_period_unit: "hours",
     });
     expect(r.eligible_from!.toISOString()).toBe("2026-01-02T00:00:00.000Z");
   });

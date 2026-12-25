@@ -264,6 +264,19 @@ def test_enforcement_can_be_switched_off_and_never_affects_ordinary_users(db, se
     assert logged_in_client(student).get("/api/v1/auth/me/").status_code == 200
 
 
+def test_two_factor_is_optional_for_staff_by_default(db, settings):
+    assert settings.REQUIRE_STAFF_MFA is False
+    user, secret, _ = enrolled("opt", role=Role.ADMIN)
+    # Someone who switched it on is asked once per sign-in...
+    assert logged_in_client(user).get(STAFF_URL).json()["error"]["code"] == "mfa_required"
+    c = logged_in_client(user, verified=True)
+    assert c.get(STAFF_URL).status_code == 200
+    # ...and can switch it off again, after which nothing asks for a code.
+    r = c.post("/api/v1/auth/mfa/disable/", {"code": totp_now(secret, 1)}, format="json")
+    assert r.status_code == 200
+    assert logged_in_client(user).get(STAFF_URL).status_code == 200
+
+
 def test_me_reports_what_the_web_app_needs(db, settings):
     settings.REQUIRE_STAFF_MFA = True
     staff = User.objects.create_user("st", password=PASSWORD, role=Role.MODERATOR)

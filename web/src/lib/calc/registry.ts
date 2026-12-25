@@ -1,5 +1,6 @@
 import {
   cri_rate,
+  daysToHours,
   daily_fluid_need,
   dehydration_deficit,
   dilution,
@@ -14,7 +15,9 @@ import {
 export type FieldDef =
   | { name: string; label: string; kind: "number"; hint?: string }
   | { name: string; label: string; kind: "weight"; hint?: string }
-  | { name: string; label: string; kind: "datetime"; hint?: string };
+  | { name: string; label: string; kind: "datetime"; hint?: string }
+  /** A length of time in days (default) or hours; `<name>_unit` holds the choice. */
+  | { name: string; label: string; kind: "period"; hint?: string };
 
 export interface OutputDef {
   key: string;
@@ -91,8 +94,7 @@ export const CALCULATORS: CalcDef[] = [
   {
     slug: "daily-fluid-need",
     title: "Daily fluid volume",
-    description:
-      "Volume per day and per hour for a fluid rate you supply. The rate is not built in; take it from your protocol or source.",
+    description: "Volume per day and per hour from body weight and a fluid rate.",
     fields: [
       { name: "weight", label: "Body weight", kind: "weight" },
       { name: "ml_per_kg_per_day", label: "Fluid rate (mL/kg/day)", kind: "number" },
@@ -199,23 +201,26 @@ export const CALCULATORS: CalcDef[] = [
   {
     slug: "withdrawal-date",
     title: "Withdrawal end date",
-    description:
-      "Earliest date and time for products to enter the food chain. Enter the withdrawal period from the product label or a sourced record for your country.",
+    description: "Earliest release date from the last treatment and the label's withdrawal period.",
     fields: [
       { name: "last_treatment", label: "Last treatment", kind: "datetime" },
       {
-        name: "withdrawal_hours",
-        label: "Withdrawal period (hours)",
-        kind: "number",
-        hint: "Days x 24",
+        name: "withdrawal_period",
+        label: "Withdrawal period",
+        kind: "period",
+        hint: "From the product label",
       },
     ],
-    outputs: [{ key: "withdrawal_hours", label: "Withdrawal period", unit: "h", places: 2 }],
+    outputs: [],
     run: (v) => {
       const when = new Date(v.last_treatment);
       if (Number.isNaN(when.getTime()))
         throw new Error("Last treatment must be a valid date and time.");
-      return withdrawal_end({ last_treatment: when, withdrawal_hours: v.withdrawal_hours });
+      const hours =
+        v.withdrawal_period_unit === "hours"
+          ? v.withdrawal_period
+          : daysToHours(v.withdrawal_period);
+      return withdrawal_end({ last_treatment: when, withdrawal_hours: hours });
     },
   },
 ];

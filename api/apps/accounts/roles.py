@@ -3,7 +3,7 @@
 A user's `role` decides which permission group they belong to; staff roles get `is_staff` so they
 can sign in to /admin/. Superusers keep everything. Reviewers can edit and approve catalogue and
 clinical records but cannot delete them or touch accounts; only the Admin role manages users and
-data sources. Two-factor is still required for every staff account (see mfa.py).
+data sources. Two-factor is optional for staff accounts (see mfa.py).
 """
 
 from django.contrib.auth.models import Group, Permission

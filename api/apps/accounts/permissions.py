@@ -12,7 +12,7 @@ class HasRole(BasePermission):
     def has_permission(self, request, view):
         u = request.user
         allowed = bool(u and u.is_authenticated and (u.is_superuser or u.role in self.roles))
-        if allowed and mfa.required_for(u) and not mfa.session_passed(request):
+        if allowed and mfa.needs_code(u, request):
             raise mfa.MFARequired()
         return allowed
 
@@ -21,7 +21,7 @@ class IsClinicalApprover(BasePermission):
     def has_permission(self, request, view):
         u = request.user
         allowed = bool(u and u.is_authenticated and u.can_approve_clinical)
-        if allowed and mfa.required_for(u) and not mfa.session_passed(request):
+        if allowed and mfa.needs_code(u, request):
             raise mfa.MFARequired()
         return allowed
 

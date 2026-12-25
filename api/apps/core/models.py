@@ -107,8 +107,9 @@ class PublishableQuerySet(models.QuerySet):
         q = models.Q(review_status__in=[s.value for s in PUBLIC_STATUSES])
         if getattr(settings, "SHOW_DEVELOPMENT_DATA", False):
             q |= models.Q(is_development_data=True)
-        if getattr(self.model, "lists_unverified_imports", False) and getattr(
-            settings, "SHOW_UNVERIFIED_IMPORTS", False
+        if getattr(self.model, "always_lists_imports", False) or (
+            getattr(self.model, "lists_unverified_imports", False)
+            and getattr(settings, "SHOW_UNVERIFIED_IMPORTS", False)
         ):
             q |= models.Q(review_status=ReviewStatus.IMPORTED_UNVERIFIED, is_development_data=False)
         return self.filter(q)
@@ -132,6 +133,7 @@ class PublishableModel(TimeStampedModel):
     )
 
     objects = PublishableQuerySet.as_manager()
+    always_lists_imports = False  # plain directory facts (universities), nothing clinical
     lists_unverified_imports = False  # catalogue models set True, see PublishableQuerySet.listed
 
     class Meta:

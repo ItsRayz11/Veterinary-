@@ -125,7 +125,6 @@ export function AskAssistant() {
             ))}
           </ul>
         )}
-        {result && <p className="text-xs text-muted">{result.disclaimer}</p>}
       </div>
     </div>
   );

@@ -1,8 +1,8 @@
 import type { Provenance, Status } from "@/lib/api";
 import { formatDate } from "@/lib/format";
-import { Alert } from "@/components/ui/primitives";
+import { HelpTip } from "@/components/ui/help-tip";
 
-/** Shown on pages built from regulator data that no clinician has reviewed. */
+/** "(?)" beside the status of a record taken from regulator data. */
 export function OfficialListingNotice({
   status,
   listingKind,
@@ -13,22 +13,13 @@ export function OfficialListingNotice({
   what: string;
 }) {
   if (status.tier !== "official_listing") return null;
-  const application = listingKind === "application";
   return (
-    <Alert
-      tone="info"
-      title={
-        application
-          ? "Application for registration, not an approval"
-          : "Official regulatory listing, not clinically reviewed"
-      }
-    >
-      {application
-        ? `This ${what} appears in a regulator's list of applications. An application is not proof of registration or availability. `
-        : `This ${what} is a factual entry from a regulator's public data (name, company, authorisation number, status). `}
-      It has not been reviewed by a clinician and contains no dosing or treatment advice. Check the
-      product label and the regulator before using any medicine.
-    </Alert>
+    <HelpTip label="What official listing means">
+      {listingKind === "application"
+        ? `This ${what} is on a regulator's list of applications for registration. It is not an approval. `
+        : `This ${what} comes from a regulator's public data. `}
+      No clinician has reviewed it, and it gives no dosing advice. Check the product label.
+    </HelpTip>
   );
 }
 

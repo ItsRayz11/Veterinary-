@@ -3,9 +3,9 @@ import Link from "next/link";
 import { CalendarDays, ExternalLink, Globe, MapPin } from "lucide-react";
 import { apiGet, type UniversityDetail } from "@/lib/api";
 import { JsonLd } from "@/components/json-ld";
-import { StatusLine } from "@/components/status-line";
+import { HelpTip } from "@/components/ui/help-tip";
 import { Flag } from "@/components/ui/flag";
-import { Alert, Breadcrumbs, EmptyState, Section } from "@/components/ui/primitives";
+import { Breadcrumbs, Section } from "@/components/ui/primitives";
 import { UniversityImageBox } from "@/components/ui/university-card";
 import { DocumentCard, MetadataBadge, RelatedResources } from "@/components/ui/visual";
 import { SITE_URL } from "@/lib/site";
@@ -64,7 +64,15 @@ export default async function UniversityPage({ params }: PageProps<"/universitie
       <header className="glass overflow-hidden rounded-[var(--radius-xl)]">
         <div className="grid md:grid-cols-[1fr_20rem]">
           <div className="space-y-3 p-5 sm:p-8">
-            <h1 className="text-[30px] sm:text-[40px]">{u.name}</h1>
+            <h1 className="text-[30px] sm:text-[40px]">
+              {u.name}{" "}
+              {u.status.is_unverified_import && (
+                <HelpTip label="About this record">
+                  Imported from Wikipedia and Wikidata, not yet checked by a reviewer. Confirm
+                  programmes, accreditation and admissions on the university&apos;s own website.
+                </HelpTip>
+              )}
+            </h1>
             <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
               <Link
                 href={`/countries/${u.country}`}
@@ -86,7 +94,6 @@ export default async function UniversityPage({ params }: PageProps<"/universitie
                 </span>
               )}
             </p>
-            <StatusLine status={u.status} />
             <div className="flex flex-wrap gap-2 pt-1">
               {u.website && (
                 <a
@@ -151,14 +158,6 @@ export default async function UniversityPage({ params }: PageProps<"/universitie
         )}
       </header>
 
-      {u.status.is_unverified_import && (
-        <Alert tone="warn" title="Imported, not reviewed">
-          This record was imported from Wikipedia and Wikidata and has not been checked by a
-          reviewer. Confirm programmes, accreditation and admissions on the university&apos;s own
-          website.
-        </Alert>
-      )}
-
       {u.summary && (
         <Section id="about" title={`About ${u.name}`} category="universities">
           <p className="max-w-3xl text-sm leading-relaxed">{u.summary}</p>
@@ -179,8 +178,8 @@ export default async function UniversityPage({ params }: PageProps<"/universitie
         </Section>
       )}
 
-      <Section id="papers" title="Past papers and study resources" category="papers">
-        {u.past_papers.length ? (
+      {u.past_papers.length > 0 && (
+        <Section id="papers" title="Past papers and study resources" category="papers">
           <ul className="grid gap-3 sm:grid-cols-2">
             {u.past_papers.map((p) => (
               <li key={p.url}>
@@ -200,12 +199,8 @@ export default async function UniversityPage({ params }: PageProps<"/universitie
               </li>
             ))}
           </ul>
-        ) : (
-          <EmptyState title="No past papers indexed for this university yet.">
-            Papers are linked only with a legal source and licence note.
-          </EmptyState>
-        )}
-      </Section>
+        </Section>
+      )}
 
       <RelatedResources
         items={[

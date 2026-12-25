@@ -1,4 +1,4 @@
-"""Two-factor authentication (TOTP, RFC 6238) for accounts, mandatory for staff in production.
+"""Two-factor authentication (TOTP, RFC 6238) for accounts. Optional, per account.
 
 Design choices:
 - The shared secret is stored encrypted (Fernet). Set MFA_ENCRYPTION_KEY to a dedicated key; if it
@@ -31,12 +31,12 @@ STAFF_ROLES = frozenset({Role.REVIEWER, Role.VET_REVIEWER, Role.EDITOR, Role.MOD
 
 
 class MFARequired(PermissionDenied):
-    """Raised for staff actions when two-factor is required but this session has not passed it."""
+    """Raised for staff actions while this session still owes its two-factor code."""
 
     default_code = "mfa_required"
     default_detail = (
-        "Two-factor authentication is required for staff. Set it up in your account, "
-        "then sign in again."
+        "Two-factor authentication is on for this account. Sign out, sign in again and enter "
+        "your code."
     )
 
 
@@ -50,6 +50,14 @@ def is_staff_user(user) -> bool:
 
 def required_for(user) -> bool:
     return bool(getattr(settings, "REQUIRE_STAFF_MFA", False)) and is_staff_user(user)
+
+
+def needs_code(user, request) -> bool:
+    """Whether a staff session must still enter a code. Only accounts that switched two-factor on
+    are asked (all staff if REQUIRE_STAFF_MFA is set), and once per sign-in."""
+    if not is_staff_user(user) or session_passed(request):
+        return False
+    return required_for(user) or enabled(user)
 
 
 def session_passed(request) -> bool:

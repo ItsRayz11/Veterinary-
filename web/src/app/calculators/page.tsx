@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Breadcrumbs, PageHeader } from "@/components/ui/primitives";
-import { CalculatorCard } from "@/components/ui/visual";
+import { Breadcrumbs } from "@/components/ui/primitives";
+import { CalculatorCard, PageTitle } from "@/components/ui/visual";
 import { CALCULATORS } from "@/lib/calc/registry";
 
 export const metadata: Metadata = {
@@ -28,10 +28,13 @@ export default function CalculatorsIndex() {
   return (
     <div className="space-y-4">
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Calculators" }]} />
-      <PageHeader
-        title="Calculators"
-        lead="Deterministic calculations. Check every result against the product label."
-      />
+      <PageTitle
+        category="calculators"
+        helpLabel="About the calculators"
+        help="Exact arithmetic on the values you enter. Check every result against the product label."
+      >
+        Calculators
+      </PageTitle>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {ALL.map((c) => (
           <li key={c.href}>

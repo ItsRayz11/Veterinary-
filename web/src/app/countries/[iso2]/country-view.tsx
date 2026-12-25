@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { apiGet, type Brand, type Page, type UniversityBrief } from "@/lib/api";
 import { ProductTable } from "@/components/product-table";
-import { Alert, Breadcrumbs } from "@/components/ui/primitives";
+import { HelpTip } from "@/components/ui/help-tip";
+import { Breadcrumbs } from "@/components/ui/primitives";
 import type { CategoryName } from "@/components/ui/icons";
 import { CountryHero, FeatureCard } from "@/components/ui/visual";
 
@@ -92,19 +93,14 @@ export async function CountryView({
         productCount={c.product_count}
         universityCount={universities?.count}
       />
-      {c.products.some((p) => p.status.is_unverified_import) && (
-        <Alert tone="warn" title="Some entries are imported, not reviewed">
-          Entries marked &ldquo;Imported, not reviewed&rdquo; come from the regulator&apos;s public
-          lists of applications. They are not confirmed registrations and have not been checked by a
-          reviewer.
-        </Alert>
-      )}
-      {c.coverage && !c.coverage.indexable && c.products.length > 0 && (
-        <Alert tone="info" title="This country collection is still being built">
-          Entries come from {c.regulator || "the national regulator"}&apos;s public data and are not
-          clinically reviewed. The collection is not yet complete, so it is kept out of search
-          engines until it is.
-        </Alert>
+      {c.products.length > 0 && c.coverage?.registrations === 0 && (
+        <p className="flex items-center gap-1 text-sm">
+          Applications for registration
+          <HelpTip label="About applications">
+            {c.regulator || "The regulator"} publishes the applications it receives. A product on
+            this list is not approved until the regulator registers it.
+          </HelpTip>
+        </p>
       )}
       {c.products.length === 0 ? (
         <section aria-labelledby="prep-h" className="space-y-4 pt-2">

@@ -15,7 +15,14 @@ from apps.countries.models import Country
 from apps.species.models import Species
 
 from . import selectors
-from .models import DrugClass, Generic, Product, ProductRegistration, RegistrationSpecies
+from .models import (
+    DrugClass,
+    Generic,
+    ListingKind,
+    Product,
+    ProductRegistration,
+    RegistrationSpecies,
+)
 from .serializers import GenericListSerializer, ProductBriefSerializer
 
 COUNTRY_PAGE_SIZE = 50
@@ -183,6 +190,8 @@ def country_detail(request, iso2):
                 review_status=ReviewStatus.IMPORTED_UNVERIFIED,
                 manufacturer__country=country,
             )
+            # An application has no registration, so it belongs to its applicant's country.
+            | Q(listing_kind=ListingKind.APPLICATION, manufacturer__country=country)
         )
         .select_related("generic", "manufacturer__country")
         .prefetch_related(selectors.public_registrations())
