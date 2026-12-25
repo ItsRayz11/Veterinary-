@@ -742,7 +742,7 @@ def bulk_start(request):
     action = str(request.data.get("action", ""))
     if action not in bulk.ACTIONS:
         return Response({"detail": "Unknown action."}, status=http.HTTP_400_BAD_REQUEST)
-    if action == "approve_safe" and not request.user.can_approve_clinical:
+    if action in bulk.SIGN_OFF_ACTIONS and not request.user.can_approve_clinical:
         return Response(
             {"detail": "Only veterinarian reviewers or admins can approve records."},
             status=http.HTTP_403_FORBIDDEN,
@@ -759,7 +759,7 @@ def bulk_start(request):
             status=http.HTTP_409_CONFLICT,
         )
     reason = str(request.data.get("reason", ""))[:300]
-    if action == "approve_safe" and not reason.strip():
+    if action in bulk.SELF_AUDITED and not reason.strip():
         return Response(
             {"detail": "Give a reason; it is recorded in the audit log."},
             status=http.HTTP_400_BAD_REQUEST,

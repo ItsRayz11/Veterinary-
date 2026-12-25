@@ -97,7 +97,7 @@ export function NotificationSettings({
       <p className="text-sm text-muted">
         {state === "unsupported"
           ? "This browser cannot receive notifications. On iPhone and iPad, add the site to the Home Screen first, then open it from there."
-          : "Notifications are not switched on for the site yet (see above)."}
+          : "Notifications are not switched on for the site yet."}
       </p>
     );
   }

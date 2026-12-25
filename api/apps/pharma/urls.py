@@ -1,10 +1,11 @@
 from django.urls import path
 
-from . import browse, views
+from . import browse, dosing, views
 
 urlpatterns = [
     path("generics/", views.GenericList.as_view()),
     path("generics/<slug:slug>/", views.generic_detail),
+    path("generics/<slug:slug>/dosing/", dosing.generic_dosing),
     path("products/", views.ProductSlugList.as_view()),
     path("products/<slug:slug>/", views.product_detail),
     path("companies/", views.CompanySlugList.as_view()),

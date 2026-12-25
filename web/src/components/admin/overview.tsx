@@ -109,10 +109,12 @@ export function Overview({
   summary,
   isModerator,
   go,
+  databaseUrl,
 }: {
   summary: Summary | null;
   isModerator: boolean;
   go: (k: SectionKey) => void;
+  databaseUrl: string;
 }) {
   const [auto, setAuto] = useState<Auto | null | undefined>(undefined);
   useEffect(() => {
@@ -248,6 +250,21 @@ export function Overview({
             </li>
           ))}
         </ul>
+      </section>
+
+      <section aria-label="Database editor" className="card p-4 text-sm">
+        <h2 className="font-semibold">Database editor</h2>
+        <p className="mt-1 text-muted">
+          The page titled “Django administration” is the raw editor behind this panel. You rarely
+          need it: use it to manage users or fix a single field. Sign in there with the same
+          username and password as here.
+        </p>
+        <a
+          href={databaseUrl}
+          className="mt-1 inline-flex min-h-11 items-center text-primary underline"
+        >
+          Open the database editor
+        </a>
       </section>
     </div>
   );

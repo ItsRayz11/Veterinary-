@@ -5,6 +5,7 @@ import { Button, Field, Select, Skeleton, TextInput } from "@/components/ui/form
 import { Modal } from "@/components/ui/modal";
 import { Alert, DataTable, EmptyState, td } from "@/components/ui/primitives";
 import { ClientApiError, apiFetch, apiSend } from "@/lib/client-api";
+import { BulkDialog } from "./bulk-dialog";
 import { ReviewWorkspace } from "./review-workspace";
 
 const STATUSES = [
@@ -50,15 +51,18 @@ export function useList<T>(path: string) {
 export function ListShell<T>({
   list,
   empty,
+  hint,
   children,
 }: {
   list: { rows: T[] | null; error: string | null };
   empty: string;
+  /** What fills this list, so an empty section explains itself. */
+  hint?: string;
   children: (rows: T[]) => React.ReactNode;
 }) {
   if (list.error) return <Alert tone="danger">{list.error}</Alert>;
   if (!list.rows) return <Skeleton className="h-24 w-full" />;
-  if (!list.rows.length) return <EmptyState title={empty} />;
+  if (!list.rows.length) return <EmptyState title={empty}>{hint}</EmptyState>;
   return <>{children(list.rows)}</>;
 }
 
@@ -74,6 +78,7 @@ interface QueueItem {
   updated_at: string;
 }
 const PAGE_SIZE = 25;
+const keyOf = (r: QueueItem) => `${r.model}-${r.id}`;
 interface Version {
   date: string;
   by: string | null;
@@ -101,11 +106,20 @@ export function ReviewQueueTab({
   const pages = Math.max(1, Math.ceil((list.count ?? 0) / PAGE_SIZE));
   const [detail, setDetail] = useState<{ model: string; id: number } | null>(null);
   const [target, setTarget] = useState<QueueItem | null>(null);
+  const [picked, setPicked] = useState<Map<string, [string, number]>>(new Map());
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [history, setHistory] = useState<{ label: string; versions: Version[] } | null>(null);
   const [status, setStatus] = useState<string>(STATUSES[1][0]);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const toggle = (r: QueueItem) =>
+    setPicked((m) => {
+      const next = new Map(m);
+      if (!next.delete(keyOf(r))) next.set(keyOf(r), [r.model, r.id]);
+      return next;
+    });
 
   async function submit() {
     if (!target) return;
@@ -190,7 +204,34 @@ export function ReviewQueueTab({
           ))}
         </Select>
       </Field>
-      <ListShell list={list} empty="Nothing waiting for review.">
+      <div className="flex min-h-11 flex-wrap items-center gap-2 text-sm">
+        <Button
+          variant="secondary"
+          disabled={!list.rows?.length}
+          onClick={() =>
+            setPicked((m) => {
+              const next = new Map(m);
+              list.rows?.forEach((r) => next.set(keyOf(r), [r.model, r.id]));
+              return next;
+            })
+          }
+        >
+          Select this page
+        </Button>
+        {picked.size > 0 && (
+          <>
+            <Button onClick={() => setBulkOpen(true)}>Change {picked.size} selected</Button>
+            <Button variant="secondary" onClick={() => setPicked(new Map())}>
+              Clear
+            </Button>
+          </>
+        )}
+      </div>
+      <ListShell
+        list={list}
+        empty="Nothing waiting for review."
+        hint="Imported product facts are checked and published by the daily job. Only records it could not decide, and all doses, come here."
+      >
         {(rows) => (
           <DataTable
             caption="Records waiting for review"
@@ -200,6 +241,15 @@ export function ReviewQueueTab({
               {rows.map((r) => (
                 <tr key={`${r.model}-${r.id}`}>
                   <td className={td}>
+                    <label className="mr-2 inline-flex min-h-11 min-w-8 items-center align-middle sm:min-h-0">
+                      <input
+                        type="checkbox"
+                        className="size-5"
+                        checked={picked.has(keyOf(r))}
+                        onChange={() => toggle(r)}
+                      />
+                      <span className="sr-only">Select {r.label}</span>
+                    </label>
                     {r.label}
                     {r.is_development_data && (
                       <span className="ml-2 rounded bg-warn-bg px-1 text-xs text-warn">
@@ -243,6 +293,18 @@ export function ReviewQueueTab({
           </span>
         </nav>
       )}
+
+      <BulkDialog
+        open={bulkOpen}
+        selection={picked.size ? { kind: "ids", ids: [...picked.values()] } : null}
+        canApprove={canApprove}
+        onClose={() => setBulkOpen(false)}
+        onDone={() => {
+          setPicked(new Map());
+          list.reload();
+          onChanged();
+        }}
+      />
 
       <ReviewWorkspace
         target={detail}
@@ -394,7 +456,11 @@ export function PricesTab({ onChanged }: { onChanged: () => void }) {
   return (
     <div className="space-y-3">
       {error && <Alert tone="danger">{error}</Alert>}
-      <ListShell list={list} empty="No pending price submissions.">
+      <ListShell
+        list={list}
+        empty="No prices waiting."
+        hint="Signed-in visitors can send a price from a product page; it appears here for you to approve."
+      >
         {(rows) => (
           <DataTable
             caption="Pending price submissions"
@@ -500,7 +566,11 @@ export function QuestionReportsTab({ onChanged }: { onChanged: () => void }) {
   return (
     <div className="space-y-3">
       {error && <Alert tone="danger">{error}</Alert>}
-      <ListShell list={list} empty="No open question reports.">
+      <ListShell
+        list={list}
+        empty="No open question reports."
+        hint="Students can report a mistake from inside an exam."
+      >
         {(rows) => (
           <ul className="space-y-2">
             {rows.map((r) => (

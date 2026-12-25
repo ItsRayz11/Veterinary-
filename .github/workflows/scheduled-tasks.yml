@@ -1,7 +1,7 @@
 name: Scheduled tasks
 
 # The daily automation jobs (link checks, feeds, data-source checks, university sync, review pipeline,
-# staff digest). They run here, directly against the production database, instead of as cron calls
+# automatic publishing, reminders, staff digest). They run here, directly against the production database, instead of as cron calls
 # into the API host: a free host should never spend its compute on scheduled work (docs/HOSTING.md).
 # Off until the repository variable SCHEDULED_TASKS_ENABLED is "true" and the secrets DATABASE_URL and
 # SECRET_KEY exist; a manual run needs only the secrets. A failed task fails the run, and GitHub emails
@@ -29,7 +29,7 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       ALLOWED_HOSTS: localhost
       CACHE_URL: dbcache://django_cache
-      # Only the staff digest uses these (web push); without them it skips the push.
+      # Only reminders and the staff digest use these (web push); without them they skip the push.
       VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
       VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
       VAPID_SUBJECT: https://vetsphere.xyz
@@ -43,7 +43,7 @@ jobs:
         env:
           ONLY: ${{ inputs.task }}
         run: |
-          tasks="link-check feeds data-sources universities-sync review-pipeline staff-digest"
+          tasks="link-check feeds data-sources universities-sync review-pipeline autopilot reminders staff-digest"
           [ -n "$ONLY" ] && tasks="$ONLY"
           failed=0
           for t in $tasks; do

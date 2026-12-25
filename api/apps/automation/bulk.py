@@ -2,9 +2,10 @@
 
 Safety model:
   * A bulk action is a loop over the single-record code paths. It has no privileges of its own:
-    approval goes through `apps.core.review.set_review_status` (linked source, sign-off roles,
-    no self-approval, no development data) and is additionally limited to records whose fresh
-    assessment is `safe_batch` (low-risk kind, verified source and licence, complete, no duplicate).
+    every status change goes through `apps.core.review.set_review_status` (linked source, sign-off
+    roles, no self-approval, no development data). "Approve safe records" is additionally limited to
+    records whose fresh assessment is `safe_batch` (low-risk kind, verified source and licence,
+    complete, no duplicate).
   * `preview` changes nothing. `start` freezes the previewed record list into a BulkOperation;
     `step` works through it a few records at a time, so every request fits the platform time
     limit and progress survives a closed browser. Eligibility is re-checked per record at
@@ -16,12 +17,12 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.utils import timezone
 
-from apps.core.models import AuditLog, ReviewStatus
+from apps.core.models import PUBLIC_STATUSES, AuditLog, ReviewStatus
 from apps.core.review import publishable_models, set_review_status
 from apps.sources import linking
-from apps.sources.models import SourceLink
+from apps.sources.models import SourceLink, has_usable_source
 
-from . import assessment, images, r2
+from . import assessment, images, publishing, r2
 from .models import BulkOperation, BulkStatus, ImageAsset, ImageStatus
 
 MAX_TARGETS = 2000
@@ -31,7 +32,20 @@ ACTIONS = {
     "revalidate": ("Re-validate metadata", 40),
     "process_images": ("Process images", 4),
     "approve_safe": ("Approve safe records", 25),
+    "set_listed": ("Publish as official listing", 25),
+    "set_approved": ("Mark as reviewed and publish", 25),
+    "set_recheck": ("Send back for checking", 25),
+    "set_retired": ("Retire (hide)", 25),
 }
+# Direct status changes. Each still goes through set_review_status, one record at a time.
+STATUS_ACTIONS = {
+    "set_listed": ReviewStatus.OFFICIAL_REGULATORY,
+    "set_approved": ReviewStatus.VERIFIED,
+    "set_recheck": ReviewStatus.NEEDS_VERIFICATION,
+    "set_retired": ReviewStatus.DEPRECATED,
+}
+SELF_AUDITED = {"approve_safe", *STATUS_ACTIONS}  # audited by set_review_status
+SIGN_OFF_ACTIONS = {"approve_safe", "set_approved"}  # need a veterinarian reviewer or admin
 APPROVAL_STATUS = ReviewStatus.VERIFIED
 
 
@@ -73,7 +87,29 @@ def _plan(action: str, record, user) -> tuple[bool, str]:
         if getattr(record, "submitted_by_id", None) == user.pk:
             return False, "cannot approve your own submission"
         return True, f"set status to '{APPROVAL_STATUS.label}' (source and licence verified)"
+    if action in STATUS_ACTIONS:
+        return _plan_status(action, record, user)
     raise ValueError("Unknown bulk action.")
+
+
+def _plan_status(action: str, record, user) -> tuple[bool, str]:
+    status = STATUS_ACTIONS[action]
+    if record.review_status == status:
+        return False, f"already '{status.label}'"
+    if action == "set_listed" and not isinstance(record, publishing.FACTUAL_MODELS):
+        return False, "only names, companies, products and registrations can be official listings"
+    if action == "set_approved":
+        if not user.can_approve_clinical:
+            return False, "your role cannot sign off records"
+        if record.is_development_data:
+            return False, "development data can never be signed off"
+        if getattr(record, "submitted_by_id", None) == user.pk:
+            return False, "cannot approve your own submission"
+    if status in PUBLIC_STATUSES and not (
+        has_usable_source(record) or getattr(record, "source_id", None)
+    ):
+        return False, "no source linked"
+    return True, f"set status to '{status.label}'"
 
 
 def preview(action: str, targets: list[tuple[str, int]], user) -> dict:
@@ -167,6 +203,11 @@ def _run_one(op: BulkOperation, record) -> tuple[str, str]:
         )
         assessment.assess(record)
         return "ok", f"status set to {APPROVAL_STATUS.value}"
+    if op.action in STATUS_ACTIONS:
+        status = STATUS_ACTIONS[op.action]
+        set_review_status(record, status, op.actor, reason=f"Bulk #{op.pk}: {op.reason}"[:300])
+        assessment.assess(record)
+        return "ok", f"status set to {status.value}"
     raise ValueError("Unknown bulk action.")
 
 
@@ -213,7 +254,7 @@ def step(op: BulkOperation, chunk: int | None = None) -> BulkOperation:
             op.results.append(
                 {"model": model_key, "id": pk, "label": label, "outcome": outcome, "detail": detail}
             )
-        if op.action != "approve_safe":  # approvals are audited by set_review_status itself
+        if op.action not in SELF_AUDITED:
             audit.append(
                 AuditLog(
                     actor=op.actor,

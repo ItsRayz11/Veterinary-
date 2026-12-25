@@ -267,7 +267,7 @@ function StatusView({ isAdmin, show }: { isAdmin: boolean; show: (status: string
           Claude API, last {data.days} days
         </h3>
         {data.calls.length === 0 ? (
-          <EmptyState title="No AI calls yet." />
+          <EmptyState title="No AI calls yet.">They start once an AI key is added.</EmptyState>
         ) : (
           <DataTable
             caption="Claude API calls by step"
@@ -472,7 +472,11 @@ function ItemsView({
         </Button>
       </form>
       {error && <Alert tone="danger">{error}</Alert>}
-      <ListShell list={list} empty="Nothing here yet.">
+      <ListShell
+        list={list}
+        empty="Nothing here yet."
+        hint="Items appear after the first daily run."
+      >
         {(rows) => (
           <ul className="card divide-y divide-border text-sm">
             {rows.map((r) => (

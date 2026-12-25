@@ -39,6 +39,9 @@ export default function AccountPage() {
           <dd className="inline">{user.role}</dd>
         </div>
       </dl>
+      <Link href="/records" className="inline-block text-primary underline">
+        My records and reminders
+      </Link>
       <SecuritySettings />
       <NotificationSettings />
       {STAFF_ROLES.has(user.role) && (

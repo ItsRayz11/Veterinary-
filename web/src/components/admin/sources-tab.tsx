@@ -155,7 +155,7 @@ export function SourcesTab() {
         enabled: true,
         robots_status: "unknown",
       }}
-      intro="Where VetSphere gets its data. Use official APIs, feeds, permitted files, partner feeds or manual uploads only. Nothing here is shown to the public, and imported records always start unreviewed."
+      intro="Where VetSphere gets its data. Use official APIs, feeds, permitted files, partner feeds or manual uploads only. Nothing here is shown to the public, and imported records are checked before they are published."
       fields={FIELDS}
       columns={[
         {

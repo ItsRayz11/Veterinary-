@@ -47,7 +47,11 @@ export function ImportsTab({ onChanged }: { onChanged: () => void }) {
           onChanged();
         }}
       />
-      <ListShell list={list} empty="No imports yet.">
+      <ListShell
+        list={list}
+        empty="No file imports."
+        hint="The official lists import themselves (see Source registry). Use the form above only for a product list you have as a file."
+      >
         {(rows) => (
           <DataTable caption="Import batches" columns={["Batch", "Source", "Rows", "Status", ""]}>
             <tbody>

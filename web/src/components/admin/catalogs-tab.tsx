@@ -52,13 +52,13 @@ const STATUS = [
 
 export function CatalogsTab({ admin }: { admin: boolean }) {
   return (
-    <div className="space-y-8">
-      <section className="space-y-2" aria-label="Suppliers">
+    <div className="grid items-start gap-6 xl:grid-cols-2">
+      <section className="min-w-0 space-y-2" aria-label="Suppliers">
         <h3 className="font-semibold">Suppliers</h3>
         <CrudSection<Supplier>
           path="/staff/suppliers"
           caption="Suppliers"
-          empty="No supplier applications yet."
+          empty="No suppliers yet. A company applies from the public 3D catalogs page."
           canCreate={false}
           fields={[
             { name: "name", label: "Name" },
@@ -74,7 +74,7 @@ export function CatalogsTab({ admin }: { admin: boolean }) {
         />
       </section>
 
-      <section className="space-y-2" aria-label="3D models">
+      <section className="min-w-0 space-y-2" aria-label="3D models">
         <h3 className="font-semibold">3D models</h3>
         <p className="text-sm text-muted">
           Uploads are scanned on arrival (structure, external links, scripts, compressed-mesh
@@ -84,7 +84,7 @@ export function CatalogsTab({ admin }: { admin: boolean }) {
         <CrudSection<Catalog>
           path="/staff/catalogs-3d"
           caption="3D models"
-          empty="No models uploaded yet."
+          empty="No models yet. A supplier uploads one from the public 3D catalogs page."
           canCreate={false}
           fields={[
             { name: "title", label: "Title" },
@@ -152,7 +152,7 @@ export function CatalogsTab({ admin }: { admin: boolean }) {
         />
       </section>
 
-      <section className="space-y-2" aria-label="Plans">
+      <section className="min-w-0 space-y-2" aria-label="Plans">
         <h3 className="font-semibold">Plans</h3>
         <p className="text-sm text-muted">
           Prices are shown to visitors, but online payment is not switched on: visitors can only
@@ -191,7 +191,7 @@ export function CatalogsTab({ admin }: { admin: boolean }) {
         />
       </section>
 
-      <section className="space-y-2" aria-label="Enquiries">
+      <section className="min-w-0 space-y-2" aria-label="Enquiries">
         <h3 className="font-semibold">Enquiries</h3>
         <CrudSection<Lead>
           path="/staff/leads"

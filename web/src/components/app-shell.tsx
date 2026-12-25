@@ -37,8 +37,10 @@ export const SITE_MAP: { title: string; links: { href: string; label: string }[]
     title: "Tools and study",
     links: [
       { href: "/calculators", label: "Calculators" },
+      { href: "/records", label: "My records" },
       { href: "/study", label: "Study" },
       { href: "/blog", label: "Articles" },
+      { href: "/catalogs-3d", label: "3D catalogs" },
     ],
   },
   {

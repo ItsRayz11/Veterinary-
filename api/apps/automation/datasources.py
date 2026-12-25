@@ -45,12 +45,13 @@ class Importer:
     label: str
     iso2: str  # country the records belong to (resolved from the Country table)
     run: Callable[[bytes], common.Cleaned]
+    min_days: int = 0  # a source read record by record is not re-read more often than this
 
 
 IMPORTERS: dict[str, Importer] = {
     "uk-vmd": Importer("UK VMD Product Information Database", "GB", uk_vmd.clean_snapshot),
     "ca-dpd": Importer("Health Canada Drug Product Database", "CA", ca_dpd.clean_extract),
-    "us-dailymed": Importer("DailyMed animal drug labels", "US", us_dailymed.clean_listing),
+    "us-dailymed": Importer("DailyMed animal drug labels", "US", us_dailymed.clean_listing, 7),
 }
 
 _LAST_UPDATED = re.compile(r'"last_updated"\s*:\s*"([^"]+)"')
@@ -364,13 +365,21 @@ def _sha(text: str) -> str:
 
 def due_for_import() -> list[DataSource]:
     """Importable sources whose publisher file changed (or was never imported)."""
-    return list(
+    sources = (
         DataSource.objects.filter(
             import_enabled=True, terms_confirmed_at__isnull=False, paused=False
         )
         .exclude(importer="")
         .filter(Q(update_available=True) | Q(last_imported_at__isnull=True))
     )
+    now = timezone.now()
+
+    def rested(s: DataSource) -> bool:
+        importer = IMPORTERS.get(s.importer)
+        days = importer.min_days if importer else 0
+        return not (s.last_imported_at and now - s.last_imported_at < timedelta(days=days))
+
+    return [s for s in sources if rested(s)]
 
 
 STALE_AFTER = timedelta(days=14)

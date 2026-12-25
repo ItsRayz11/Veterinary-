@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { SaveRecord } from "@/components/save-record";
 import { Alert } from "@/components/ui/primitives";
 import { Field, Select, TextInput } from "@/components/ui/forms";
 import { CalcError, roundDisplay } from "@/lib/calc/engine";
@@ -129,6 +130,38 @@ export function GenericCalculator({ slug }: { slug: string }) {
               </p>
             </details>
           </div>
+        )}
+        {outcome.kind === "ok" && (
+          <SaveRecord
+            draft={{
+              kind: slug.includes("withdrawal") ? "withdrawal" : "calculation",
+              title: def.title,
+              details: [
+                ...def.fields.map((f): [string, string] => [
+                  f.label,
+                  [
+                    values[f.name],
+                    f.kind === "weight" && (values.weight_unit ?? "kg"),
+                    f.kind === "period" && (values[`${f.name}_unit`] ?? "days"),
+                  ]
+                    .filter(Boolean)
+                    .join(" "),
+                ]),
+                ...def.outputs.map((o): [string, string] => [
+                  o.label,
+                  `${roundDisplay(outcome.r.values[o.key], o.places ?? 2)} ${o.unit}`,
+                ]),
+                ...(outcome.r.eligible_from
+                  ? [
+                      ["Earliest release", outcome.r.eligible_from.toLocaleString()] as [
+                        string,
+                        string,
+                      ],
+                    ]
+                  : []),
+              ],
+            }}
+          />
         )}
       </div>
     </div>
