@@ -50,6 +50,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     products,
     universities,
     articles,
+    indications,
   ] = await Promise.all([
     list<{ slug: string }>("/species/"),
     list<{ slug: string }>("/drug-classes/"),
@@ -62,6 +63,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     list<{ slug: string; unverified?: boolean }>(`/products/${LONG}`),
     list<{ slug: string; status: { is_unverified_import?: boolean } }>("/universities/"),
     list<{ slug: string }>("/articles/"),
+    list<{ slug: string }>("/indications/"),
   ]);
   const paths = [
     "/",
@@ -73,6 +75,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...species.map((s) => `/species/${s.slug}`),
     "/classes",
     ...classes.map((c) => `/classes/${c.slug}`),
+    ...(indications.length ? ["/indications"] : []),
+    ...indications.map((i) => `/indications/${i.slug}`),
     "/countries",
     ...countries.filter((c) => c.indexable).map((c) => `/countries/${c.iso2}`),
     "/interactions",

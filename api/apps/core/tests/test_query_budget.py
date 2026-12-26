@@ -21,14 +21,17 @@ BUDGET = {
     "/api/v1/generics/": 5,  # +1: applications in the coverage report (cached 5 min)
     "/api/v1/generics/enrofloxacin/": 17,  # +1: applications in the coverage report (cached 5 min)
     # +3: indexing coverage (cached ids, provenance, applications), +2: labels, withdrawal wording
-    "/api/v1/products/dev-enro-1/": 19,
+    # +7: other brands (rows, count, registrations, packs), dose species and safety notes, spare 1
+    "/api/v1/products/dev-enro-1/": 26,
     "/api/v1/products/dev-enro-1/prices/": 7,  # +3: exchange rates, shop prices, similar brands
-    "/api/v1/search/?q=enro": 7,  # +1: brand names beside the generics, one query for all
+    # +1: brand names beside the generics, one query for all; +1: conditions
+    "/api/v1/search/?q=enro": 8,
     "/api/v1/countries/": 4,  # +1: applications per country, one grouped count
     "/api/v1/countries/PK/": 8,  # +2: coverage report, +1: product count for paging
     "/api/v1/species/": 3,
     "/api/v1/species/dog/": 6,
     "/api/v1/drug-classes/": 4,
+    "/api/v1/indications/": 2,
     "/api/v1/study/subjects/": 3,
     "/api/v1/study/lessons/": 3,
     "/api/v1/listings/jobs/": 3,

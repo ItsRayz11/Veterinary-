@@ -10,12 +10,14 @@ import { PriceComparison, RetailerOffers } from "@/components/market-prices";
 import { PriceSubmitForm } from "@/components/price-submit-form";
 import { Composition } from "@/components/stated-facts";
 import { ProductPhotos } from "@/components/product-photos";
+import { AlternativeBrands } from "@/components/alternatives";
+import { SaveButton } from "@/components/save-button";
 import { ShopPrices } from "@/components/shop-prices";
 import { StatusLine } from "@/components/status-line";
 import { ProvenanceList } from "@/components/official-listing";
 import { HelpTip } from "@/components/ui/help-tip";
 import { ProductArt } from "@/components/ui/product-art";
-import { MetadataBadge } from "@/components/ui/visual";
+import { MetadataBadge, RelatedResources } from "@/components/ui/visual";
 import { Breadcrumbs, DataTable, EmptyState, Section, td } from "@/components/ui/primitives";
 
 // Built on first visit, then cached and rebuilt at most hourly (on-demand ISR, docs/HOSTING.md).
@@ -54,6 +56,8 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
     : stated.spc
       ? [{ url: stated.spc, name: "Summary of product characteristics (PDF)" }]
       : [];
+  const doseSpecies = p.reference?.dose_species ?? [];
+  const safetyNotes = p.reference?.safety_notes ?? 0;
   const hasPrices =
     prices.current.length + (prices.shops?.length ?? 0) + (prices.similar?.length ?? 0) > 0;
   const indexable =
@@ -117,8 +121,35 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
               ))}
             </div>
           )}
+          <SaveButton
+            item={{ kind: "products", slug: p.slug, name: p.brand_name, note: p.generic_name }}
+          />
         </div>
       </header>
+      {doseSpecies.length + safetyNotes > 0 && (
+        <RelatedResources
+          items={[
+            ...(doseSpecies.length
+              ? [
+                  {
+                    href: `/drugs/${p.generic}#dosing`,
+                    label: `${p.generic_name} doses: ${doseSpecies.join(", ")}`,
+                    category: "calculators" as const,
+                  },
+                ]
+              : []),
+            ...(safetyNotes
+              ? [
+                  {
+                    href: `/drugs/${p.generic}#safety`,
+                    label: `${p.generic_name} safety (${safetyNotes})`,
+                    category: "diseases" as const,
+                  },
+                ]
+              : []),
+          ]}
+        />
+      )}
 
       <Section id="composition" title="Composition and presentations" category="medicines">
         {hasComposition ? (
@@ -230,6 +261,16 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
             </EmptyState>
           ))}
       </Section>
+
+      {p.alternatives && p.alternatives.items.length > 0 && (
+        <Section id="alternatives" title="Alternative brands" category="medicines">
+          <AlternativeBrands
+            data={p.alternatives}
+            generic={p.generic}
+            genericName={p.generic_name}
+          />
+        </Section>
+      )}
 
       <Section id="prices" title="Prices" category="reference">
         <ShopPrices prices={prices} generic={p.generic_name} />

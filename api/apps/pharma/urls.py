@@ -15,5 +15,7 @@ urlpatterns = [
     path("species/<slug:slug>/", browse.species_detail),
     path("drug-classes/", browse.drug_class_list),
     path("drug-classes/<slug:slug>/", browse.drug_class_detail),
+    path("indications/", browse.indication_list),
+    path("indications/<slug:slug>/", browse.indication_detail),
     path("countries/<str:iso2>/", browse.country_detail),
 ]

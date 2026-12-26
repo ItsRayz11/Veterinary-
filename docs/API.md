@@ -13,7 +13,7 @@ Base path `/api/v1/`. The machine-readable contract is the OpenAPI schema at `/a
 ## Endpoint families
 | Family | Examples | Access |
 |---|---|---|
-| Reference | `generics/`, `generics/<slug>/`, `products/<slug>/`, `companies/<slug>/`, `species/`, `species/<slug>/`, `drug-classes/`, `countries/`, `countries/<iso2>/` (products 50 a page: `?page=`, with `product_count` and `pages`), `search/` | public |
+| Reference | `generics/`, `generics/<slug>/`, `products/<slug>/`, `companies/<slug>/`, `species/`, `species/<slug>/`, `drug-classes/`, `indications/`, `indications/<slug>/` (only conditions with a published dose), `countries/`, `countries/<iso2>/` (products 50 a page: `?page=`, with `product_count` and `pages`), `search/` | public |
 | Calculators | `calculators/<name>/` (11 whitelisted pure functions) | public |
 | Interactions and assistant | `interactions/check/?generics=a,b`, `assistant/ask/` | check public; ask needs login |
 | Prices | `products/<slug>/prices/` (history, current, analytics), `products/<slug>/packs/`, `prices/submissions/` | read public; submit needs login |
