@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
+import { indicationList } from "@/lib/indications";
 import { ClassCard } from "@/components/ui/class-photo";
 import { Breadcrumbs, EmptyState, PageHeader } from "@/components/ui/primitives";
+import { RelatedResources } from "@/components/ui/visual";
 
 // Cached and rebuilt at most hourly: crawlers and visitors are served the saved page, so
 // they never wake the API or use function CPU (docs/HOSTING.md).
@@ -34,7 +36,10 @@ function Cards({ rows }: { rows: ClassRow[] }) {
 }
 
 export default async function ClassesIndex() {
-  const rows = await apiGet<ClassRow[]>("/drug-classes/");
+  const [rows, conditions] = await Promise.all([
+    apiGet<ClassRow[]>("/drug-classes/"),
+    indicationList().catch(() => []), // only decides whether one link is shown
+  ]);
   const childrenOf = (slug: string) => rows.filter((r) => r.parent === slug);
   const top = rows.filter((r) => r.parent === null);
   const groups = top.filter((r) => childrenOf(r.slug).length > 0);
@@ -43,6 +48,11 @@ export default async function ClassesIndex() {
     <div className="space-y-8">
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Drug classes" }]} />
       <PageHeader title="Drug classes" />
+      {conditions.length > 0 && (
+        <RelatedResources
+          items={[{ href: "/indications", label: "Browse by condition", category: "diseases" }]}
+        />
+      )}
       {rows.length === 0 ? (
         <EmptyState title="No drug classes available yet." />
       ) : (

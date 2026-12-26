@@ -10,7 +10,13 @@ function loadWorker() {
   const listeners: Record<string, Listener> = {};
   const stores = new Map<string, Map<string, Response>>();
   const fetched: string[] = [];
-  const network = { online: true, delay: 0, status: 200, pages: {} as Record<string, string> };
+  const network = {
+    online: true,
+    delay: 0,
+    status: 200,
+    date: "",
+    pages: {} as Record<string, string>,
+  };
 
   const key = (r: Request | string) =>
     typeof r === "string" ? new URL(r, "https://site.test").href : r.url;
@@ -36,7 +42,10 @@ function loadWorker() {
     if (!network.online) throw new TypeError("offline");
     const path = new URL(url).pathname;
     const body = network.pages[path] ?? `network ${path}`;
-    const res = new Response(body, { status: network.status });
+    const res = new Response(body, {
+      status: network.status,
+      headers: network.date ? { date: network.date } : {},
+    });
     Object.defineProperty(res, "type", { value: "basic" });
     return res;
   };
@@ -218,8 +227,54 @@ describe("service worker", () => {
     expect(await later!.text()).toBe("cached /offline"); // the error page was not cached
   });
 
+  it("copies a medicine page opened inside the site, at most once a day", async () => {
+    const open = () => sw.send("message", { type: "VISITED", urls: ["/drugs/a"] });
+    sw.network.date = new Date().toUTCString();
+    await open();
+    await open();
+    expect(sw.fetched.filter((p) => p === "/drugs/a")).toHaveLength(1);
+    sw.network.online = false;
+    expect(await (await sw.request("/drugs/a"))!.text()).toBe("network /drugs/a");
+
+    const stale = loadWorker();
+    stale.network.date = new Date(Date.now() - 2 * 86_400_000).toUTCString();
+    await stale.send("message", { type: "VISITED", urls: ["/drugs/a"] });
+    await stale.send("message", { type: "VISITED", urls: ["/drugs/a"] });
+    expect(stale.fetched).toHaveLength(2);
+  });
+
+  it("only copies medicine pages when told about a visit", async () => {
+    await sw.send("message", { type: "VISITED", urls: ["/species/dog", "/account", "/drugs/a/b"] });
+    expect(sw.fetched).toEqual([]);
+  });
+
+  it("keeps saved medicines when old pages are trimmed, until they are unsaved", async () => {
+    await sw.send("message", { type: "PRECACHE", urls: ["/calculators"] });
+    await sw.send("message", { type: "KEEP", urls: ["/drugs/kept"] });
+    for (let i = 0; i < 160; i++) await sw.request(`/products/p-${i}`);
+    const pages = sw.stores.get("vetref-pages-v1")!;
+    // Trimming runs just after the answer. 150 visited pages, /calculators and /offline stay.
+    await vi.waitFor(() => expect(pages.size).toBe(152));
+    sw.network.online = false;
+    expect(await (await sw.request("/calculators"))!.text()).toBe("network /calculators");
+    expect(await (await sw.request("/drugs/kept"))!.text()).toBe("network /drugs/kept");
+    expect(await (await sw.request("/products/p-0"))!.text()).toBe("cached /offline");
+    await sw.send("message", { type: "FORGET", urls: ["/drugs/kept"] });
+    expect(await (await sw.request("/drugs/kept"))!.text()).toBe("cached /offline");
+  });
+
+  it("updates the saved copy whenever the page loads again", async () => {
+    sw.network.pages["/drugs/kept"] = "old";
+    await sw.send("message", { type: "KEEP", urls: ["/drugs/kept"] });
+    sw.network.pages["/drugs/kept"] = "new";
+    await (await sw.request("/drugs/kept"))!.text();
+    const saved = sw.stores.get("vetref-saved-v1")!;
+    expect(await [...saved.values()][0].clone().text()).toBe("new");
+  });
+
   it("ignores malformed messages", async () => {
     await sw.send("message", { type: "OTHER" });
+    await sw.send("message", { type: "toString", urls: ["/calculators"] });
     await sw.send("message", undefined);
     await sw.send("message", { type: "PRECACHE", urls: "nope" });
   });

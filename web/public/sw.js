@@ -8,8 +8,11 @@ const VERSION = "v1";
 // "vetref-" (the old working name) stays as the cache prefix so cleanup still finds old caches.
 const STATIC_CACHE = `vetref-static-${VERSION}`;
 const PAGE_CACHE = `vetref-pages-${VERSION}`;
+// Pages of medicines the reader saved: never trimmed, removed only when they unsave them.
+const SAVED_CACHE = `vetref-saved-${VERSION}`;
 const OFFLINE_URL = "/offline";
-const MAX_PAGES = 60;
+const MAX_PAGES = 150;
+const REFRESH_MS = 24 * 60 * 60 * 1000; // a visited page is copied again at most once a day
 const NAV_TIMEOUT_MS = 4000;
 
 // Public, read-only content that is safe to keep for offline use.
@@ -23,6 +26,8 @@ const CACHEABLE_PAGES = [
   /^\/classes(\/|$)/,
   /^\/countries(\/|$)/,
   /^\/interactions$/,
+  /^\/indications(\/|$)/,
+  /^\/saved$/,
   /^\/study\/(lessons|books)(\/|$)/,
   /^\/offline$/,
 ];
@@ -39,6 +44,11 @@ const NEVER_CACHE = [
   /^\/study\/flashcards/,
   /^\/(jobs|scholarships)\/new/,
 ];
+
+// Opened by a link inside the site, these are worth a copy of their own.
+const MEDICINE_PAGE = /^\/(drugs|products|indications)\/[^/]+$/;
+// Always ready offline, so never trimmed to make room.
+const CORE_PAGE = /^\/(offline$|saved$|calculators(\/|$))/;
 
 const allowedPage = (path) =>
   !NEVER_CACHE.some((r) => r.test(path)) && CACHEABLE_PAGES.some((r) => r.test(path));
@@ -59,7 +69,10 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith("vetref-") && ![STATIC_CACHE, PAGE_CACHE].includes(k))
+            .filter(
+              (k) =>
+                k.startsWith("vetref-") && ![STATIC_CACHE, PAGE_CACHE, SAVED_CACHE].includes(k),
+            )
             .map((k) => caches.delete(k)),
         ),
       )
@@ -69,10 +82,8 @@ self.addEventListener("activate", (event) => {
 
 async function trimPages() {
   const cache = await caches.open(PAGE_CACHE);
-  const keys = await cache.keys();
-  for (const k of keys.slice(0, Math.max(0, keys.length - MAX_PAGES))) {
-    if (!k.url.endsWith(OFFLINE_URL)) await cache.delete(k);
-  }
+  const keys = (await cache.keys()).filter((k) => !CORE_PAGE.test(new URL(k.url).pathname));
+  for (const k of keys.slice(0, Math.max(0, keys.length - MAX_PAGES))) await cache.delete(k);
 }
 
 async function cacheFirst(request) {
@@ -103,11 +114,14 @@ function withTimeout(promise, ms) {
 async function networkFirstPage(request) {
   const url = new URL(request.url);
   const cache = await caches.open(PAGE_CACHE);
-  const cached = await cache.match(request);
+  const saved = await caches.open(SAVED_CACHE);
+  const savedCopy = await saved.match(request);
+  const cached = (await cache.match(request)) || savedCopy;
   // Always try the network; a good response refreshes the saved copy even when it arrives late.
   const network = fetch(request).then((res) => {
     if (res.ok && res.type === "basic" && allowedPage(url.pathname)) {
       cache.put(request, res.clone());
+      if (savedCopy) saved.put(request, res.clone());
       trimPages();
     }
     return res;
@@ -140,31 +154,57 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
-// The page tells us which public URLs (the calculators) to keep ready for offline use.
+/** Copies a page and the scripts and styles it needs, so it opens and works offline. */
+async function copyPage(path, cacheNames) {
+  try {
+    const res = await fetch(path, { credentials: "same-origin" });
+    if (!res.ok) return;
+    const html = await res.clone().text();
+    for (const name of cacheNames) await (await caches.open(name)).put(path, res.clone());
+    const assets = await caches.open(STATIC_CACHE);
+    const chunks = new Set(html.match(/\/_next\/static\/[^"'\s)\\]+/g) || []);
+    await Promise.all(
+      [...chunks].map(async (asset) => {
+        if (await assets.match(asset)) return;
+        const r = await fetch(asset);
+        if (r.ok) await assets.put(asset, r);
+      }),
+    );
+  } catch {
+    /* offline or blocked: skip, it will be cached on a normal visit */
+  }
+}
+
+const isRecent = (res) => Date.now() - Date.parse(res.headers.get("date") || "") < REFRESH_MS;
+
+async function visited(path) {
+  if (!MEDICINE_PAGE.test(path)) return;
+  const [page, saved] = await Promise.all(
+    [PAGE_CACHE, SAVED_CACHE].map(async (name) => (await caches.open(name)).match(path)),
+  );
+  if (page && isRecent(page) && (!saved || isRecent(saved))) return;
+  await copyPage(path, saved ? [PAGE_CACHE, SAVED_CACHE] : [PAGE_CACHE]);
+  await trimPages();
+}
+
+const TASKS = {
+  // Public URLs to keep ready for offline use (the calculators).
+  PRECACHE: (path) => copyPage(path, [PAGE_CACHE]),
+  // A medicine page opened by a link inside the site.
+  VISITED: visited,
+  // The reader saved or unsaved a medicine.
+  KEEP: (path) => copyPage(path, [SAVED_CACHE]),
+  FORGET: async (path) => (await caches.open(SAVED_CACHE)).delete(path),
+};
+
 self.addEventListener("message", (event) => {
-  if (!event.data || event.data.type !== "PRECACHE" || !Array.isArray(event.data.urls)) return;
+  const { type, urls } = event.data || {};
+  if (!Object.hasOwn(TASKS, type) || !Array.isArray(urls)) return;
   event.waitUntil(
     (async () => {
-      const pages = await caches.open(PAGE_CACHE);
-      const assets = await caches.open(STATIC_CACHE);
-      for (const path of event.data.urls) {
-        if (typeof path !== "string" || !path.startsWith("/") || !allowedPage(path)) continue;
-        try {
-          const res = await fetch(path, { credentials: "same-origin" });
-          if (!res.ok) continue;
-          const html = await res.clone().text();
-          await pages.put(path, res);
-          const chunks = new Set(html.match(/\/_next\/static\/[^"'\s)\\]+/g) || []);
-          await Promise.all(
-            [...chunks].map(async (asset) => {
-              if (await assets.match(asset)) return;
-              const r = await fetch(asset);
-              if (r.ok) await assets.put(asset, r);
-            }),
-          );
-        } catch {
-          /* offline or blocked: skip, it will be cached on a normal visit */
-        }
+      for (const path of urls) {
+        if (typeof path === "string" && path.startsWith("/") && allowedPage(path))
+          await TASKS[type](path);
       }
     })(),
   );

@@ -31,6 +31,7 @@ export const SITE_MAP: { title: string; links: { href: string; label: string }[]
       { href: "/countries", label: "Countries" },
       { href: "/stores", label: "Find a medicine" },
       { href: "/interactions", label: "Interactions" },
+      { href: "/saved", label: "Saved medicines" },
       { href: "/ask", label: "Ask the reference" },
     ],
   },

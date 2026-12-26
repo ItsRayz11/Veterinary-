@@ -1,6 +1,7 @@
 import {
   Activity,
   BookOpen,
+  Bookmark,
   Bird,
   BriefcaseBusiness,
   Building2,
@@ -47,6 +48,7 @@ export const CATEGORIES = {
   countries: { icon: Flag, tone: "green" },
   companies: { icon: Factory, tone: "teal" },
   regulatory: { icon: Landmark, tone: "teal" },
+  saved: { icon: Bookmark, tone: "teal" },
   search: { icon: Search, tone: "teal" },
   reference: { icon: Stethoscope, tone: "teal" },
   classes: { icon: Layers, tone: "teal" },

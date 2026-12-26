@@ -9,6 +9,7 @@ interface Results {
   generics: { name: string; slug: string; brands?: string[] }[];
   products: { name: string; slug: string; generic: string; manufacturer: string }[];
   companies: { name: string; slug: string }[];
+  indications?: { name: string; slug: string }[];
   did_you_mean: string[];
 }
 
@@ -23,6 +24,7 @@ const GROUPS: { title: string; category: CategoryName }[] = [
   { title: "Generics", category: "medicines" },
   { title: "Brands", category: "vaccines" },
   { title: "Companies", category: "companies" },
+  { title: "Conditions", category: "diseases" },
 ];
 
 export function SearchBox({
@@ -78,7 +80,11 @@ export function SearchBox({
   // Derived, not stored: clearing the box hides stale results without a setState-in-effect.
   const results = q.trim().length >= 2 && !dismissed ? fetched : null;
   const empty =
-    results && !results.generics.length && !results.products.length && !results.companies.length;
+    results &&
+    !results.generics.length &&
+    !results.products.length &&
+    !results.companies.length &&
+    !results.indications?.length;
 
   const groups: Item[][] = results
     ? [
@@ -98,6 +104,11 @@ export function SearchBox({
           href: `/companies/${c.slug}`,
           main: c.name,
           category: GROUPS[2].category,
+        })),
+        (results.indications ?? []).map((i) => ({
+          href: `/indications/${i.slug}`,
+          main: i.name,
+          category: GROUPS[3].category,
         })),
       ]
     : [];
