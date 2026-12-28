@@ -11,6 +11,7 @@ from django.contrib.postgres.search import TrigramSimilarity
 from django.db import connection
 from django.db.models import Count, Q
 
+from apps.clinical.models import DoseRegimen
 from apps.companies.models import Company
 from apps.core.text import normalize_name
 from apps.countries.models import Country
@@ -162,6 +163,17 @@ def brand_names(generic_ids: list[int], each: int = 3) -> dict[int, list[str]]:
     return out
 
 
+def _indications(q: str) -> list[dict]:
+    """Conditions whose name contains every word typed, and that have a public dose."""
+    doses = DoseRegimen.objects.listed().filter(
+        product__isnull=True, generic__in=Generic.objects.listed()
+    )
+    for word in q.split():
+        doses = doses.filter(indication__name__icontains=word)
+    rows = doses.order_by("indication__name").values_list("indication__name", "indication__slug")
+    return [{"name": name, "slug": slug} for name, slug in rows.distinct()[:LIMIT]]
+
+
 def search(query: str) -> dict:
     q = normalize_name(query)
     empty = {
@@ -169,6 +181,7 @@ def search(query: str) -> dict:
         "generics": [],
         "products": [],
         "companies": [],
+        "indications": [],
         "did_you_mean": [],
         "fallback": None,
     }
@@ -196,8 +209,9 @@ def search(query: str) -> dict:
         .order_by("name")[:LIMIT]
     )
     brands = brand_names([g.pk for g in generics])
+    indications = _indications(q)
     did_you_mean, fallback = [], None
-    if not (generics or products or companies):
+    if not (generics or products or companies or indications):
         for probe in dict.fromkeys([core, q]):
             did_you_mean += [g.name for g in _fuzzy_generics(probe) if g.name not in did_you_mean]
             did_you_mean += [n for n in _fuzzy_brands_and_companies(probe) if n not in did_you_mean]
@@ -220,6 +234,7 @@ def search(query: str) -> dict:
             for p in products
         ],
         "companies": [{"name": c.name, "slug": c.slug} for c in companies],
+        "indications": indications,
         "did_you_mean": did_you_mean,
         "fallback": fallback,
     }

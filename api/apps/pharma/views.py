@@ -205,6 +205,8 @@ def product_detail(request, slug):
                 for lb in product.labels.select_related("country").order_by("country__name")
             ],
             "sources": source_payload([(s, "") for s in sources_for(product)]),
+            "alternatives": selectors.alternatives(product),
+            "reference": selectors.generic_reference(product.generic_id),
         }
     )
 

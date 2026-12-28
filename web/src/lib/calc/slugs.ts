@@ -10,4 +10,12 @@ export const CALCULATOR_SLUGS = [
   "cri",
   "flock-water-dose",
   "withdrawal-date",
+  "energy-need",
+  "body-surface-area",
+  "fluid-additive",
+  "potassium-rate",
+  "transfusion-volume",
 ] as const;
+
+/** Calculators with a page of their own; a registry test keeps this in step too. */
+export const SPECIAL_SLUGS = ["dose-calculator", "dose-sheet", "unit-converter"] as const;

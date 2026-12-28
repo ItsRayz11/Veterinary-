@@ -51,6 +51,12 @@ export default async function StudyPage() {
       ready: true, // made in the browser, so it never depends on published content
     },
     {
+      href: "/study/abbreviations",
+      title: "Abbreviations",
+      category: "lessons",
+      ready: true, // part of the site itself
+    },
+    {
       href: "/study/past-papers",
       title: "Past papers",
       category: "papers",

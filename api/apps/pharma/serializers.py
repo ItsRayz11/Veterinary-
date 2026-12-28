@@ -113,6 +113,7 @@ class DoseSerializer(serializers.ModelSerializer):
     species = serializers.CharField(source="species.slug")
     species_name = serializers.CharField(source="species.name")
     indication = serializers.CharField(source="indication.name", default=None)
+    indication_slug = serializers.CharField(source="indication.slug", default=None)
     route = serializers.CharField(source="route.code")
     dose_unit = serializers.CharField(source="dose_unit.code")
     max_single_dose_unit = serializers.CharField(source="max_single_dose_unit.code", default=None)
@@ -128,6 +129,7 @@ class DoseSerializer(serializers.ModelSerializer):
             "species",
             "species_name",
             "indication",
+            "indication_slug",
             "route",
             "country",
             "dose_min",

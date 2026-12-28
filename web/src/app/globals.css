@@ -612,6 +612,11 @@ output {
   }
 }
 @media print {
+  /* The site's own bars and footer have no use on paper. */
+  .chrome-bar,
+  footer {
+    display: none;
+  }
   .settle,
   .bar {
     animation: none;

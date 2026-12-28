@@ -65,6 +65,52 @@ const ART: Record<string, ReactNode> = {
       <path d="M10 19h44M20 4v8M44 4v8M23 31l6 6 12-12" />
     </>
   ),
+  "energy-need": (
+    <>
+      <path d="M10 24h44l-4 14a5 5 0 0 1-5 4H19a5 5 0 0 1-5-4z" />
+      <path d="M17 24c1-7 7-10 12-8 3-6 14-5 15 1 3 0 5 3 5 7" />
+      <path d="M26 33h12" />
+    </>
+  ),
+  "body-surface-area": (
+    <>
+      <rect x="12" y="6" width="36" height="36" rx="4" />
+      <path d="M12 18h36M12 30h36M24 6v36M36 6v36" />
+      <path d="M54 6v36M51 9l3-3 3 3M51 39l3 3 3-3" />
+    </>
+  ),
+  "fluid-additive": (
+    <>
+      <rect x="10" y="6" width="24" height="30" rx="6" />
+      <path d="M22 36v8M15 22c3 2 4 2 7 0s4-2 7 0" />
+      <path d="M48 14v12M42 20h12" />
+    </>
+  ),
+  "potassium-rate": (
+    <>
+      <path d="M4 26h12l4-12 7 24 6-18 4 6h23" />
+      <circle cx="50" cy="12" r="6" />
+      <path d="M47 12h6M50 9v6" />
+    </>
+  ),
+  "transfusion-volume": (
+    <>
+      <path d="M24 6c-7 9-11 14-11 20a11 11 0 0 0 22 0c0-6-4-11-11-20z" />
+      <path d="M24 21v10M19 26h10" />
+      <path d="M44 32V14M39 19l5-5 5 5M38 40h14" />
+    </>
+  ),
+  "dose-sheet": (
+    <>
+      <rect x="14" y="4" width="36" height="40" rx="5" />
+      <path d="M21 14h3M21 23h3M21 32h3M29 14h14M29 23h14M29 32h9" />
+    </>
+  ),
+  "unit-converter": (
+    <>
+      <path d="M12 16h38M43 9l7 7-7 7M52 34H14M21 27l-7 7 7 7" />
+    </>
+  ),
 };
 
 const FALLBACK = (

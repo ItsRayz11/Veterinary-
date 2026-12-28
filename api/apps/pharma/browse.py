@@ -1,13 +1,14 @@
 """Browse endpoints: species, drug classes and country landing pages (reviewed data only)."""
 
 from django.core.paginator import Paginator
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from apps.clinical.models import DoseRegimen
+from apps.clinical.models import DoseRegimen, Indication
 from apps.core.models import ReviewStatus
 from apps.core.schema import untyped_schema
 from apps.countries.coverage import coverage_report
@@ -194,6 +195,61 @@ def drug_class_detail(request, slug):
                 .distinct()
             ),
         }
+    )
+
+
+def _doses_for_indications():
+    """Public reference doses that state what they are for. Nothing is inferred from free text."""
+    return DoseRegimen.objects.listed().filter(
+        product__isnull=True,
+        indication__isnull=False,
+        generic__in=Generic.objects.listed(),
+    )
+
+
+@untyped_schema
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def indication_list(request):
+    """Conditions with at least one public dose; an empty one is never offered."""
+    return Response(
+        list(
+            _doses_for_indications()
+            .values("indication__name", "indication__slug")
+            .annotate(
+                name=F("indication__name"),
+                slug=F("indication__slug"),
+                generic_count=Count("generic", distinct=True),
+            )
+            .order_by("name")
+            .values("name", "slug", "generic_count")
+        )
+    )
+
+
+@untyped_schema
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def indication_detail(request, slug):
+    indication = get_object_or_404(Indication, slug=slug)
+    rows = (
+        _doses_for_indications()
+        .filter(indication=indication)
+        .order_by("generic__name", "species__sort_order", "species__name")
+        .values_list("generic__slug", "generic__name", "generic__drug_class__name", "species__name")
+    )
+    medicines: dict[str, dict] = {}
+    for generic_slug, name, drug_class, species in rows:
+        m = medicines.setdefault(
+            generic_slug,
+            {"slug": generic_slug, "name": name, "drug_class": drug_class, "species": []},
+        )
+        if species not in m["species"]:
+            m["species"].append(species)
+    if not medicines:
+        raise Http404
+    return Response(
+        {"name": indication.name, "slug": indication.slug, "generics": list(medicines.values())}
     )
 
 

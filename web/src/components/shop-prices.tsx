@@ -68,7 +68,7 @@ export function ShopPrices({ prices, generic }: { prices: Prices; generic: strin
       {similar.length > 0 && (
         <div className="space-y-2">
           <h3 className="flex items-center gap-1 text-sm font-medium">
-            Other brands of {generic}
+            Prices of other brands of {generic}
             <HelpTip label="About other brands">
               Strength, form and pack size can differ, so compare the labels before the prices.
             </HelpTip>

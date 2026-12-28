@@ -35,6 +35,21 @@ def test_dose_calc_exposes_formula_and_steps():
     assert "weight" in r.formula and len(r.steps) == 2 and not r.warnings
 
 
+@pytest.mark.parametrize(
+    ("value", "places", "shown"),
+    [
+        ("0.002", 2, "0.002"),
+        ("0.0012345", 2, "0.00123"),
+        ("0.1", 2, "0.10"),
+        ("0", 2, "0.00"),
+        ("2.2136", 0, "2.21"),
+        ("560.4", 0, "560"),
+    ],
+)
+def test_small_amounts_are_never_shown_as_zero(value, places, shown):
+    assert engine.show_amount(Decimal(value), places) == shown
+
+
 def test_no_float_drift():
     # 0.1 + 0.2 style traps: decimal arithmetic must give exact results
     assert engine.mg_to_ml("0.3", "0.1").values["volume_ml"] == Decimal("3")

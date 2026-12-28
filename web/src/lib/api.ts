@@ -134,6 +134,8 @@ export interface Dose {
   species: string;
   species_name: string;
   indication: string | null;
+  /** Optional: an API that has not been updated yet does not send it. */
+  indication_slug?: string | null;
   route: string;
   country: string | null;
   dose_min: string;
@@ -175,6 +177,19 @@ export interface GenericDetail {
   disclaimer: string;
 }
 
+export interface Alternatives {
+  /** Every other listed brand; `items` holds the first ones only. */
+  total: number;
+  items: {
+    brand_name: string;
+    slug: string;
+    manufacturer: string;
+    listing_kind: string;
+    countries: string[];
+    packs: string[];
+  }[];
+}
+
 export interface ProductDetail extends Brand {
   category: string;
   description: string;
@@ -211,6 +226,10 @@ export interface ProductDetail extends Brand {
   /** The official label's own withdrawal wording, once a veterinarian has checked it. */
   withdrawal_statements?: { country: string; text: string; url: string; status: Status }[];
   labels?: { country: string; url: string; photos: string[]; photo_credit: string }[];
+  /** These two are optional: an API that has not been updated yet does not send them. */
+  alternatives?: Alternatives;
+  /** What the generic's page holds, so links to it never lead to a missing section. */
+  reference?: { dose_species: string[]; safety_notes: number };
   sources: SourceRef[];
 }
 

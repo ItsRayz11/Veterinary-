@@ -62,6 +62,9 @@ GitHub turns off scheduled workflows in a public repository after 60 days withou
 
 ## Rules
 
+- Offline copies cost requests, not CPU: a medicine page opened by a link inside the site is fetched once more
+  for the device, at most once a day per browser, and it is the cached page. Saving a medicine costs one
+  such request. The saved list itself never reaches a server.
 - Do not add `force-dynamic` to a public page. If a page must render per request, say why in a comment
   and make sure its API reads are cached.
 - A page nobody has opened since the last deploy needs the API. If it is asleep the visitor sees the

@@ -22,6 +22,11 @@ CALCULATORS = {
         "drip_rate",
         "cri_rate",
         "drinking_water_dose",
+        "energy_requirement",
+        "body_surface_area",
+        "fluid_additive",
+        "potassium_rate",
+        "transfusion_volume",
     )
 }
 

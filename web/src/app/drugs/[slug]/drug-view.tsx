@@ -6,6 +6,7 @@ import { JsonLd } from "@/components/json-ld";
 import { SITE_URL } from "@/lib/site";
 import { SourcesList } from "@/components/sources-list";
 import { BrandList } from "@/components/brand-list";
+import { SaveButton } from "@/components/save-button";
 import { StatusLine } from "@/components/status-line";
 import { IconChip } from "@/components/ui/icons";
 import { LinkChips, MetadataBadge, RelatedResources } from "@/components/ui/visual";
@@ -122,6 +123,9 @@ export async function DrugView({
         <div className="flex flex-wrap items-center gap-1">
           <StatusLine status={g.status} what="medicine" />
         </div>
+        <SaveButton
+          item={{ kind: "drugs", slug: g.slug, name: g.name, note: g.drug_class ?? undefined }}
+        />
       </header>
       <RelatedResources
         items={[
@@ -195,7 +199,19 @@ export async function DrugView({
                     <th scope="row" className={`${td} font-medium`}>
                       {d.species_name}
                     </th>
-                    <td className={td}>{d.indication ?? "–"}</td>
+                    <td className={td}>
+                      {d.indication && d.indication_slug ? (
+                        <Link
+                          href={`/indications/${d.indication_slug}`}
+                          prefetch={false}
+                          className="underline"
+                        >
+                          {d.indication}
+                        </Link>
+                      ) : (
+                        (d.indication ?? "–")
+                      )}
+                    </td>
                     <td className={td}>{d.route}</td>
                     <td className={td}>
                       {formatDoseRange(d)}

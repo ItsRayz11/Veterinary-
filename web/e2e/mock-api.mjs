@@ -168,6 +168,24 @@ createServer(async (req, res) => {
       generics: [],
     });
 
+  if (url.pathname === "/api/v1/indications/")
+    return json(res, 200, [
+      { name: "FIXTURE condition", slug: "fixture-condition", generic_count: 1 },
+    ]);
+  if (url.pathname === "/api/v1/indications/fixture-condition/")
+    return json(res, 200, {
+      name: "FIXTURE condition",
+      slug: "fixture-condition",
+      generics: [
+        {
+          slug: "fixture-generic",
+          name: "FIXTUROL",
+          drug_class: "FIXTURE class",
+          species: ["Dog", "Cat"],
+        },
+      ],
+    });
+
   // One product with everything the page can show, and one that is only known from a register.
   const product = /^\/api\/v1\/products\/(fixture-(?:full|plain))\/(prices\/)?$/.exec(url.pathname);
   if (product) {
@@ -222,6 +240,32 @@ createServer(async (req, res) => {
       packs: [],
       registrations: [],
       withdrawal_periods: [],
+      alternatives: full
+        ? { total: 0, items: [] }
+        : {
+            total: 14,
+            items: [
+              {
+                brand_name: "FIXTURE full",
+                slug: "fixture-full",
+                manufacturer: "FIXTURE maker",
+                listing_kind: "registered",
+                countries: ["PK"],
+                packs: ["50 mL", "100 mL", "250 mL"].map((s) => `FIXTURE injection ${s}`),
+              },
+              {
+                brand_name: "FIXTURE-with-a-very-long-unbreakable-brand-name-2000",
+                slug: "fixture-long",
+                manufacturer: "FIXTURE maker with a long company name (Private) Limited",
+                listing_kind: "application",
+                countries: [],
+                packs: [],
+              },
+            ],
+          },
+      reference: full
+        ? { dose_species: [], safety_notes: 0 }
+        : { dose_species: ["Dog", "Cat"], safety_notes: 3 },
       ...(full && {
         withdrawal_statements: [
           {

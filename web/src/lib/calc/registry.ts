@@ -1,4 +1,5 @@
 import {
+  body_surface_area,
   cri_rate,
   daysToHours,
   daily_fluid_need,
@@ -6,14 +7,19 @@ import {
   dilution,
   drinking_water_dose,
   drip_rate,
+  energy_requirement,
+  fluid_additive,
   infusion_rate,
+  potassium_rate,
+  transfusion_volume,
   withdrawal_end,
   type CalcResult,
 } from "./engine";
 
 /** Field kinds: plain number, body weight (value + unit), or a date/time. No field has a clinical default. */
 export type FieldDef =
-  | { name: string; label: string; kind: "number"; hint?: string }
+  | { name: string; label: string; kind: "number"; hint?: string; optional?: boolean }
+  | { name: string; label: string; kind: "select"; hint?: string; options: [string, string][] }
   | { name: string; label: string; kind: "weight"; hint?: string }
   | { name: string; label: string; kind: "datetime"; hint?: string }
   /** A length of time in days (default) or hours; `<name>_unit` holds the choice. */
@@ -31,7 +37,10 @@ export interface CalcDef {
   title: string;
   description: string;
   fields: FieldDef[];
+  /** Outputs of optional fields appear only when the result has them. */
   outputs: OutputDef[];
+  /** Where a published formula comes from; shown with the steps. */
+  source?: { label: string; url: string };
   /** Values are raw strings from the form (weight fields also provide `<name>_unit`). */
   run: (v: Record<string, string>) => CalcResult;
 }
@@ -223,6 +232,222 @@ export const CALCULATORS: CalcDef[] = [
       return withdrawal_end({ last_treatment: when, withdrawal_hours: hours });
     },
   },
+  {
+    slug: "energy-need",
+    title: "Energy and food",
+    description: "Resting energy for a dog or cat, the daily need, and grams of food.",
+    fields: [
+      { name: "weight", label: "Body weight", kind: "weight" },
+      {
+        name: "factor",
+        label: "Factor",
+        kind: "number",
+        hint: "Optional. For life stage or illness, from your reference",
+        optional: true,
+      },
+      {
+        name: "food_kcal_per_100g",
+        label: "Food energy (kcal per 100 g)",
+        kind: "number",
+        hint: "Optional. Printed on the food pack",
+        optional: true,
+      },
+    ],
+    outputs: [
+      { key: "rer_kcal", label: "Resting energy", unit: "kcal/day", places: 0 },
+      { key: "daily_kcal", label: "Daily need", unit: "kcal/day", places: 0 },
+      { key: "food_g", label: "Food", unit: "g/day", places: 0 },
+    ],
+    source: {
+      label: "2021 AAHA Nutrition and Weight Management Guidelines",
+      url: "https://www.aaha.org/resources/2021-aaha-nutrition-and-weight-management-guidelines/weight-reduction-in-the-obese-pet/",
+    },
+    run: (v) =>
+      energy_requirement({
+        weight: v.weight,
+        weight_unit: wu(v),
+        factor: v.factor,
+        food_kcal_per_100g: v.food_kcal_per_100g,
+      }),
+  },
+  {
+    slug: "body-surface-area",
+    title: "Body surface area",
+    description: "Square metres from body weight for dogs and cats, and the total of a mg/m² dose.",
+    fields: [
+      {
+        name: "species",
+        label: "Animal",
+        kind: "select",
+        options: [
+          ["dog", "Dog"],
+          ["cat", "Cat"],
+        ],
+      },
+      { name: "weight", label: "Body weight", kind: "weight" },
+      {
+        name: "dose_mg_per_m2",
+        label: "Dose (mg/m²)",
+        kind: "number",
+        hint: "Optional",
+        optional: true,
+      },
+    ],
+    outputs: [
+      { key: "bsa_m2", label: "Body surface area", unit: "m²", places: 3 },
+      { key: "total_mg", label: "Total dose", unit: "mg" },
+    ],
+    source: {
+      label: "MSD Veterinary Manual conversion tables",
+      url: "https://www.msdvetmanual.com/multimedia/table/weight-to-body-surface-area-conversion-for-dogs",
+    },
+    run: (v) =>
+      body_surface_area({
+        species: v.species,
+        weight: v.weight,
+        weight_unit: wu(v),
+        dose_mg_per_m2: v.dose_mg_per_m2,
+      }),
+  },
+  {
+    slug: "fluid-additive",
+    title: "Fluid additive",
+    description: "How much concentrate, such as dextrose, to add to a bag of fluid.",
+    fields: [
+      { name: "bag_volume_ml", label: "Fluid in the bag (mL)", kind: "number" },
+      {
+        name: "stock_conc",
+        label: "Concentrate strength",
+        kind: "number",
+        hint: "Any unit, same as target",
+      },
+      { name: "target_conc", label: "Target strength", kind: "number", hint: "Same unit" },
+    ],
+    outputs: [
+      { key: "add_ml", label: "Add to the full bag", unit: "mL" },
+      { key: "swap_ml", label: "Or remove this much, then add the same", unit: "mL" },
+    ],
+    run: (v) =>
+      fluid_additive({
+        bag_volume_ml: v.bag_volume_ml,
+        stock_conc: v.stock_conc,
+        target_conc: v.target_conc,
+      }),
+  },
+  {
+    slug: "potassium-rate",
+    title: "Potassium rate",
+    description: "Potassium given per kg and hour, checked against the maximum you set.",
+    fields: [
+      { name: "weight", label: "Body weight", kind: "weight" },
+      {
+        name: "potassium_mmol_per_l",
+        label: "Potassium in the fluid (mmol/L)",
+        kind: "number",
+        hint: "Total, with what the fluid already holds. 1 mmol = 1 mEq",
+      },
+      { name: "ml_per_hour", label: "Fluid rate (mL/h)", kind: "number" },
+      {
+        name: "max_mmol_per_kg_h",
+        label: "Your maximum (mmol/kg/h)",
+        kind: "number",
+        hint: "Optional. Adds a warning and the fastest rate",
+        optional: true,
+      },
+    ],
+    outputs: [
+      { key: "mmol_per_kg_h", label: "Potassium given", unit: "mmol/kg/h", places: 3 },
+      { key: "max_ml_per_hour", label: "Fastest rate at your maximum", unit: "mL/h" },
+    ],
+    run: (v) =>
+      potassium_rate({
+        weight: v.weight,
+        weight_unit: wu(v),
+        potassium_mmol_per_l: v.potassium_mmol_per_l,
+        ml_per_hour: v.ml_per_hour,
+        max_mmol_per_kg_h: v.max_mmol_per_kg_h,
+      }),
+  },
+  {
+    slug: "transfusion-volume",
+    title: "Transfusion volume",
+    description: "Donor blood needed to bring a patient's PCV up to a target.",
+    fields: [
+      { name: "weight", label: "Body weight", kind: "weight" },
+      {
+        name: "blood_volume_ml_per_kg",
+        label: "Blood volume (mL/kg)",
+        kind: "number",
+        hint: "For the species, from your reference",
+      },
+      { name: "patient_pcv", label: "Patient PCV (%)", kind: "number" },
+      { name: "target_pcv", label: "Target PCV (%)", kind: "number" },
+      { name: "donor_pcv", label: "Donor PCV (%)", kind: "number", hint: "Of the unit given" },
+    ],
+    outputs: [{ key: "transfusion_ml", label: "Volume to give", unit: "mL", places: 0 }],
+    source: {
+      label: "MSD Veterinary Manual, blood transfusions",
+      url: "https://www.msdvetmanual.com/circulatory-system/blood-groups-and-blood-transfusions-in-dogs-and-cats/blood-transfusions-in-dogs-and-cats",
+    },
+    run: (v) =>
+      transfusion_volume({
+        weight: v.weight,
+        weight_unit: wu(v),
+        blood_volume_ml_per_kg: v.blood_volume_ml_per_kg,
+        target_pcv: v.target_pcv,
+        patient_pcv: v.patient_pcv,
+        donor_pcv: v.donor_pcv,
+      }),
+  },
+];
+
+/** Calculators with a page of their own instead of the generic form. */
+export const SPECIAL = {
+  dose: {
+    slug: "dose-calculator",
+    title: "Dose",
+    description: "mg/kg to total mg and mL",
+  },
+  sheet: {
+    slug: "dose-sheet",
+    title: "Dose sheet",
+    description: "One weight, all your medicines at once, ready to print",
+  },
+  units: {
+    slug: "unit-converter",
+    title: "Unit converter",
+    description: "Weight, volume, temperature, length and laboratory units",
+  },
+} as const;
+
+type Listed = Pick<CalcDef, "slug" | "title" | "description">;
+const pick = (...slugs: string[]): Listed[] =>
+  slugs.map((s) => CALCULATORS.find((c) => c.slug === s)!);
+
+/** The calculators as the index page shows them. A test checks that none is missing. */
+export const CALCULATOR_GROUPS: { title: string; items: Listed[] }[] = [
+  {
+    title: "Medicines",
+    items: [
+      SPECIAL.dose,
+      SPECIAL.sheet,
+      ...pick("dilution", "body-surface-area", "flock-water-dose", "withdrawal-date"),
+    ],
+  },
+  {
+    title: "Fluids, infusions and blood",
+    items: pick(
+      "dehydration-deficit",
+      "daily-fluid-need",
+      "infusion-rate",
+      "drip-rate",
+      "cri",
+      "fluid-additive",
+      "potassium-rate",
+      "transfusion-volume",
+    ),
+  },
+  { title: "Nutrition and units", items: [...pick("energy-need"), SPECIAL.units] },
 ];
 
 export const bySlug = (slug: string) => CALCULATORS.find((c) => c.slug === slug);

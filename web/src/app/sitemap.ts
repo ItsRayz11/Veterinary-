@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { CALCULATORS } from "@/lib/calc/registry";
+import { SPECIAL_SLUGS } from "@/lib/calc/slugs";
 import { SITE_URL } from "@/lib/site";
 
 // Cached and rebuilt at most hourly: crawlers and visitors are served the saved page, so
@@ -50,6 +51,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     products,
     universities,
     articles,
+    indications,
   ] = await Promise.all([
     list<{ slug: string }>("/species/"),
     list<{ slug: string }>("/drug-classes/"),
@@ -62,17 +64,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     list<{ slug: string; unverified?: boolean }>(`/products/${LONG}`),
     list<{ slug: string; status: { is_unverified_import?: boolean } }>("/universities/"),
     list<{ slug: string }>("/articles/"),
+    list<{ slug: string }>("/indications/"),
   ]);
   const paths = [
     "/",
     "/search",
     "/calculators",
-    "/calculators/dose-calculator",
+    ...SPECIAL_SLUGS.map((slug) => `/calculators/${slug}`),
     ...CALCULATORS.map((c) => `/calculators/${c.slug}`),
     "/species",
     ...species.map((s) => `/species/${s.slug}`),
     "/classes",
     ...classes.map((c) => `/classes/${c.slug}`),
+    ...(indications.length ? ["/indications"] : []),
+    ...indications.map((i) => `/indications/${i.slug}`),
     "/countries",
     ...countries.filter((c) => c.indexable).map((c) => `/countries/${c.iso2}`),
     "/interactions",
@@ -80,6 +85,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/study",
     "/study/past-papers",
     "/study/calculation-test",
+    "/study/abbreviations",
     "/study/lessons",
     ...lessons.map((l) => `/study/lessons/${l.slug}`),
     "/study/books",

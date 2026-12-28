@@ -19,7 +19,11 @@ export function DoseView({ sp }: { sp: Record<string, string | string[] | undefi
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <Breadcrumbs
-        items={[{ label: "Home", href: "/" }, { label: "Calculators" }, { label: "Dose" }]}
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Calculators", href: "/calculators" },
+          { label: "Dose" },
+        ]}
       />
       <div className="flex items-center gap-4">
         <span className="tone-teal flex h-16 w-20 shrink-0 items-center justify-center rounded-xl bg-[var(--tone-bg)]">

@@ -11,6 +11,8 @@ interface Results {
   generics: { name: string; slug: string; brands?: string[] }[];
   products: { name: string; slug: string; generic: string; manufacturer: string }[];
   companies: { name: string; slug: string }[];
+  /** Optional: an API that has not been updated yet does not send it. */
+  indications?: { name: string; slug: string }[];
   did_you_mean: string[];
 }
 
@@ -28,7 +30,11 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     }
   }
   const none =
-    results && !results.generics.length && !results.products.length && !results.companies.length;
+    results &&
+    !results.generics.length &&
+    !results.products.length &&
+    !results.companies.length &&
+    !results.indications?.length;
 
   return (
     <div className="space-y-4">
@@ -79,6 +85,14 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
             title="Companies"
             category="companies"
             items={results.companies.map((c) => ({ href: `/companies/${c.slug}`, main: c.name }))}
+          />
+          <Group
+            title="Conditions"
+            category="diseases"
+            items={(results.indications ?? []).map((i) => ({
+              href: `/indications/${i.slug}`,
+              main: i.name,
+            }))}
           />
         </div>
       )}
