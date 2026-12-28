@@ -7,7 +7,7 @@
 
 ## Create the first administrator (secure procedure)
 Run from a trusted machine, never paste the production `DATABASE_URL` into chat or git:
-1. `cd api`, set `DATABASE_URL` (Neon pooled string) and `SECRET_KEY` in your shell only (for example from the Vercel dashboard > veterinaryapi > Settings > Environment Variables).
+1. `cd api`, set `DATABASE_URL` (Neon pooled string) and `SECRET_KEY` in your shell only (for example from the Render dashboard > vetsphere-api > Environment).
 2. `python manage.py createsuperuser` and pick a long unique password.
 3. Sign in at the admin URL; two-factor can be turned on in the account page; store the recovery codes offline.
 4. Create reviewer accounts in Admin > Users and put them in the reviewer group.

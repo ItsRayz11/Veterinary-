@@ -88,7 +88,7 @@ GitHub turns off scheduled workflows in a public repository after 60 days withou
 4. **GitHub**: add repository secrets `DATABASE_URL`, `SECRET_KEY` (and the VAPID keys for the staff
    digest), then set the repository variable `SCHEDULED_TASKS_ENABLED=true`. Start one manual run
    from the Actions tab to check it.
-5. Remove or keep paused the old `veterinaryapi` Vercel project so nothing runs there.
+5. Disconnect any old Vercel project from the repository (its Settings > Git) so nothing runs there.
 
 ## Live setup notes (December 2026)
 
@@ -99,5 +99,6 @@ GitHub turns off scheduled workflows in a public repository after 60 days withou
   point at the same database. When the database changes, update all three.
 - `SECRET_KEY`, `MFA_ENCRYPTION_KEY` and the VAPID keys were replaced in the move. Staff enrol MFA again
   at their next sign-in; recovery codes from before the move no longer work.
-- The old Vercel projects (`veterinary-`, `veterinaryapi`) are still connected to the repository and
-  report failed checks on pull requests. Disconnect them in that team's Git settings or ignore them.
+- The old Vercel projects (`veterinary-`, `veterinaryapi`) were disconnected from the repository on
+  2026-12-28. The live one is `veterinary`, in another team. Commits from before that date keep their
+  "Account is blocked" marks.
