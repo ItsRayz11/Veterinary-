@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import Decimal from "decimal.js";
 import { describe, expect, it } from "vitest";
-import { CalcError, ENGINE, dose_calc, roundDisplay, withdrawal_end } from "./engine";
+import { CalcError, ENGINE, dose_calc, roundDisplay, showAmount, withdrawal_end } from "./engine";
 
 interface Case {
   name: string;
@@ -55,6 +55,18 @@ describe("engine behaviour", () => {
 
   it("rounds half up for display", () => {
     expect(roundDisplay(new Decimal("2.675"), 2)).toBe("2.68");
+  });
+
+  it.each([
+    ["0.002", 2, "0.002"],
+    ["0.0012345", 2, "0.00123"],
+    ["0.1", 2, "0.10"],
+    ["2.675", 2, "2.68"],
+    ["0", 2, "0.00"],
+    ["2.2136", 0, "2.21"],
+    ["560.4", 0, "560"],
+  ])("never shows a small amount as zero: %s to %i places is %s", (value, places, shown) => {
+    expect(showAmount(new Decimal(value), places)).toBe(shown);
   });
 
   it("computes withdrawal end", () => {

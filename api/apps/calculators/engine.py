@@ -1,4 +1,7 @@
-"""Deterministic clinical arithmetic. Pure functions, no Django, no I/O, no clinical constants.
+"""Deterministic clinical arithmetic. Pure functions, no Django, no I/O.
+
+No dose, limit or species rate is built in. The only fixed coefficients are those of two published
+formulas, resting energy and body surface area, each with its source beside it.
 
 Every function takes explicit inputs (rates/concentrations come from the caller, ideally from a
 verified DoseRegimen or the product label), validates them, and returns a CalcResult that exposes
@@ -48,6 +51,14 @@ def positive(value, name: str) -> Decimal:
 
 def round_display(value: Decimal, places: int = 2) -> Decimal:
     return value.quantize(D(1).scaleb(-places), rounding=ROUND_HALF_UP)
+
+
+def show_amount(value: Decimal, places: int = 2) -> str:
+    """Rounded for reading; a small amount keeps three significant digits, never 0.00."""
+    if value != 0 and abs(value) < D(10) ** (1 - places):
+        digits = value.quantize(D(1).scaleb(value.adjusted() - 2), rounding=ROUND_HALF_UP)
+        return f"{digits.normalize():f}"
+    return str(round_display(value, places))
 
 
 def to_kg(weight, unit: str = "kg") -> Decimal:
@@ -107,7 +118,7 @@ def dose_calc(
         cap = positive(max_dose_mg, "Maximum dose")
         if total_mg > cap:
             warnings.append(
-                f"Calculated dose {round_display(total_mg)} mg exceeds the referenced maximum "
+                f"Calculated dose {show_amount(total_mg)} mg exceeds the referenced maximum "
                 f"of {cap} mg. Verify before administering."
             )
     return CalcResult(
@@ -217,6 +228,124 @@ def drinking_water_dose(
             f"{total_mg} mg / {potency} mg/g = {product_g} g product/day",
         ],
         ["Assumes all birds drink the stated water volume; check actual intake."],
+    )
+
+
+def _optional(value) -> bool:
+    return value is None or str(value).strip() == ""
+
+
+# Resting energy: 2021 AAHA Nutrition and Weight Management Guidelines, Box 1.
+RER_COEFFICIENT, RER_EXPONENT = D(70), D("0.75")
+# Body surface area: K in the MSD/Merck Veterinary Manual conversion tables for dogs and cats.
+BSA_K = {"dog": D("10.1"), "cat": D("10.0")}
+FORMULA_PLACES = D("0.000001")  # powers are irrational: both engines round them here
+
+
+def energy_requirement(
+    weight, factor=None, food_kcal_per_100g=None, weight_unit="kg"
+) -> CalcResult:
+    """Resting energy; also the daily need (with a factor) and food weight (with its energy)."""
+    kg = to_kg(weight, weight_unit)
+    rer = (RER_COEFFICIENT * kg**RER_EXPONENT).quantize(FORMULA_PLACES, rounding=ROUND_HALF_UP)
+    values = {"rer_kcal": rer}
+    steps = [f"RER = 70 x {kg}^0.75 = {rer} kcal/day"]
+    daily = rer
+    if not _optional(factor):
+        f = positive(factor, "Factor")
+        daily = rer * f
+        values["daily_kcal"] = daily
+        steps.append(f"Daily need = {rer} x {f} = {daily} kcal/day")
+    if not _optional(food_kcal_per_100g):
+        density = positive(food_kcal_per_100g, "Food energy")
+        values["food_g"] = daily * 100 / density
+        steps.append(f"Food = {daily} x 100 / {density} = {values['food_g']} g/day")
+    return CalcResult(
+        "RER (kcal/day) = 70 x weight (kg)^0.75; daily need = RER x factor", values, steps
+    )
+
+
+def body_surface_area(weight, species, dose_mg_per_m2=None, weight_unit="kg") -> CalcResult:
+    kg = to_kg(weight, weight_unit)
+    k = BSA_K.get(species)
+    if k is None:
+        raise CalcError("Choose dog or cat: the formula is published for these two only.")
+    grams = kg * 1000
+    m2 = (k * grams ** (D(2) / D(3)) / 10000).quantize(FORMULA_PLACES, rounding=ROUND_HALF_UP)
+    values = {"bsa_m2": m2}
+    steps = [f"BSA = {k} x {grams.normalize():f}^(2/3) / 10000 = {m2} m2"]
+    if not _optional(dose_mg_per_m2):
+        rate = positive(dose_mg_per_m2, "Dose rate")
+        values["total_mg"] = m2 * rate
+        steps.append(f"Total dose = {m2} m2 x {rate} mg/m2 = {values['total_mg']} mg")
+    return CalcResult("BSA (m2) = K x weight (g)^(2/3) / 10000", values, steps)
+
+
+def fluid_additive(bag_volume_ml, stock_conc, target_conc) -> CalcResult:
+    """Stock to add to a full bag that holds none of the substance yet (both ways of doing it)."""
+    bag = positive(bag_volume_ml, "Fluid volume")
+    c1, c2 = positive(stock_conc, "Stock concentration"), positive(target_conc, "Target")
+    if c2 >= c1:
+        raise CalcError("Target concentration must be lower than the stock concentration.")
+    add, swap = bag * c2 / (c1 - c2), bag * c2 / c1
+    return CalcResult(
+        "added to the bag: V = bag x C2 / (C1 - C2); "
+        "same volume taken out first: V = bag x C2 / C1",
+        {"add_ml": add, "swap_ml": swap},
+        [
+            f"Added: {bag} x {c2} / ({c1} - {c2}) = {add} mL",
+            f"Taken out first: {bag} x {c2} / {c1} = {swap} mL",
+        ],
+    )
+
+
+def potassium_rate(
+    weight, potassium_mmol_per_l, ml_per_hour, max_mmol_per_kg_h=None, weight_unit="kg"
+) -> CalcResult:
+    """Potassium an animal receives per kg and hour. The maximum is the caller's, never built in."""
+    kg = to_kg(weight, weight_unit)
+    conc = positive(potassium_mmol_per_l, "Potassium in the fluid")
+    rate = positive(ml_per_hour, "Fluid rate")
+    given = conc * rate / 1000 / kg
+    values = {"mmol_per_kg_h": given}
+    steps = [f"{conc} mmol/L x {rate} mL/h / 1000 / {kg} kg = {given} mmol/kg/h"]
+    warnings = []
+    if not _optional(max_mmol_per_kg_h):
+        cap = positive(max_mmol_per_kg_h, "Maximum")
+        values["max_ml_per_hour"] = cap * kg * 1000 / conc
+        steps.append(
+            f"Fastest rate: {cap} x {kg} x 1000 / {conc} = {values['max_ml_per_hour']} mL/h"
+        )
+        if given > cap:
+            warnings.append(
+                f"This gives {show_amount(given, 3)} mmol/kg/h, "
+                f"above the maximum of {cap} you entered."
+            )
+    return CalcResult(
+        "mmol/kg/h = potassium (mmol/L) x rate (mL/h) / 1000 / weight (kg)", values, steps, warnings
+    )
+
+
+def transfusion_volume(
+    weight, blood_volume_ml_per_kg, target_pcv, patient_pcv, donor_pcv, weight_unit="kg"
+) -> CalcResult:
+    """Donor blood for a target PCV (formula: MSD/Merck Veterinary Manual, Blood Transfusions)."""
+    kg = to_kg(weight, weight_unit)
+    volume = positive(blood_volume_ml_per_kg, "Blood volume")
+    target = positive(target_pcv, "Target PCV")
+    patient = positive(patient_pcv, "Patient PCV")
+    donor = positive(donor_pcv, "Donor PCV")
+    if max(target, patient, donor) >= 100:
+        raise CalcError("PCV must be below 100%.")
+    if target <= patient:
+        raise CalcError("Target PCV must be higher than the patient's PCV.")
+    if target >= donor:
+        raise CalcError("Target PCV must be lower than the donor's PCV.")
+    ml = kg * volume * (target - patient) / donor
+    return CalcResult(
+        "mL = weight (kg) x blood volume (mL/kg) x (target PCV - patient PCV) / donor PCV",
+        {"transfusion_ml": ml},
+        [f"{kg} x {volume} x ({target} - {patient}) / {donor} = {ml} mL"],
     )
 
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CALCULATORS, bySlug } from "./registry";
-import { CALCULATOR_SLUGS } from "./slugs";
+import { CALCULATORS, CALCULATOR_GROUPS, SPECIAL, bySlug } from "./registry";
+import { CALCULATOR_SLUGS, SPECIAL_SLUGS } from "./slugs";
 
 const run = (slug: string, v: Record<string, string>) => bySlug(slug)!.run(v).values;
 
@@ -11,6 +11,37 @@ describe("calculator registry (hand-computed)", () => {
 
   it("the light slug list used for offline precaching matches the registry exactly", () => {
     expect([...CALCULATOR_SLUGS].sort()).toEqual(CALCULATORS.map((c) => c.slug).sort());
+  });
+
+  it("the index shows every calculator exactly once", () => {
+    const shown = CALCULATOR_GROUPS.flatMap((g) => g.items.map((c) => c.slug));
+    expect(shown.toSorted()).toEqual([...CALCULATOR_SLUGS, ...SPECIAL_SLUGS].toSorted());
+    expect(Object.values(SPECIAL).map((s) => s.slug)).toEqual([...SPECIAL_SLUGS]);
+  });
+
+  it("optional fields add their results only when filled in", () => {
+    expect(Object.keys(run("energy-need", { weight: "16" }))).toEqual(["rer_kcal"]);
+    const r = run("energy-need", { weight: "16", factor: "1.5", food_kcal_per_100g: "350" });
+    expect([r.daily_kcal, r.food_g].map(String)).toEqual(["840", "240"]);
+  });
+
+  it("BSA agrees with the published tables (dog 10 kg 0.469, cat 4 kg 0.252 m²)", () => {
+    const bsa = (species: string, weight: string) =>
+      run("body-surface-area", { species, weight }).bsa_m2.toFixed(3);
+    expect([bsa("dog", "10"), bsa("cat", "4")]).toEqual(["0.469", "0.252"]);
+  });
+
+  it("potassium warns only above the reader's own maximum", () => {
+    const warnings = (max_mmol_per_kg_h: string) =>
+      bySlug("potassium-rate")!.run({
+        weight: "20",
+        potassium_mmol_per_l: "40",
+        ml_per_hour: "100",
+        max_mmol_per_kg_h,
+      }).warnings;
+    expect(warnings("0.2")).toEqual([]);
+    expect(warnings("")).toEqual([]);
+    expect(warnings("0.1")[0]).toContain("0.200 mmol/kg/h, above the maximum of 0.1");
   });
 
   it("withdrawal: 1.5 days and 36 hours end at the same moment", () => {

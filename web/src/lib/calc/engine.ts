@@ -1,6 +1,7 @@
 /**
  * Deterministic clinical arithmetic (client mirror of api/apps/calculators/engine.py).
- * Pure functions, exact decimals, no clinical constants: rates and concentrations are inputs.
+ * Pure functions, exact decimals. Rates, limits and concentrations are inputs; the only fixed
+ * coefficients are those of the two published formulas below (resting energy, body surface area).
  * Both engines are tested against shared/calc-vectors.json. Field names are snake_case on purpose.
  */
 import Decimal from "decimal.js";
@@ -43,6 +44,15 @@ function positive(value: Num, name: string): Decimal {
 
 export function roundDisplay(value: Decimal, places = 2): string {
   return value.toDecimalPlaces(places, Decimal.ROUND_HALF_UP).toFixed(places);
+}
+
+/**
+ * A result as people read it: rounded to `places`, but a small amount keeps three significant
+ * digits, so the dose of a very small animal is never shown as 0.00.
+ */
+export function showAmount(value: Decimal, places = 2): string {
+  const small = !value.isZero() && value.abs().lt(new Decimal(10).pow(1 - places));
+  return small ? value.toSignificantDigits(3).toFixed() : roundDisplay(value, places);
 }
 
 export function toKg(weight: Num, unit: "kg" | "lb" | "g" = "kg"): Decimal {
@@ -103,7 +113,7 @@ export function dose_calc(a: {
     const cap = positive(a.max_dose_mg, "Maximum dose");
     if (total.gt(cap)) {
       warnings.push(
-        `Calculated dose ${roundDisplay(total)} mg exceeds the referenced maximum of ${cap} mg. Verify before administering.`,
+        `Calculated dose ${showAmount(total)} mg exceeds the referenced maximum of ${cap} mg. Verify before administering.`,
       );
     }
   }
@@ -230,6 +240,141 @@ export function drinking_water_dose(a: {
   );
 }
 
+const given = (v: Num | null | undefined): v is Num => v != null && String(v).trim() !== "";
+
+/** Body surface area: K in the MSD/Merck Veterinary Manual conversion tables for dogs and cats. */
+const BSA_K: Record<string, Decimal> = { dog: new Decimal("10.1"), cat: new Decimal("10") };
+/** Powers are irrational: both engines round them to six places. */
+const formula6 = (d: Decimal) => d.toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
+
+/** Resting energy: 2021 AAHA Nutrition and Weight Management Guidelines, Box 1. */
+export function energy_requirement(a: {
+  weight: Num;
+  factor?: Num | null;
+  food_kcal_per_100g?: Num | null;
+  weight_unit?: "kg" | "lb" | "g";
+}): CalcResult {
+  const kg = toKg(a.weight, a.weight_unit ?? "kg");
+  const rer = formula6(kg.pow("0.75").mul(70));
+  const values: Record<string, Decimal> = { rer_kcal: rer };
+  const steps = [`RER = 70 x ${kg}^0.75 = ${rer} kcal/day`];
+  let daily = rer;
+  if (given(a.factor)) {
+    const f = positive(a.factor, "Factor");
+    daily = rer.mul(f);
+    values.daily_kcal = daily;
+    steps.push(`Daily need = ${rer} x ${f} = ${daily} kcal/day`);
+  }
+  if (given(a.food_kcal_per_100g)) {
+    const density = positive(a.food_kcal_per_100g, "Food energy");
+    values.food_g = daily.mul(100).div(density);
+    steps.push(`Food = ${daily} x 100 / ${density} = ${values.food_g} g/day`);
+  }
+  return result("RER (kcal/day) = 70 x weight (kg)^0.75; daily need = RER x factor", values, steps);
+}
+
+export function body_surface_area(a: {
+  weight: Num;
+  species: string;
+  dose_mg_per_m2?: Num | null;
+  weight_unit?: "kg" | "lb" | "g";
+}): CalcResult {
+  const kg = toKg(a.weight, a.weight_unit ?? "kg");
+  if (!Object.hasOwn(BSA_K, a.species))
+    throw new CalcError("Choose dog or cat: the formula is published for these two only.");
+  const k = BSA_K[a.species];
+  const grams = kg.mul(1000);
+  const m2 = formula6(grams.pow(new Decimal(2).div(3)).mul(k).div(10000));
+  const values: Record<string, Decimal> = { bsa_m2: m2 };
+  const steps = [`BSA = ${k} x ${grams}^(2/3) / 10000 = ${m2} m2`];
+  if (given(a.dose_mg_per_m2)) {
+    const rate = positive(a.dose_mg_per_m2, "Dose rate");
+    values.total_mg = m2.mul(rate);
+    steps.push(`Total dose = ${m2} m2 x ${rate} mg/m2 = ${values.total_mg} mg`);
+  }
+  return result("BSA (m2) = K x weight (g)^(2/3) / 10000", values, steps);
+}
+
+/** Stock to add to a full bag that holds none of the substance yet (both ways of doing it). */
+export function fluid_additive(a: {
+  bag_volume_ml: Num;
+  stock_conc: Num;
+  target_conc: Num;
+}): CalcResult {
+  const bag = positive(a.bag_volume_ml, "Fluid volume");
+  const c1 = positive(a.stock_conc, "Stock concentration");
+  const c2 = positive(a.target_conc, "Target");
+  if (c2.gte(c1))
+    throw new CalcError("Target concentration must be lower than the stock concentration.");
+  const add = bag.mul(c2).div(c1.sub(c2));
+  const swap = bag.mul(c2).div(c1);
+  return result(
+    "added to the bag: V = bag x C2 / (C1 - C2); same volume taken out first: V = bag x C2 / C1",
+    { add_ml: add, swap_ml: swap },
+    [
+      `Added: ${bag} x ${c2} / (${c1} - ${c2}) = ${add} mL`,
+      `Taken out first: ${bag} x ${c2} / ${c1} = ${swap} mL`,
+    ],
+  );
+}
+
+/** Potassium an animal receives per kg and hour. The maximum is the reader's, never built in. */
+export function potassium_rate(a: {
+  weight: Num;
+  potassium_mmol_per_l: Num;
+  ml_per_hour: Num;
+  max_mmol_per_kg_h?: Num | null;
+  weight_unit?: "kg" | "lb" | "g";
+}): CalcResult {
+  const kg = toKg(a.weight, a.weight_unit ?? "kg");
+  const conc = positive(a.potassium_mmol_per_l, "Potassium in the fluid");
+  const rate = positive(a.ml_per_hour, "Fluid rate");
+  const perKg = conc.mul(rate).div(1000).div(kg);
+  const values: Record<string, Decimal> = { mmol_per_kg_h: perKg };
+  const steps = [`${conc} mmol/L x ${rate} mL/h / 1000 / ${kg} kg = ${perKg} mmol/kg/h`];
+  const warnings: string[] = [];
+  if (given(a.max_mmol_per_kg_h)) {
+    const cap = positive(a.max_mmol_per_kg_h, "Maximum");
+    values.max_ml_per_hour = cap.mul(kg).mul(1000).div(conc);
+    steps.push(`Fastest rate: ${cap} x ${kg} x 1000 / ${conc} = ${values.max_ml_per_hour} mL/h`);
+    if (perKg.gt(cap))
+      warnings.push(
+        `This gives ${showAmount(perKg, 3)} mmol/kg/h, above the maximum of ${cap} you entered.`,
+      );
+  }
+  return result(
+    "mmol/kg/h = potassium (mmol/L) x rate (mL/h) / 1000 / weight (kg)",
+    values,
+    steps,
+    warnings,
+  );
+}
+
+/** Donor blood for a target PCV (formula: MSD/Merck Veterinary Manual, Blood Transfusions). */
+export function transfusion_volume(a: {
+  weight: Num;
+  blood_volume_ml_per_kg: Num;
+  target_pcv: Num;
+  patient_pcv: Num;
+  donor_pcv: Num;
+  weight_unit?: "kg" | "lb" | "g";
+}): CalcResult {
+  const kg = toKg(a.weight, a.weight_unit ?? "kg");
+  const volume = positive(a.blood_volume_ml_per_kg, "Blood volume");
+  const target = positive(a.target_pcv, "Target PCV");
+  const patient = positive(a.patient_pcv, "Patient PCV");
+  const donor = positive(a.donor_pcv, "Donor PCV");
+  if (Decimal.max(target, patient, donor).gte(100)) throw new CalcError("PCV must be below 100%.");
+  if (target.lte(patient)) throw new CalcError("Target PCV must be higher than the patient's PCV.");
+  if (target.gte(donor)) throw new CalcError("Target PCV must be lower than the donor's PCV.");
+  const ml = kg.mul(volume).mul(target.sub(patient)).div(donor);
+  return result(
+    "mL = weight (kg) x blood volume (mL/kg) x (target PCV - patient PCV) / donor PCV",
+    { transfusion_ml: ml },
+    [`${kg} x ${volume} x (${target} - ${patient}) / ${donor} = ${ml} mL`],
+  );
+}
+
 /** Labels state withdrawal in days or hours; the calculation runs in hours. */
 export const daysToHours = (days: Num) => dec(days, "Withdrawal period").mul(24).toString();
 
@@ -257,4 +402,9 @@ export const ENGINE = {
   drip_rate,
   cri_rate,
   drinking_water_dose,
+  energy_requirement,
+  body_surface_area,
+  fluid_additive,
+  potassium_rate,
+  transfusion_volume,
 } as const;

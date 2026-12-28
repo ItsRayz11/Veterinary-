@@ -1,28 +1,14 @@
 import type { Metadata } from "next";
 import { Breadcrumbs } from "@/components/ui/primitives";
 import { CalculatorCard, PageTitle } from "@/components/ui/visual";
-import { CALCULATORS } from "@/lib/calc/registry";
+import { CALCULATOR_GROUPS } from "@/lib/calc/registry";
 
 export const metadata: Metadata = {
   title: "Calculators",
-  description: "Veterinary dose, dilution, fluid, infusion, flock and withdrawal calculators.",
+  description:
+    "Veterinary dose, fluid, infusion, potassium, transfusion, energy, body surface area and withdrawal calculators, a printable dose sheet and a unit converter.",
   alternates: { canonical: "/calculators" },
 };
-
-const ALL = [
-  {
-    href: "/calculators/dose-calculator",
-    slug: "dose-calculator",
-    title: "Dose",
-    desc: "mg/kg to total mg and mL",
-  },
-  ...CALCULATORS.map((c) => ({
-    href: `/calculators/${c.slug}`,
-    slug: c.slug,
-    title: c.title,
-    desc: c.description,
-  })),
-];
 
 export default function CalculatorsIndex() {
   return (
@@ -35,13 +21,23 @@ export default function CalculatorsIndex() {
       >
         Calculators
       </PageTitle>
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {ALL.map((c) => (
-          <li key={c.href}>
-            <CalculatorCard href={c.href} slug={c.slug} title={c.title} desc={c.desc} />
-          </li>
-        ))}
-      </ul>
+      {CALCULATOR_GROUPS.map((g) => (
+        <section key={g.title} aria-label={g.title} className="space-y-3 pt-2">
+          <h2 className="text-lg font-medium">{g.title}</h2>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {g.items.map((c) => (
+              <li key={c.slug}>
+                <CalculatorCard
+                  href={`/calculators/${c.slug}`}
+                  slug={c.slug}
+                  title={c.title}
+                  desc={c.description}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

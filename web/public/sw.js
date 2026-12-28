@@ -28,7 +28,7 @@ const CACHEABLE_PAGES = [
   /^\/interactions$/,
   /^\/indications(\/|$)/,
   /^\/saved$/,
-  /^\/study\/(lessons|books)(\/|$)/,
+  /^\/study\/(lessons|books|abbreviations)(\/|$)/,
   /^\/offline$/,
 ];
 const NEVER_CACHE = [

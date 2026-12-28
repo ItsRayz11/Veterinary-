@@ -267,3 +267,13 @@ Verification after all three rounds: 262 API tests (CI-equivalent environment, `
 - [x] Saved medicines (`/saved`): kept in the browser only, no account and no server request
 - [x] Offline: saved medicines stay on the device until unsaved; medicine pages opened by a link inside the site are now copied too (before, only full page loads were); 150 recent pages instead of 60; the calculators are never trimmed to make room
 - [ ] Languages (Urdu, Hindi and others): wanted later, low priority while the audience is professionals
+
+## Phase 23: Tools learned from 17 vet apps (2026-12-28)
+Features only: no text, data or pictures were taken from the apps (their content is other publishers' work, and some dose tables name no source).
+- [x] Five calculators: energy and food, body surface area, fluid additive, potassium rate, transfusion volume. Published formulas name their source; limits and species figures are typed by the reader, never built in
+- [x] Dose sheet: one weight, the reader's own medicines, printable; the list stays in the browser, the weight is never stored
+- [x] Unit converter, laboratory units included
+- [x] Private notes on saved medicines and a recently viewed list, in the browser only
+- [x] Abbreviations (`/study/abbreviations`), every entry from the AAVSB list
+- [ ] Needs a veterinarian and cited sources first: normal values by species, chocolate and other poisonings, pregnancy length, differential diagnosis lists, pain scores
+- [ ] Bone and anatomy picture quiz: needs openly licensed pictures

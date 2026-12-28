@@ -5,7 +5,7 @@ import {
   CalcError,
   dose_calc,
   percent_to_mg_per_ml,
-  roundDisplay,
+  showAmount,
   toKg,
   type CalcResult,
 } from "@/lib/calc/engine";
@@ -190,7 +190,7 @@ export function DoseCalculator({ presetDose = "", presetDoseMax = "", presetLabe
             ))}
             <p className="text-sm text-muted">Total active ingredient</p>
             <p className="text-2xl font-semibold">
-              {range(outcome.mg.map((m) => roundDisplay(m.total, 2)))} mg
+              {range(outcome.mg.map((m) => showAmount(m.total, 2)))} mg
             </p>
             <p className="text-sm text-muted">Add the product concentration to get mL.</p>
           </div>
@@ -210,9 +210,10 @@ export function DoseCalculator({ presetDose = "", presetDoseMax = "", presetLabe
                       ["Total", `${both(outcome, "total_mg")} mg`],
                       ["Volume", `${both(outcome, "volume_ml")} mL`],
                     ] as [string, string][])
-                  : ([
-                      ["Total", `${range(outcome.mg.map((m) => roundDisplay(m.total, 2)))} mg`],
-                    ] as [string, string][])),
+                  : ([["Total", `${range(outcome.mg.map((m) => showAmount(m.total, 2)))} mg`]] as [
+                      string,
+                      string,
+                    ][])),
               ],
             }}
           />
@@ -230,7 +231,7 @@ export function DoseCalculator({ presetDose = "", presetDoseMax = "", presetLabe
 const range = (values: string[]) => [...new Set(values)].join(" to ");
 
 const both = (o: { r: CalcResult; top: CalcResult | null }, key: string) =>
-  range([o.r, o.top].filter((x) => x !== null).map((x) => roundDisplay(x.values[key], 2)));
+  range([o.r, o.top].filter((x) => x !== null).map((x) => showAmount(x.values[key], 2)));
 
 function Result({ r, top }: { r: CalcResult; top: CalcResult | null }) {
   const warnings = [...new Set([...r.warnings, ...(top?.warnings ?? [])])];

@@ -38,7 +38,9 @@ Company representatives may submit product/price updates but cannot set clinical
 - Nothing is stored when the label is unclear: several brands in one label, two labels that disagree, two withdrawal sections, or a very long passage. The page then links to the document.
 
 ## Calculator rules
-Show inputs, formula, steps, source, assumptions, reviewed date. Reject impossible values (negative/zero weight, out-of-range species weight, unit mismatch). Warn when result exceeds the sourced maximum dose. Never round in a way that changes the dose by more than the display precision; store full precision.
+Show inputs, formula, steps, source, assumptions, reviewed date. Reject impossible values (negative/zero weight, out-of-range species weight, unit mismatch). Warn when result exceeds the sourced maximum dose. Never round in a way that changes the dose by more than the display precision; store full precision. A small result keeps three significant digits, so it is never shown as 0.00.
+
+The only coefficients in the calculation engine are those of two published formulas, resting energy (AAHA 2021) and body surface area for dogs and cats (MSD Veterinary Manual); each names its source under "Formula and steps". Limits, blood volumes, energy factors and rates are typed by the reader.
 
 ## Every clinical page shows
 Sources section, and a (?) button that gives the review status and date of each record. By the owner's decision (2026-12-25) the status is not printed on the page; only test data and withdrawn records keep a visible badge. The (?) must always state the true status, and an application is always labelled "Application" on the page. By the owner's decision (2026-12-25) explanations of what a page is (decision support, official listing, no interaction found) sit behind a (?) button beside the title or status instead of in a box, and the general disclaimer (for licensed professionals; not a substitute for clinical judgement or the product label) is on the home page only. Warnings about the reader's own result, such as a dose above the sourced maximum or an interaction that was found, stay visible.

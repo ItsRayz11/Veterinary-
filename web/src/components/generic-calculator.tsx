@@ -4,11 +4,12 @@ import { useMemo, useState } from "react";
 import { SaveRecord } from "@/components/save-record";
 import { Alert } from "@/components/ui/primitives";
 import { Field, Select, TextInput } from "@/components/ui/forms";
-import { CalcError, roundDisplay } from "@/lib/calc/engine";
-import { bySlug } from "@/lib/calc/registry";
+import { CalcError, showAmount } from "@/lib/calc/engine";
+import { bySlug, type FieldDef } from "@/lib/calc/registry";
 import { reviewedRates } from "@/lib/calc/species-rates";
 
 const RATES = reviewedRates();
+const isOptional = (f: FieldDef) => f.kind === "number" && !!f.optional;
 
 /** Generic UI over the pure TypeScript engine (identical results to the API via shared vectors). */
 export function GenericCalculator({ slug }: { slug: string }) {
@@ -17,7 +18,8 @@ export function GenericCalculator({ slug }: { slug: string }) {
   const set = (k: string, v: string) => setValues((s) => ({ ...s, [k]: v }));
 
   const outcome = useMemo(() => {
-    if (def.fields.some((f) => !values[f.name]?.trim())) return { kind: "idle" as const };
+    if (def.fields.some((f) => !isOptional(f) && !values[f.name]?.trim()))
+      return { kind: "idle" as const };
     try {
       return { kind: "ok" as const, r: def.run(values) };
     } catch (e) {
@@ -26,6 +28,9 @@ export function GenericCalculator({ slug }: { slug: string }) {
       throw e;
     }
   }, [def, values]);
+
+  const outputs =
+    outcome.kind === "ok" ? def.outputs.filter((o) => outcome.r.values[o.key] !== undefined) : [];
 
   return (
     <div className="space-y-4">
@@ -55,6 +60,19 @@ export function GenericCalculator({ slug }: { slug: string }) {
                   <option value="g">g</option>
                 </Select>
               </div>
+            ) : f.kind === "select" ? (
+              <Select
+                id={f.name}
+                value={values[f.name] ?? ""}
+                onChange={(e) => set(f.name, e.target.value)}
+              >
+                <option value="">Choose</option>
+                {f.options.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
             ) : f.kind === "period" ? (
               <div className="flex gap-2">
                 <TextInput
@@ -89,7 +107,11 @@ export function GenericCalculator({ slug }: { slug: string }) {
 
       <div aria-live="polite" className="space-y-3">
         {outcome.kind === "idle" && (
-          <p className="text-sm text-muted">Fill in every field to calculate.</p>
+          <p className="text-sm text-muted">
+            {def.fields.some(isOptional)
+              ? "Fill in the fields to calculate."
+              : "Fill in every field to calculate."}
+          </p>
         )}
         {outcome.kind === "error" && <Alert tone="danger">{outcome.message}</Alert>}
         {outcome.kind === "ok" && (
@@ -100,11 +122,11 @@ export function GenericCalculator({ slug }: { slug: string }) {
               </Alert>
             ))}
             <dl className="grid grid-cols-2 gap-3">
-              {def.outputs.map((o) => (
+              {outputs.map((o) => (
                 <div key={o.key}>
                   <dt className="text-sm text-muted">{o.label}</dt>
                   <dd className="text-2xl font-semibold">
-                    {roundDisplay(outcome.r.values[o.key], o.places ?? 2)} {o.unit}
+                    {showAmount(outcome.r.values[o.key], o.places ?? 2)} {o.unit}
                   </dd>
                 </div>
               ))}
@@ -125,6 +147,19 @@ export function GenericCalculator({ slug }: { slug: string }) {
                   <li key={s}>{s}</li>
                 ))}
               </ol>
+              {def.source && (
+                <p className="mt-2">
+                  Formula from{" "}
+                  <a
+                    href={def.source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline"
+                  >
+                    {def.source.label}
+                  </a>
+                </p>
+              )}
               <p className="mt-2 text-muted">
                 Displayed values are rounded; the calculation uses exact decimals.
               </p>
@@ -137,19 +172,23 @@ export function GenericCalculator({ slug }: { slug: string }) {
               kind: slug.includes("withdrawal") ? "withdrawal" : "calculation",
               title: def.title,
               details: [
-                ...def.fields.map((f): [string, string] => [
-                  f.label,
-                  [
-                    values[f.name],
-                    f.kind === "weight" && (values.weight_unit ?? "kg"),
-                    f.kind === "period" && (values[`${f.name}_unit`] ?? "days"),
-                  ]
-                    .filter(Boolean)
-                    .join(" "),
-                ]),
-                ...def.outputs.map((o): [string, string] => [
+                ...def.fields
+                  .filter((f) => values[f.name]?.trim())
+                  .map((f): [string, string] => [
+                    f.label,
+                    [
+                      f.kind === "select"
+                        ? f.options.find(([value]) => value === values[f.name])?.[1]
+                        : values[f.name],
+                      f.kind === "weight" && (values.weight_unit ?? "kg"),
+                      f.kind === "period" && (values[`${f.name}_unit`] ?? "days"),
+                    ]
+                      .filter(Boolean)
+                      .join(" "),
+                  ]),
+                ...outputs.map((o): [string, string] => [
                   o.label,
-                  `${roundDisplay(outcome.r.values[o.key], o.places ?? 2)} ${o.unit}`,
+                  `${showAmount(outcome.r.values[o.key], o.places ?? 2)} ${o.unit}`,
                 ]),
                 ...(outcome.r.eligible_from
                   ? [

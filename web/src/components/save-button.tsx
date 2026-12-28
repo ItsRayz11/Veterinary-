@@ -1,8 +1,9 @@
 "use client";
 
 import { Bookmark } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
+  addRecent,
   savedHref,
   savedOnServer,
   savedSnapshot,
@@ -15,6 +16,11 @@ import {
 export function SaveButton({ item }: { item: SavedItem }) {
   const items = useSyncExternalStore(subscribeSaved, savedSnapshot, savedOnServer);
   const [refused, setRefused] = useState(false);
+  const { kind, slug, name, note } = item;
+  // The button is on every medicine page, so this is also where a visit is remembered.
+  useEffect(() => {
+    addRecent({ kind, slug, name, note });
+  }, [kind, slug, name, note]);
   const saved = !!items?.some((i) => savedHref(i) === savedHref(item));
   return (
     <span className="inline-flex flex-wrap items-center gap-2">

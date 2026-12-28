@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { CALCULATORS } from "@/lib/calc/registry";
+import { SPECIAL_SLUGS } from "@/lib/calc/slugs";
 import { SITE_URL } from "@/lib/site";
 
 // Cached and rebuilt at most hourly: crawlers and visitors are served the saved page, so
@@ -69,7 +70,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/",
     "/search",
     "/calculators",
-    "/calculators/dose-calculator",
+    ...SPECIAL_SLUGS.map((slug) => `/calculators/${slug}`),
     ...CALCULATORS.map((c) => `/calculators/${c.slug}`),
     "/species",
     ...species.map((s) => `/species/${s.slug}`),
@@ -84,6 +85,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/study",
     "/study/past-papers",
     "/study/calculation-test",
+    "/study/abbreviations",
     "/study/lessons",
     ...lessons.map((l) => `/study/lessons/${l.slug}`),
     "/study/books",

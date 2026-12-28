@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { CALCULATOR_SLUGS } from "@/lib/calc/slugs";
+import { CALCULATOR_SLUGS, SPECIAL_SLUGS } from "@/lib/calc/slugs";
 import { tellWorker } from "@/lib/saved";
 
 /**
@@ -25,8 +25,8 @@ export function ServiceWorkerRegister() {
         if (cancelled) return;
         reg.active?.postMessage({
           type: "PRECACHE",
-          urls: ["/offline", "/saved", "/calculators", "/calculators/dose-calculator"].concat(
-            CALCULATOR_SLUGS.map((slug) => `/calculators/${slug}`),
+          urls: ["/offline", "/saved", "/calculators"].concat(
+            [...SPECIAL_SLUGS, ...CALCULATOR_SLUGS].map((slug) => `/calculators/${slug}`),
           ),
         });
       })
