@@ -331,32 +331,21 @@ output {
     }
   }
 
-  /* Chips in one swiped line on phones (the cut-off chip shows there is more), wrapped from sm. */
-  .chips {
-    display: flex;
-    gap: 0.5rem;
+  /* Two equal columns on a phone. Sized in rem, so large text drops to one instead of splitting words. */
+  .pair-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    gap: 0.75rem;
   }
-  @media (max-width: 39.99rem) {
-    .chips {
-      overflow-x: auto;
-      margin-inline: -1rem;
-      padding: 4px 1rem;
-      overscroll-behavior-x: contain;
-      scrollbar-width: none;
-    }
-    .chips::-webkit-scrollbar {
-      display: none;
-    }
-    .chips > li {
-      flex: none;
-    }
-    /* The active filter is never scrolled out of sight. */
-    .chips > li:has([aria-current]) {
-      order: -1;
-    }
+  /* Chips: the same grid on phones, so no choice is hidden off screen; wrapped from sm. */
+  .chips {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    gap: 0.5rem;
   }
   @media (min-width: 40rem) {
     .chips {
+      display: flex;
       flex-wrap: wrap;
     }
   }
@@ -758,7 +747,9 @@ output {
   .stack-table.stack-compact tbody :first-child:is(th, td) > a {
     padding-block: 0.25rem;
   }
-  .rows-collapsed :is(tbody tr, .brand-list > li):nth-child(n + 13) {
+  .rows-collapsed :is(tbody tr, .brand-list > li, .link-list > li):nth-child(n + 13),
+  /* The active filter always stays in sight. */
+  .rows-collapsed .chips > li:nth-child(n + 9):not(:has([aria-current])) {
     display: none;
   }
 }

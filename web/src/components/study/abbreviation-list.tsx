@@ -26,10 +26,10 @@ export function AbbreviationList() {
       {groups.map((g) => (
         <section key={g.title} aria-label={g.title} className="space-y-2">
           <h2 className="text-lg font-medium">{g.title}</h2>
-          <dl className="card divide-y divide-border">
+          <dl className="card grid overflow-hidden text-[0.9375rem] leading-5 sm:grid-cols-2">
             {g.items.map(([short, meaning]) => (
-              <div key={short} className="flex gap-4 px-4 py-2.5">
-                <dt className="w-24 shrink-0 font-medium">{short}</dt>
+              <div key={short} className="flex gap-3 px-3 py-2 shadow-[0_1px_0_0_var(--border)]">
+                <dt className="w-20 shrink-0 font-medium">{short}</dt>
                 <dd className="min-w-0 text-text-2">{meaning}</dd>
               </div>
             ))}

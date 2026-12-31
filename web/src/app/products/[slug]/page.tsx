@@ -110,9 +110,12 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
             </Link>
             {p.marketing_holder && ` · Marketing authorisation holder: ${p.marketing_holder}`}
           </p>
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             {p.listing_kind === "application" && <MetadataBadge>Application</MetadataBadge>}
             <StatusLine status={p.status} what="product" listingKind={p.listing_kind} />
+            <SaveButton
+              item={{ kind: "products", slug: p.slug, name: p.brand_name, note: p.generic_name }}
+            />
           </div>
           {p.packs.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
@@ -121,9 +124,6 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
               ))}
             </div>
           )}
-          <SaveButton
-            item={{ kind: "products", slug: p.slug, name: p.brand_name, note: p.generic_name }}
-          />
         </div>
       </header>
       {doseSpecies.length + safetyNotes > 0 && (

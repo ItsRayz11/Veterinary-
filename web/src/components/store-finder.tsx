@@ -165,17 +165,19 @@ export function StoreFinder() {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
-        <Field id="sf-q" label="Medicine">
-          <TextInput
-            id="sf-q"
-            type="search"
-            value={q}
-            maxLength={100}
-            placeholder="Brand or active ingredient"
-            onChange={(e) => setQ(e.target.value)}
-          />
-        </Field>
+      <div className="pair-grid sm:grid-cols-[2fr_1fr_1fr]">
+        <div className="max-sm:col-span-full">
+          <Field id="sf-q" label="Medicine">
+            <TextInput
+              id="sf-q"
+              type="search"
+              value={q}
+              maxLength={100}
+              placeholder="Brand or active ingredient"
+              onChange={(e) => setQ(e.target.value)}
+            />
+          </Field>
+        </div>
         <Field id="sf-country" label="Country">
           <Select
             id="sf-country"

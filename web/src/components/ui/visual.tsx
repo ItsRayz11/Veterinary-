@@ -1,8 +1,9 @@
 import { HelpTip } from "./help-tip";
 import Link from "next/link";
-import { ArrowRight, FileText, Landmark, Coins, Pill } from "lucide-react";
+import { ArrowRight, Landmark } from "lucide-react";
 import type { ReactNode } from "react";
 import { CalcArt } from "./calc-art";
+import { CollapsibleRows } from "./collapsible-rows";
 import { CountryMap } from "./country-map";
 import { Flag, flagAccent } from "./flag";
 import { CategoryIcon, IconChip, type CategoryName, type Tone } from "./icons";
@@ -30,7 +31,10 @@ export function PageTitle({
   );
 }
 
-/** Links or filters as chips: one swiped line on phones, wrapped on wider screens. */
+/** Chips shown on a phone before "Show all", and the count at which that starts to be worth it. */
+const PHONE_CHIPS = 8;
+
+/** Links or filters as chips: an equal two-column grid on phones, wrapped on wider screens. */
 export function LinkChips({
   label,
   items,
@@ -40,64 +44,95 @@ export function LinkChips({
 }) {
   return (
     <nav aria-label={label}>
-      <ul className="chips">
-        {items.map((i) => (
-          <li key={i.href} className="max-w-full">
-            <Link
-              href={i.href}
-              aria-current={i.current ? "page" : undefined}
-              className={`neo inline-flex max-w-full min-h-11 items-center gap-2 whitespace-nowrap rounded-[var(--radius-md)] px-3 text-sm ${
-                i.current ? "border-primary font-medium text-primary" : ""
-              }`}
-            >
-              {i.icon}
-              <span className="truncate">{i.label}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <CollapsibleRows count={items.length} limit={PHONE_CHIPS + 2}>
+        <ul className="chips">
+          {items.map((i) => (
+            <li key={i.href} className="min-w-0 max-w-full">
+              <Link
+                href={i.href}
+                aria-current={i.current ? "page" : undefined}
+                className={`neo flex h-full min-h-11 max-w-full items-center gap-2 rounded-[var(--radius-md)] px-3 py-1 text-sm leading-tight sm:inline-flex ${
+                  i.current ? "border-primary font-medium text-primary" : ""
+                }`}
+              >
+                {i.icon}
+                <span className="min-w-0 break-words">{i.label}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </CollapsibleRows>
     </nav>
   );
 }
 
-/** Many equal links in one panel: a full-width row each, with an optional second line or count. */
+const COLUMNS = {
+  1: "",
+  2: "sm:grid-cols-2",
+  3: "sm:grid-cols-2 lg:grid-cols-3",
+} as const;
+
+interface LinkRow {
+  href: string;
+  title: string;
+  /** One short line; it wraps rather than being cut. */
+  desc?: string;
+  category?: CategoryName;
+  /** Replaces the category icon, e.g. with a flag or a small photo. */
+  lead?: ReactNode;
+  end?: ReactNode;
+}
+
+/**
+ * The site's list of links: two-line rows on one surface, one column on phones. `collapse` keeps a
+ * long list to its first rows on phones, with a button for the rest.
+ */
 export function LinkList({
   items,
+  columns = 1,
+  collapse = false,
   className = "",
 }: {
-  items: { href: string; title: string; desc?: string; category?: CategoryName; end?: ReactNode }[];
+  items: LinkRow[];
+  columns?: keyof typeof COLUMNS;
+  collapse?: boolean;
   className?: string;
 }) {
-  return (
-    <ul className={`card flex flex-col divide-y divide-border overflow-hidden ${className}`}>
+  const list = (
+    <ul className={`card link-list grid overflow-hidden ${COLUMNS[columns]} ${className}`}>
       {items.map((i) => (
-        <li key={i.href} className="flex-1">
+        // The line is a shadow so that the card's own edge clips it under the last row.
+        <li key={i.href} className="min-w-0 shadow-[0_1px_0_0_var(--border)]">
           <Link
             href={i.href}
-            className={`group flex h-full items-center gap-4 px-4 transition-colors hover:bg-surface-2 active:bg-surface-2 sm:px-5 ${
-              i.category ? "py-4" : "min-h-12 py-2.5"
+            className={`flex h-full items-center gap-3 px-3 py-2 transition-colors hover:bg-surface-2 focus-visible:-outline-offset-2 active:bg-surface-2 ${
+              i.desc || i.lead || i.category ? "min-h-14" : "min-h-12"
             }`}
           >
-            {i.category && (
-              <span className="icon-chip size-10 rounded-[var(--radius-md)]" aria-hidden="true">
-                <CategoryIcon category={i.category} size={18} />
-              </span>
-            )}
+            {i.lead ??
+              (i.category && (
+                <span className="icon-chip size-10 rounded-lg" aria-hidden="true">
+                  <CategoryIcon category={i.category} size={18} />
+                </span>
+              ))}
             <span className="min-w-0 flex-1">
-              <span className="block font-medium">{i.title}</span>
-              {i.desc && <span className="block text-sm text-muted">{i.desc}</span>}
+              <span className="block break-words text-[0.9375rem] font-medium leading-5">
+                {i.title}
+              </span>
+              {i.desc && (
+                <span className="tabular block break-words text-[0.8125rem] leading-[1.125rem] text-muted">
+                  {i.desc}
+                </span>
+              )}
             </span>
-            {i.end && <span className="tabular shrink-0 text-sm text-muted">{i.end}</span>}
-            <ArrowRight
-              size={16}
-              aria-hidden="true"
-              className="shrink-0 text-muted transition-[color,transform] duration-150 group-hover:translate-x-0.5 group-hover:text-primary"
-            />
+            {i.end && <span className="tabular shrink-0 text-[0.8125rem] text-muted">{i.end}</span>}
+            <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-muted" />
           </Link>
         </li>
       ))}
     </ul>
   );
+  return collapse ? <CollapsibleRows count={items.length}>{list}</CollapsibleRows> : list;
 }
 
 /** Compact row of links to tools or indexes that apply to the page. Only generic, always-valid links. */
@@ -128,7 +163,7 @@ export function SectionHeader({
   action?: { href: string; label: string };
 }) {
   return (
-    <div className="mb-4 flex items-center justify-between gap-3">
+    <div className="mb-2 flex items-center justify-between gap-3">
       <h2 id={id} className="text-lg font-medium">
         {title}
       </h2>
@@ -167,127 +202,28 @@ export function MetadataBadge({
   );
 }
 
-/**
- * Icon-led link card: one visual, one title, one optional line, one action.
- * `layout="row"` is the compact list form; the default stacks the icon above the text.
- */
-export function FeatureCard({
-  href,
-  category,
-  icon,
-  tone,
-  title,
-  desc,
-  meta,
-  lead,
-  layout = "stack",
+/** Calculators as rows with their own small drawing. */
+export function CalculatorList({
+  items,
+  columns = 3,
 }: {
-  href: string;
-  category?: CategoryName;
-  icon?: LucideIcon;
-  tone?: Tone;
-  title: string;
-  desc?: string;
-  meta?: ReactNode;
-  /** Replaces the icon chip, e.g. with a flag. */
-  lead?: ReactNode;
-  layout?: "stack" | "row";
-}) {
-  const t = tone ? `tone-${tone}` : "";
-  return (
-    <Link
-      href={href}
-      className={`card card-link group flex gap-4 p-4 sm:p-5 ${t} ${
-        layout === "stack" ? "flex-col" : "items-center"
-      }`}
-    >
-      {lead ?? <IconChip category={category} icon={icon} tone={tone} />}
-      <span className="min-w-0 flex-1">
-        <span className="block font-medium leading-snug">{title}</span>
-        {desc && <span className="mt-0.5 line-clamp-2 text-sm text-muted">{desc}</span>}
-        {meta && <span className="mt-2 flex flex-wrap items-center gap-1.5">{meta}</span>}
-      </span>
-      <ArrowRight
-        size={16}
-        aria-hidden="true"
-        className="shrink-0 self-center text-muted transition-[color,transform] duration-150 group-hover:translate-x-0.5 group-hover:text-primary"
-      />
-    </Link>
-  );
-}
-
-export function CalculatorCard({
-  href,
-  slug,
-  title,
-  desc,
-}: {
-  href: string;
-  slug: string;
-  title: string;
-  desc?: string;
+  items: readonly { slug: string; title: string; short: string }[];
+  columns?: keyof typeof COLUMNS;
 }) {
   return (
-    // A compact row on phones (the list stays scannable), the illustrated tile from sm up.
-    <Link
-      href={href}
-      className="card card-link group flex h-full items-center gap-4 p-4 sm:flex-col sm:items-stretch"
-    >
-      <span className="flex size-16 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-surface-2 sm:h-24 sm:w-auto">
-        <CalcArt slug={slug} className="h-10 w-14 sm:h-14 sm:w-[4.5rem]" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-medium leading-snug">{title}</span>
-        {desc && <span className="mt-0.5 block text-sm text-muted">{desc}</span>}
-      </span>
-      <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-muted sm:hidden" />
-      <span className="hidden items-center gap-1 text-sm text-primary sm:inline-flex">
-        Open calculator
-        <ArrowRight
-          size={14}
-          aria-hidden="true"
-          className="transition-transform group-hover:translate-x-0.5"
-        />
-      </span>
-    </Link>
-  );
-}
-
-/** Document-style card for an externally hosted exam paper or study resource. */
-export function DocumentCard({
-  href,
-  title,
-  badges,
-  source,
-  note,
-}: {
-  href: string;
-  title: string;
-  badges: ReactNode;
-  source: string;
-  note?: string;
-}) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer nofollow"
-      className="card card-link tone-blue group flex h-full gap-4 p-4 sm:p-5"
-    >
-      <span className="relative flex h-16 w-12 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-[var(--tone)] shadow-[3px_3px_0_var(--surface-2)]">
-        <FileText size={22} strokeWidth={1.5} aria-hidden="true" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-medium leading-snug">{title}</span>
-        <span className="mt-0.5 block text-sm text-muted">{source}</span>
-        <span className="mt-2 flex flex-wrap gap-1.5">{badges}</span>
-        {note && <span className="mt-2 block text-xs text-muted">{note}</span>}
-        <span className="mt-2 inline-flex items-center gap-1 text-sm text-primary">
-          View paper <span className="sr-only">(opens external site)</span>
-          <ArrowRight size={14} aria-hidden="true" />
-        </span>
-      </span>
-    </a>
+    <LinkList
+      columns={columns}
+      items={items.map((c) => ({
+        href: `/calculators/${c.slug}`,
+        title: c.title,
+        desc: c.short,
+        lead: (
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-2">
+            <CalcArt slug={c.slug} className="h-7 w-8" />
+          </span>
+        ),
+      }))}
+    />
   );
 }
 
@@ -312,7 +248,7 @@ export function CountryHero({
 }) {
   const accent = flagAccent(iso2);
   return (
-    <section className="glass relative overflow-hidden rounded-[var(--radius-xl)] p-5 sm:p-8">
+    <section className="glass relative overflow-hidden rounded-[var(--radius-xl)] p-4 sm:p-6">
       {accent && (
         <span
           aria-hidden="true"
@@ -334,28 +270,20 @@ export function CountryHero({
               )}
             </div>
           </div>
-          <dl className="mt-5 grid grid-cols-2 gap-3 empty:hidden sm:max-w-md">
+          <dl className="mt-4 grid grid-cols-3 gap-3 empty:hidden sm:max-w-md">
             {productCount > 0 && (
-              <div className="card p-3">
-                <dt className="flex items-center gap-1.5 text-xs text-muted">
-                  <Pill size={14} aria-hidden="true" className="text-muted" />
-                  Products listed
-                </dt>
-                <dd className="mt-1 text-2xl font-medium tabular-nums">
-                  {productCount.toLocaleString("en")}
-                </dd>
+              <div>
+                <dt className="text-xs text-muted">Products</dt>
+                <dd className="text-xl font-medium">{productCount.toLocaleString("en")}</dd>
               </div>
             )}
             {!!universityCount && (
-              <div className="card card-link tone-blue relative p-3">
-                <dt className="flex items-center gap-1.5 text-xs text-muted">
-                  <CategoryIcon category="universities" size={14} className="text-muted" />
-                  Veterinary schools
-                </dt>
-                <dd className="mt-1 text-2xl font-medium tabular-nums">
+              <div className="relative">
+                <dt className="text-xs text-muted">Vet schools</dt>
+                <dd className="text-xl font-medium">
                   <Link
                     href={`/universities?country=${iso2}`}
-                    className="after:absolute after:inset-0 after:content-['']"
+                    className="text-primary underline underline-offset-4 after:absolute after:inset-0 after:content-['']"
                   >
                     {universityCount}
                     <span className="sr-only"> veterinary schools, view list</span>
@@ -364,12 +292,9 @@ export function CountryHero({
               </div>
             )}
             {currency && (productCount > 0 || !!universityCount) && (
-              <div className="card tone-amber p-3">
-                <dt className="flex items-center gap-1.5 text-xs text-muted">
-                  <Coins size={14} aria-hidden="true" className="text-muted" />
-                  Price currency
-                </dt>
-                <dd className="mt-1 text-2xl font-medium tabular-nums">{currency}</dd>
+              <div>
+                <dt className="text-xs text-muted">Prices in</dt>
+                <dd className="text-xl font-medium">{currency}</dd>
               </div>
             )}
           </dl>

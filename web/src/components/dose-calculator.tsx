@@ -100,7 +100,7 @@ export function DoseCalculator({ presetDose = "", presetDoseMax = "", presetLabe
           setConc(p?.mg_per_ml ?? "");
         }}
       />
-      <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => e.preventDefault()} noValidate>
+      <form className="pair-grid sm:grid-cols-2" onSubmit={(e) => e.preventDefault()} noValidate>
         <div>
           <label htmlFor="w" className="text-sm font-medium">
             Body weight
@@ -140,7 +140,7 @@ export function DoseCalculator({ presetDose = "", presetDoseMax = "", presetLabe
             }}
           />
         </div>
-        <div>
+        <div className="max-sm:col-span-full">
           <label htmlFor="c" className="text-sm font-medium">
             Product concentration
           </label>
@@ -164,7 +164,7 @@ export function DoseCalculator({ presetDose = "", presetDoseMax = "", presetLabe
           </div>
           <p className="mt-1 text-xs text-muted">Read from the product label.</p>
         </div>
-        <div>
+        <div className="max-sm:col-span-full">
           <label htmlFor="m" className="text-sm font-medium">
             Maximum dose in mg (optional)
           </label>
@@ -242,7 +242,7 @@ function Result({ r, top }: { r: CalcResult; top: CalcResult | null }) {
           {w}
         </Alert>
       ))}
-      <dl className="grid grid-cols-2 gap-3">
+      <dl className="pair-grid sm:grid-cols-2">
         <div>
           <dt className="text-sm text-muted">Total active ingredient</dt>
           <dd className="text-2xl font-semibold">{both({ r, top }, "total_mg")} mg</dd>

@@ -25,24 +25,26 @@ export function UnitConverter() {
 
   return (
     <div className="space-y-4">
-      <form className="grid gap-3 sm:grid-cols-3" onSubmit={(e) => e.preventDefault()} noValidate>
-        <Field id="quantity" label="Quantity">
-          <Select
-            id="quantity"
-            value={quantity.id}
-            onChange={(e) => {
-              const next = QUANTITIES.find((q) => q.id === e.target.value)!;
-              setQuantity(next);
-              setFrom(next.units[0].id);
-            }}
-          >
-            {QUANTITIES.map((q) => (
-              <option key={q.id} value={q.id}>
-                {q.label}
-              </option>
-            ))}
-          </Select>
-        </Field>
+      <form className="pair-grid sm:grid-cols-3" onSubmit={(e) => e.preventDefault()} noValidate>
+        <div className="max-sm:col-span-full">
+          <Field id="quantity" label="Quantity">
+            <Select
+              id="quantity"
+              value={quantity.id}
+              onChange={(e) => {
+                const next = QUANTITIES.find((q) => q.id === e.target.value)!;
+                setQuantity(next);
+                setFrom(next.units[0].id);
+              }}
+            >
+              {QUANTITIES.map((q) => (
+                <option key={q.id} value={q.id}>
+                  {q.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
         <Field id="value" label="Value">
           <TextInput
             id="value"

@@ -37,71 +37,73 @@ export function GenericCalculator({ slug }: { slug: string }) {
       {slug === "daily-fluid-need" && RATES.length > 0 && (
         <SpeciesRatePicker onPick={(rate) => set("ml_per_kg_per_day", rate)} />
       )}
-      <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => e.preventDefault()} noValidate>
+      <form className="pair-grid sm:grid-cols-2" onSubmit={(e) => e.preventDefault()} noValidate>
         {def.fields.map((f) => (
-          <Field key={f.name} id={f.name} label={f.label} hint={f.hint}>
-            {f.kind === "weight" ? (
-              <div className="flex gap-2">
+          <div key={f.name} className={pairs(f) ? "" : "max-sm:col-span-full"}>
+            <Field id={f.name} label={f.label} hint={f.hint}>
+              {f.kind === "weight" ? (
+                <div className="flex gap-2">
+                  <TextInput
+                    id={f.name}
+                    inputMode="decimal"
+                    value={values[f.name] ?? ""}
+                    onChange={(e) => set(f.name, e.target.value)}
+                  />
+                  <Select
+                    id={`${f.name}_unit`}
+                    aria-label="Weight unit"
+                    className="w-24"
+                    value={values.weight_unit ?? "kg"}
+                    onChange={(e) => set("weight_unit", e.target.value)}
+                  >
+                    <option value="kg">kg</option>
+                    <option value="lb">lb</option>
+                    <option value="g">g</option>
+                  </Select>
+                </div>
+              ) : f.kind === "select" ? (
+                <Select
+                  id={f.name}
+                  value={values[f.name] ?? ""}
+                  onChange={(e) => set(f.name, e.target.value)}
+                >
+                  <option value="">Choose</option>
+                  {f.options.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </Select>
+              ) : f.kind === "period" ? (
+                <div className="flex gap-2">
+                  <TextInput
+                    id={f.name}
+                    inputMode="decimal"
+                    value={values[f.name] ?? ""}
+                    onChange={(e) => set(f.name, e.target.value)}
+                  />
+                  <Select
+                    id={`${f.name}_unit`}
+                    aria-label={`${f.label} unit`}
+                    className="w-28"
+                    value={values[`${f.name}_unit`] ?? "days"}
+                    onChange={(e) => set(`${f.name}_unit`, e.target.value)}
+                  >
+                    <option value="days">days</option>
+                    <option value="hours">hours</option>
+                  </Select>
+                </div>
+              ) : (
                 <TextInput
                   id={f.name}
-                  inputMode="decimal"
+                  type={f.kind === "datetime" ? "datetime-local" : "text"}
+                  inputMode={f.kind === "number" ? "decimal" : undefined}
                   value={values[f.name] ?? ""}
                   onChange={(e) => set(f.name, e.target.value)}
                 />
-                <Select
-                  id={`${f.name}_unit`}
-                  aria-label="Weight unit"
-                  className="w-24"
-                  value={values.weight_unit ?? "kg"}
-                  onChange={(e) => set("weight_unit", e.target.value)}
-                >
-                  <option value="kg">kg</option>
-                  <option value="lb">lb</option>
-                  <option value="g">g</option>
-                </Select>
-              </div>
-            ) : f.kind === "select" ? (
-              <Select
-                id={f.name}
-                value={values[f.name] ?? ""}
-                onChange={(e) => set(f.name, e.target.value)}
-              >
-                <option value="">Choose</option>
-                {f.options.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </Select>
-            ) : f.kind === "period" ? (
-              <div className="flex gap-2">
-                <TextInput
-                  id={f.name}
-                  inputMode="decimal"
-                  value={values[f.name] ?? ""}
-                  onChange={(e) => set(f.name, e.target.value)}
-                />
-                <Select
-                  id={`${f.name}_unit`}
-                  aria-label={`${f.label} unit`}
-                  className="w-28"
-                  value={values[`${f.name}_unit`] ?? "days"}
-                  onChange={(e) => set(`${f.name}_unit`, e.target.value)}
-                >
-                  <option value="days">days</option>
-                  <option value="hours">hours</option>
-                </Select>
-              </div>
-            ) : (
-              <TextInput
-                id={f.name}
-                type={f.kind === "datetime" ? "datetime-local" : "text"}
-                inputMode={f.kind === "number" ? "decimal" : undefined}
-                value={values[f.name] ?? ""}
-                onChange={(e) => set(f.name, e.target.value)}
-              />
-            )}
-          </Field>
+              )}
+            </Field>
+          </div>
         ))}
       </form>
 
@@ -121,7 +123,7 @@ export function GenericCalculator({ slug }: { slug: string }) {
                 {w}
               </Alert>
             ))}
-            <dl className="grid grid-cols-2 gap-3">
+            <dl className="pair-grid sm:grid-cols-2">
               {outputs.map((o) => (
                 <div key={o.key}>
                   <dt className="text-sm text-muted">{o.label}</dt>
@@ -206,6 +208,9 @@ export function GenericCalculator({ slug }: { slug: string }) {
     </div>
   );
 }
+
+/** Phones put two short number fields side by side; a long label or a unit menu needs the full row. */
+const pairs = (f: FieldDef) => f.kind === "number" && f.label.length <= 20;
 
 /** Fills the fluid rate with the published figure for the animal; the field stays editable. */
 function SpeciesRatePicker({ onPick }: { onPick: (rate: string) => void }) {

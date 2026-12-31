@@ -72,5 +72,6 @@ def test_a_class_lists_brand_names_beside_each_generic(api, classed):
     row = next(g for g in data["generics"] if g["slug"] == "enrofloxacin")
     assert brand in row["brands"] and row["brand_count"] >= 1
     assert data["brand_count"] >= row["brand_count"] and data["company_count"] >= 1
+    assert len(data["countries"]) == len(set(data["countries"]))
     found = api.get("/api/v1/search/?q=enrofl").json()
     assert any(brand in g["brands"] for g in found["generics"])

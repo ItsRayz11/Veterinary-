@@ -18,7 +18,7 @@ export default function InteractionsPage() {
         helpLabel="About the interaction checker"
         help="Shows documented interactions that have been reviewed. If none is found, the combination has not been proven safe."
       >
-        Interaction Checker
+        Interaction checker
       </PageTitle>
       <InteractionChecker />
     </div>

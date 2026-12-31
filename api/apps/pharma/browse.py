@@ -188,9 +188,11 @@ def drug_class_detail(request, slug):
                 )
             ],
             "brand_count": sum(len(names) for names in brands.values()),
-            "company_count": products.values("manufacturer").distinct().count(),
+            "company_count": products.order_by().values("manufacturer").distinct().count(),
             "countries": sorted(
+                # Without order_by() the default ordering defeats distinct(): one row per product.
                 products.exclude(registrations=None)
+                .order_by()
                 .values_list("registrations__country__iso2", flat=True)
                 .distinct()
             ),

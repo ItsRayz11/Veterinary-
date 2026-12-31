@@ -44,11 +44,18 @@ test.describe("reference pages on a phone", () => {
     await expect(trail.getByRole("link", { name: "Species" })).toHaveAttribute("href", "/species");
   });
 
-  test("chips swipe inside their own row", async ({ page }) => {
+  test("chips form an equal grid, so none is hidden off screen", async ({ page }) => {
     await page.goto("/species/cattle");
     const chips = page.getByRole("navigation", { name: /^Kinds of/ }).getByRole("list");
-    await chips.evaluate((e) => e.scrollBy(200, 0));
-    await expect.poll(() => chips.evaluate((e) => e.scrollLeft)).toBeGreaterThan(50);
+    const boxes = await chips
+      .getByRole("listitem")
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+    expect(boxes.length).toBeGreaterThan(1);
+    for (const b of boxes) {
+      expect(b.left).toBeGreaterThanOrEqual(0);
+      expect(b.right).toBeLessThanOrEqual(375);
+      expect(Math.abs(b.width - boxes[0].width)).toBeLessThan(1);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   });
 
