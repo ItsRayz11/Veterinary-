@@ -78,16 +78,43 @@ test.describe("admin panel on a phone", () => {
     await expect(page.getByRole("button", { name: /Source registry.*All sections/ })).toBeVisible();
   });
 
-  test("a queue record is a block with thumb-sized actions", async ({ page }) => {
+  test("a queue record takes two lines and keeps every action within thumb reach", async ({
+    page,
+  }) => {
     await signIn(page);
     await page.goto("/admin-panel?section=queue");
     const row = page.getByRole("row", { name: /FIXTURE-record-2/ });
     await expect(row).toBeVisible();
-    for (const name of ["Review", "Change status", "History"]) {
-      const box = (await row.getByRole("button", { name, exact: true }).boundingBox())!;
+    expect((await row.boundingBox())!.height).toBeLessThanOrEqual(90);
+    // Type and status run together on one line (the dot between them is drawn by CSS).
+    const bottom = async (text: string) => {
+      const box = (await row.getByText(text, { exact: true }).boundingBox())!;
+      return box.y + box.height;
+    };
+    const gap = (await bottom("Products")) - (await bottom("Needs verification"));
+    expect(Math.abs(gap)).toBeLessThan(4);
+    const more = row.getByRole("button", { name: "Actions for FIXTURE-record-2" });
+    await waitForHydration(more);
+    const thumb = async (l: Locator) => {
+      const box = (await l.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.x + box.width).toBeLessThanOrEqual(375);
-    }
+    };
+    await thumb(row.getByRole("button", { name: "FIXTURE-record-2", exact: true }));
+    await thumb(more);
+    // By keyboard: opens, Escape closes it and gives the focus back.
+    await more.press("Enter");
+    const status = row.getByRole("button", { name: "Change status" });
+    await thumb(status);
+    await thumb(row.getByRole("button", { name: "History" }));
+    await page.keyboard.press("Escape");
+    await expect(status).toBeHidden();
+    await expect(more).toBeFocused();
+    await more.click();
+    await status.click();
+    await expect(
+      page.getByRole("dialog", { name: "Change status: FIXTURE-record-2" }),
+    ).toBeVisible();
     expect(await sideways(page)).toBe(0);
   });
 

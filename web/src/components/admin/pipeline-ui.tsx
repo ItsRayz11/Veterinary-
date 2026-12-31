@@ -23,10 +23,13 @@ export const isHttp = (u: string) => /^https?:\/\//i.test(u);
 export function SafeLink({
   href,
   label,
+  wrap = false,
   className = "",
 }: {
   href: string;
   label?: string;
+  /** Shows a long label in full on several lines instead of cutting it. */
+  wrap?: boolean;
   className?: string;
 }) {
   if (!href) return <span className="text-muted">(none)</span>;
@@ -39,7 +42,7 @@ export function SafeLink({
       title={href}
       className={`inline-flex min-w-0 max-w-full items-center gap-1 text-primary underline ${className}`}
     >
-      <span className="min-w-0 truncate">{label ?? shortUrl(href)}</span>
+      <span className={wrap ? "min-w-0" : "min-w-0 truncate"}>{label ?? shortUrl(href)}</span>
       <ExternalLink aria-hidden className="size-3 shrink-0" />
       <span className="sr-only"> (opens in a new tab)</span>
     </a>

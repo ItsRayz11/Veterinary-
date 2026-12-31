@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown, Plus } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { NotificationSettings } from "@/components/notification-settings";
@@ -7,6 +8,7 @@ import { ScheduleStarter } from "@/components/schedule-starter";
 import { KINDS, RecordForm, type SavedRecord } from "@/components/record-form";
 import { Button, Skeleton, TextInput } from "@/components/ui/forms";
 import { Alert, EmptyState } from "@/components/ui/primitives";
+import { RowMenu } from "@/components/ui/row-menu";
 import { apiFetch, apiSend } from "@/lib/client-api";
 import { useUser } from "@/lib/use-user";
 
@@ -86,7 +88,7 @@ export function RecordsList() {
   return (
     <div className="space-y-4">
       {error && <Alert tone="danger">{error}</Alert>}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
         {(["all", "reminders"] as const).map((v) => (
           <button
             key={v}
@@ -96,36 +98,47 @@ export function RecordsList() {
               setView(v);
               setPage(1);
             }}
-            className={`min-h-11 rounded-full border px-4 text-sm ${view === v ? "border-primary bg-primary/10 text-primary" : "border-border"}`}
+            className={`min-h-11 rounded-[var(--radius-md)] border px-4 text-sm ${view === v ? "border-primary bg-primary/10 font-medium text-primary" : "border-border"}`}
           >
             {v === "all" ? "All" : `Reminders${data?.due ? ` (${data.due} due)` : ""}`}
           </button>
         ))}
-        <div className="min-w-0 flex-1 basis-40">
-          <TextInput
-            id="record-search"
-            type="search"
-            aria-label="Search my records"
-            placeholder="Search"
-            value={q}
-            maxLength={100}
-            onChange={(e) => {
-              setQ(e.target.value);
-              setPage(1);
-            }}
-          />
+        <div className="col-span-2 flex min-w-0 flex-1 gap-2">
+          <div className="min-w-0 flex-1">
+            <TextInput
+              id="record-search"
+              type="search"
+              aria-label="Search my records"
+              placeholder="Search"
+              value={q}
+              maxLength={100}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
+          {!adding && (
+            <RowMenu
+              label="Add"
+              trigger={
+                <>
+                  <Plus size={18} aria-hidden="true" /> Add
+                </>
+              }
+              items={[
+                { label: "Record or reminder", onClick: () => setAdding("record") },
+                {
+                  label: "Vaccination or deworming schedule",
+                  onClick: () => setAdding("schedule"),
+                },
+              ]}
+            />
+          )}
         </div>
-        {!adding && (
-          <>
-            <Button onClick={() => setAdding("record")}>Add record</Button>
-            <Button variant="secondary" onClick={() => setAdding("schedule")}>
-              Vaccination or deworming schedule
-            </Button>
-          </>
-        )}
       </div>
       {adding === "schedule" && (
-        <div className="card p-4">
+        <div className="card p-3">
           <ScheduleStarter
             onCancel={() => setAdding(null)}
             onOwn={() => setAdding("record")}
@@ -139,7 +152,7 @@ export function RecordsList() {
         </div>
       )}
       {adding === "record" && (
-        <div className="card p-4">
+        <div className="card p-3">
           <RecordForm
             onCancel={() => setAdding(null)}
             onSaved={() => {
@@ -156,13 +169,13 @@ export function RecordsList() {
             q ? "No match." : view === "reminders" ? "No reminders waiting." : "Nothing saved yet."
           }
         >
-          {!q && "Add a record here, or use “Save to my records” under a calculator result."}
+          {!q && "Add one here, or use “Save to my records” under a calculator result."}
         </EmptyState>
       )}
       {data && data.results.length > 0 && (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="card divide-y divide-border">
           {data.results.map((r) => (
-            <RecordCard key={r.id} r={r} act={act} />
+            <RecordRow key={r.id} r={r} act={act} />
           ))}
         </ul>
       )}
@@ -176,15 +189,19 @@ export function RecordsList() {
           </Button>
         </div>
       )}
-      <NotificationSettings
-        showUnavailable
-        description="Get one notice on this device each morning when a reminder is due. It never shows what the reminder is about."
-      />
+      <div className="card empty:hidden">
+        <NotificationSettings
+          showUnavailable
+          title="Reminder notices"
+          description="One notice on this device each morning when a reminder is due."
+          help="It never shows what the reminder is about. You can turn it off at any time."
+        />
+      </div>
     </div>
   );
 }
 
-function RecordCard({
+function RecordRow({
   r,
   act,
 }: {
@@ -193,40 +210,112 @@ function RecordCard({
 }) {
   const [confirming, setConfirming] = useState(false);
   const [moving, setMoving] = useState(false);
+  const [open, setOpen] = useState(false);
   const due = !!r.remind_on && !r.done_at && r.remind_on <= today();
-  const facts = [r.animal, r.species_name, r.age, r.weight].filter(Boolean).join(" · ");
+  const facts = [
+    KIND[r.kind],
+    r.animal,
+    r.species_name,
+    r.age,
+    r.weight,
+    !r.remind_on && day(r.created_at),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const url = `/my/records/${r.id}/`;
+  // Amounts stay in sight; the notes, a long calculation and the saved date open from the title.
+  const shown = r.details.slice(0, 3);
+  const markDone = () => void act(() => apiSend("PATCH", url, { done: !r.done_at }));
+  const title = (
+    <span className="text-[0.9375rem] font-medium leading-5">
+      {r.title}
+      <ChevronDown
+        size={16}
+        aria-hidden="true"
+        className={`ml-1 inline text-muted ${open ? "rotate-180" : ""}`}
+      />
+    </span>
+  );
   return (
-    <li className="card flex min-w-0 flex-col gap-2 p-4 text-sm [overflow-wrap:anywhere]">
-      <div>
-        <h2 className="text-base font-medium">{r.title}</h2>
-        <p className="text-muted">
-          {KIND[r.kind]} · {day(r.created_at)}
-        </p>
+    <li className="min-w-0 px-3 py-2 text-[0.8125rem] leading-[1.125rem] [overflow-wrap:anywhere]">
+      <div className="flex flex-wrap items-start justify-end gap-x-2">
+        <div className="min-w-0 flex-1 basis-36">
+          <h2 className="font-sans">
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => setOpen(!open)}
+              className="-my-3 min-h-11 w-full py-3 text-left"
+            >
+              {title}
+            </button>
+          </h2>
+          <p className="text-muted">{facts}</p>
+          {shown.length > 0 && !open && (
+            <p>
+              {shown.map(([k, v], i) => (
+                <span key={i}>
+                  {i > 0 && " · "}
+                  <span className="text-muted">{k}</span> {v}
+                </span>
+              ))}
+            </p>
+          )}
+          {r.remind_on && (
+            <p className={due ? "font-medium text-warn" : "text-text-2"}>
+              {r.done_at
+                ? `Reminder done (${day(r.remind_on)})`
+                : `${due ? "Due" : "Reminder"} ${day(r.remind_on)}`}
+              {!!r.repeat_every && !r.done_at && r.repeat_left !== 0 && `, then ${every(r)}`}
+            </p>
+          )}
+        </div>
+        <div className="flex max-w-full items-start gap-x-2">
+          {due && !moving && !confirming && (
+            <Button variant="secondary" className="shrink-0 !px-3" onClick={markDone}>
+              Mark done
+            </Button>
+          )}
+          {!moving && !confirming && (
+            <RowMenu
+              label={`Actions for ${r.title}`}
+              items={[
+                ...(r.remind_on && !due
+                  ? [{ label: r.done_at ? "Not done" : "Mark done", onClick: markDone }]
+                  : []),
+                ...(r.done_at
+                  ? []
+                  : [
+                      {
+                        label: r.remind_on ? "Change date" : "Remind me",
+                        onClick: () => setMoving(true),
+                      },
+                    ]),
+                { label: "Delete", danger: true, onClick: () => setConfirming(true) },
+              ]}
+            />
+          )}
+        </div>
       </div>
-      {facts && <p>{facts}</p>}
-      {r.details.length > 0 && (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-          {r.details.map(([k, v], i) => (
-            <div key={i} className="contents">
-              <dt className="text-muted">{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      {r.notes && <p className="whitespace-pre-line">{r.notes}</p>}
-      {r.remind_on && (
-        <p className={due ? "font-medium text-warn" : "text-muted"}>
-          {r.done_at
-            ? `Reminder done (${day(r.remind_on)})`
-            : `${due ? "Due" : "Reminder"} ${day(r.remind_on)}`}
-          {!!r.repeat_every && !r.done_at && r.repeat_left !== 0 && `, then ${every(r)}`}
-        </p>
+      {open && (
+        <div className="space-y-1 pt-1.5 text-sm">
+          {r.details.length > 0 && (
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+              {r.details.map(([k, v], i) => (
+                <div key={i} className="contents">
+                  <dt className="text-muted">{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {r.notes && <p className="whitespace-pre-line">{r.notes}</p>}
+          <p className="text-muted">Saved {day(r.created_at)}</p>
+        </div>
       )}
       {moving && (
         <form
-          className="flex flex-wrap items-end gap-2"
+          className="flex flex-wrap items-end gap-2 pt-2"
           onSubmit={(e) => {
             e.preventDefault();
             const remind_on = String(new FormData(e.currentTarget).get("remind_on"));
@@ -239,6 +328,7 @@ function RecordCard({
               name="remind_on"
               type="date"
               required
+              autoFocus
               aria-label={`Reminder date for ${r.title}`}
               defaultValue={r.remind_on ?? ""}
             />
@@ -249,35 +339,16 @@ function RecordCard({
           </Button>
         </form>
       )}
-      <div className="mt-auto flex flex-wrap gap-2">
-        {r.remind_on && (
-          <Button
-            variant="secondary"
-            onClick={() => act(() => apiSend("PATCH", url, { done: !r.done_at }))}
-          >
-            {r.done_at ? "Not done" : "Mark done"}
+      {confirming && (
+        <div className="flex gap-2 pt-2">
+          <Button variant="danger" onClick={() => act(() => apiSend("DELETE", url))}>
+            Delete for good
           </Button>
-        )}
-        {!r.done_at && !moving && !confirming && (
-          <Button variant="secondary" onClick={() => setMoving(true)}>
-            {r.remind_on ? "Change date" : "Remind me"}
+          <Button variant="secondary" autoFocus onClick={() => setConfirming(false)}>
+            Keep
           </Button>
-        )}
-        {confirming ? (
-          <>
-            <Button variant="danger" onClick={() => act(() => apiSend("DELETE", url))}>
-              Delete for good
-            </Button>
-            <Button variant="secondary" onClick={() => setConfirming(false)}>
-              Keep
-            </Button>
-          </>
-        ) : (
-          <Button variant="secondary" onClick={() => setConfirming(true)}>
-            Delete
-          </Button>
-        )}
-      </div>
+        </div>
+      )}
     </li>
   );
 }

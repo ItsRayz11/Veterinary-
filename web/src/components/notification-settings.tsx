@@ -1,26 +1,28 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Alert } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/forms";
+import { HelpTip } from "@/components/ui/help-tip";
 import { apiFetch, apiSend } from "@/lib/client-api";
 import { keyToBytes, pushSupported } from "@/lib/push";
 
 type State = "loading" | "unsupported" | "off-server" | "blocked" | "off" | "on";
 
-const DEFAULT_DESCRIPTION =
-  "Get a notice on this device when a job or scholarship you posted is approved or declined. Nothing else is sent, and you can turn it off at any time.";
-
 /**
- * Opt this device in or out of web push. The Account page uses the default wording; the review
- * panel passes its own (staff also get the daily digest) and asks to see why it is unavailable.
+ * Opt this device in or out of web push: one row, meant to sit inside a card. Settings uses the
+ * default wording; My records and the review panel pass their own.
  */
 export function NotificationSettings({
-  description = DEFAULT_DESCRIPTION,
+  title = "Notifications",
+  description = "When a job or scholarship you posted is approved or declined.",
+  help = "Nothing else is sent, and you can turn it off at any time. It applies to this device only.",
   onChange,
   showUnavailable = false,
 }: {
-  description?: ReactNode;
+  title?: string;
+  /** One short line; the rest belongs in `help`. */
+  description?: string;
+  help?: ReactNode;
   /** Called after this device is turned on or off. */
   onChange?: () => void;
   /** Explain an unsupported browser or a server without push instead of rendering nothing. */
@@ -91,38 +93,39 @@ export function NotificationSettings({
   }
 
   if (state === "loading") return null;
-  if (state === "unsupported" || state === "off-server") {
-    if (!showUnavailable) return null;
-    return (
-      <p className="text-sm text-muted">
-        {state === "unsupported"
-          ? "This browser cannot receive notifications. On iPhone and iPad, add the site to the Home Screen first, then open it from there."
-          : "Notifications are not switched on for the site yet."}
-      </p>
-    );
-  }
+  const unavailable = state === "unsupported" || state === "off-server";
+  if (unavailable && !showUnavailable) return null;
+  const line = {
+    unsupported:
+      "This browser cannot receive notifications. On iPhone and iPad, add the site to the Home Screen first, then open it from there.",
+    "off-server": "Notifications are not switched on for the site yet.",
+    blocked: "Blocked for this site. Allow notifications in your browser settings to turn this on.",
+    off: description,
+    on: `On. ${description}`,
+  }[state];
 
   return (
-    <section aria-labelledby="notify-heading" className="space-y-2 card p-4">
-      <h2 id="notify-heading" className="text-lg font-semibold">
-        Notifications
-      </h2>
-      <p className="text-sm text-muted">{description}</p>
-      {error && <Alert tone="danger">{error}</Alert>}
-      {state === "blocked" && (
-        <p className="text-sm">
-          Notifications are blocked for this site. Allow them in your browser settings to turn this
-          on.
-        </p>
-      )}
-      {state === "off" && (
-        <Button onClick={enable} disabled={busy}>
-          Turn on notifications
-        </Button>
-      )}
-      {state === "on" && (
-        <Button variant="secondary" onClick={disable} disabled={busy}>
-          Turn off notifications
+    <section aria-label={title} className="flex items-center gap-3 px-4 py-2.5">
+      <div className="min-w-0 flex-1">
+        <h2 className="text-[0.9375rem] font-medium leading-5">
+          {title} <HelpTip label={`About ${title}`}>{help}</HelpTip>
+        </h2>
+        <p className="text-[0.8125rem] leading-[1.125rem] text-muted">{line}</p>
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
+      </div>
+      {(state === "off" || state === "on") && (
+        <Button
+          variant="secondary"
+          className="shrink-0"
+          onClick={state === "off" ? enable : disable}
+          disabled={busy}
+        >
+          {state === "off" ? "Turn on" : "Turn off"}
+          <span className="sr-only"> notifications</span>
         </Button>
       )}
     </section>

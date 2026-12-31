@@ -277,15 +277,15 @@ export function AdminPanel() {
       </div>
 
       {/* Phones and tablets: where you are, always in reach, and the way to every other section. */}
-      <div className="chrome-bar sticky top-0 z-20 -mx-4 border-b px-4 py-2 sm:-mx-6 sm:px-6 lg:hidden">
+      <div className="chrome-bar sticky top-0 z-20 -mx-4 flex items-center gap-3 border-b px-4 py-2 sm:-mx-6 sm:px-6 lg:hidden">
         <button
           type="button"
           aria-haspopup="dialog"
           onClick={() => sheet.current?.showModal()}
-          className="neo flex min-h-12 w-full items-center gap-3 rounded-[var(--radius-md)] px-3 text-left"
+          className="neo flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-[var(--radius-md)] px-3 text-left"
         >
           <CurrentIcon aria-hidden className="size-5 shrink-0 text-primary" />
-          <span className="min-w-0 flex-1 truncate font-medium">
+          <span className="min-w-0 flex-1 text-[0.9375rem] font-medium leading-tight [overflow-wrap:anywhere]">
             <span className="sr-only">Section: </span>
             {current?.i.label ?? "Dashboard"}
           </span>
@@ -294,9 +294,12 @@ export function AdminPanel() {
               {counts[tab]!.toLocaleString()}
             </span>
           ) : null}
-          <span className="text-sm text-muted">All sections</span>
+          <span className="sr-only">All sections</span>
           <Menu aria-hidden className="size-5 shrink-0 text-muted" />
         </button>
+        <HelpTip key={tab} label={`About ${current?.i.label ?? "Dashboard"}`}>
+          {SECTION_HELP[tab]}
+        </HelpTip>
       </div>
       <dialog
         ref={sheet}
@@ -356,7 +359,9 @@ export function AdminPanel() {
               </>
             )}
           </nav>
-          <h2 className="text-lg font-semibold">
+          {/* Phones show the section's name and its (?) in the bar above. */}
+          <h2 className="sr-only lg:hidden">{current?.i.label ?? "Dashboard"}</h2>
+          <h2 className="hidden text-lg font-semibold lg:block">
             {current?.i.label ?? "Dashboard"}{" "}
             <HelpTip key={tab} label={`About ${current?.i.label ?? "Dashboard"}`}>
               {SECTION_HELP[tab]}

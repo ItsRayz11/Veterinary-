@@ -28,7 +28,6 @@ export function SchedulesTab() {
       caption="Care schedules"
       empty="No schedules yet."
       newLabel="Add a schedule"
-      intro="Approve a schedule in the Review queue. Somebody other than its author must approve it."
       defaults={{ kind: "vaccination", anchor: "birth", country: "" }}
       dynamicOptions={{
         species: [["", "Choose"], ...options("species")],

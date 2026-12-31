@@ -99,12 +99,57 @@ test("a reminder can be moved to another date", async ({ page }) => {
   });
   await page.route("**/api/v1/auth/csrf**", (r) => r.fulfill({ json: { csrfToken: "fixture" } }));
   await page.goto("/records");
+  const more = page.getByRole("button", { name: "Actions for Fixture booster" });
+  await more.click();
   await page.getByRole("button", { name: "Change date" }).click();
   await page.getByLabel("Reminder date for Fixture booster").fill("2099-02-20");
   await page.getByRole("button", { name: "Save date" }).click();
-  await expect(page.getByRole("button", { name: "Change date" })).toBeVisible();
+  await expect(more).toBeVisible();
   await expect(page.getByText(/Reminder .*20.*2099/)).toBeVisible();
   expect(sent).toEqual({ remind_on: "2099-02-20" });
+});
+
+test("a due record shows its amounts, and deleting it asks first", async ({ page }) => {
+  await mockSignedIn(page);
+  const calls: string[] = [];
+  const record = {
+    id: 6,
+    kind: "dose",
+    title: "Fixture dose",
+    animal: "Fixture",
+    species_name: null,
+    age: "",
+    weight: "",
+    details: [["Fixture amount", "1.0000 mg"]],
+    notes: "Fixture note",
+    remind_on: "2020-01-01",
+    repeat_every: null,
+    repeat_unit: "",
+    repeat_left: null,
+    done_at: null,
+    created_at: "2026-12-01T00:00:00Z",
+  };
+  await page.route("**/api/v1/my/records/**", (r) => {
+    const method = r.request().method();
+    if (method !== "GET") calls.push(`${method} ${r.request().postData() ?? ""}`.trim());
+    if (method === "DELETE") return r.fulfill({ status: 204 });
+    return r.fulfill({ json: { results: [record], has_more: false, due: 1 } });
+  });
+  await page.route("**/api/v1/auth/csrf**", (r) => r.fulfill({ json: { csrfToken: "fixture" } }));
+  await page.goto("/records");
+  // The amount and the due date need no tap; the note opens from the title.
+  await expect(page.getByText("1.0000 mg")).toBeVisible();
+  await expect(page.getByText(/^Due .*2020/)).toBeVisible();
+  await expect(page.getByText("Fixture note")).toBeHidden();
+  await page.getByRole("button", { name: "Fixture dose", exact: true }).click();
+  await expect(page.getByText("Fixture note")).toBeVisible();
+  await page.getByRole("button", { name: "Mark done" }).click();
+  await expect.poll(() => calls).toEqual(['PATCH {"done":true}']);
+  await page.getByRole("button", { name: "Actions for Fixture dose" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  expect(calls).toHaveLength(1);
+  await page.getByRole("button", { name: "Delete for good" }).click();
+  await expect.poll(() => calls.length).toBe(2);
 });
 
 test("a medicine can be chosen by brand, with an animal that has no checked dose", async ({

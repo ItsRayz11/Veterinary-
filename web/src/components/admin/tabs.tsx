@@ -4,8 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import { Button, Field, Select, Skeleton, TextInput } from "@/components/ui/forms";
 import { Modal } from "@/components/ui/modal";
 import { Alert, DataTable, EmptyState, td } from "@/components/ui/primitives";
+import { RowMenu } from "@/components/ui/row-menu";
 import { ClientApiError, apiFetch, apiSend } from "@/lib/client-api";
 import { BulkDialog } from "./bulk-dialog";
+import { modelName, words } from "./labels";
+import { ROW, ROWS, ROW_BUTTON } from "./parts";
+import { SafeLink } from "./pipeline-ui";
 import { ReviewWorkspace } from "./review-workspace";
 
 const STATUSES = [
@@ -20,7 +24,17 @@ const STATUSES = [
   ["archived", "Archived"],
 ] as const;
 
-export const fmt = (iso: string) => new Date(iso).toLocaleString();
+/** Short date and time; the year only when it is not this year. */
+export const fmt = (iso: string) => {
+  const d = new Date(iso);
+  return d.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+};
 export const errText = (e: unknown) =>
   e instanceof ClientApiError ? e.message : "Something went wrong.";
 
@@ -141,10 +155,6 @@ export function ReviewQueueTab({
     }
   }
 
-  function showDetail(item: QueueItem) {
-    setDetail({ model: item.model, id: item.id });
-  }
-
   async function showHistory(item: QueueItem) {
     try {
       const h = await apiFetch<{ label: string; versions: Version[] }>(
@@ -160,7 +170,7 @@ export function ReviewQueueTab({
     <div className="space-y-3">
       {error && !target && <Alert tone="danger">{error}</Alert>}
       <form
-        className="flex items-start gap-2"
+        className="flex items-end gap-2"
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
@@ -168,43 +178,42 @@ export function ReviewQueueTab({
           setQuery(search.trim());
         }}
       >
-        <div className="flex-1">
-          <Field
-            id="queue-search"
-            label="Search the queue"
-            hint="Name, brand, title or registration number"
-          >
+        <div className="min-w-0 flex-1">
+          <Field id="queue-search" label="Search the queue">
             <TextInput
               id="queue-search"
               type="search"
               value={search}
               maxLength={100}
+              placeholder="Name or registration number"
               onChange={(e) => setSearch(e.target.value)}
             />
           </Field>
         </div>
-        <Button type="submit" variant="secondary" className="mt-6">
+        <Button type="submit" variant="secondary">
           Search
         </Button>
       </form>
-      <Field id="model-filter" label="Record type">
-        <Select
-          id="model-filter"
-          value={model}
-          onChange={(e) => {
-            setModel(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="">All types</option>
-          {Object.entries(counts).map(([k, n]) => (
-            <option key={k} value={k}>
-              {k} ({n})
-            </option>
-          ))}
-        </Select>
-      </Field>
-      <div className="flex min-h-11 flex-wrap items-center gap-2 text-sm">
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="min-w-0 flex-1 basis-40 sm:max-w-xs">
+          <Field id="model-filter" label="Record type">
+            <Select
+              id="model-filter"
+              value={model}
+              onChange={(e) => {
+                setModel(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">All types</option>
+              {Object.entries(counts).map(([k, n]) => (
+                <option key={k} value={k}>
+                  {modelName(k)} ({n.toLocaleString()})
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
         <Button
           variant="secondary"
           disabled={!list.rows?.length}
@@ -234,14 +243,15 @@ export function ReviewQueueTab({
       >
         {(rows) => (
           <DataTable
+            records
             caption="Records waiting for review"
-            columns={["Record", "Type", "Status", "Source", "Actions"]}
+            columns={["Record", "Type", "Status", "Source", ""]}
           >
             <tbody>
               {rows.map((r) => (
-                <tr key={`${r.model}-${r.id}`}>
+                <tr key={`${r.model}-${r.id}`} className="has-tick">
                   <td className={td}>
-                    <label className="mr-2 inline-flex min-h-11 min-w-8 items-center align-middle sm:min-h-0">
+                    <label className="tick mr-2 inline-flex items-center justify-center align-middle">
                       <input
                         type="checkbox"
                         className="size-5"
@@ -250,26 +260,32 @@ export function ReviewQueueTab({
                       />
                       <span className="sr-only">Select {r.label}</span>
                     </label>
-                    {r.label}
+                    <button
+                      type="button"
+                      className="-my-1.5 py-3 text-left font-medium text-primary hover:underline lg:my-0 lg:py-0"
+                      onClick={() => setDetail({ model: r.model, id: r.id })}
+                    >
+                      {r.label}
+                    </button>
                     {r.is_development_data && (
-                      <span className="ml-2 rounded bg-warn-bg px-1 text-xs text-warn">
+                      <span className="ml-2 rounded bg-warn-bg px-1 text-xs whitespace-nowrap text-warn">
                         development data
                       </span>
                     )}
                   </td>
-                  <td className={td}>{r.model}</td>
-                  <td className={td}>{r.review_status.replaceAll("_", " ")}</td>
-                  <td className={td}>{r.has_source ? "Linked" : "None"}</td>
-                  <td className={`${td} row-actions space-x-3 lg:whitespace-nowrap`}>
-                    <button className="text-primary underline" onClick={() => showDetail(r)}>
-                      Review
-                    </button>
-                    <button className="text-primary underline" onClick={() => setTarget(r)}>
-                      Change status
-                    </button>
-                    <button className="text-primary underline" onClick={() => showHistory(r)}>
-                      History
-                    </button>
+                  <td className={td}>{modelName(r.model)}</td>
+                  <td className={td}>{words(r.review_status)}</td>
+                  <td className={td}>
+                    {r.has_source ? "Source linked" : <span className="text-warn">No source</span>}
+                  </td>
+                  <td className={`${td} row-tools text-right`}>
+                    <RowMenu
+                      label={`Actions for ${r.label}`}
+                      items={[
+                        { label: "Change status", onClick: () => setTarget(r) },
+                        { label: "History", onClick: () => void showHistory(r) },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}
@@ -416,18 +432,18 @@ function Screening({ s }: { s: Submission }) {
   if (s.kind !== "new_price" || !sc) return null;
   if (sc.outlier)
     return (
-      <p className="mt-1 text-xs font-medium text-warn">
+      <p className="text-xs font-medium text-warn">
         Far from {sc.references} published prices (typical {s.currency} {sc.median}). Check the
         evidence before approving.
       </p>
     );
   if (sc.references >= 3)
     return (
-      <p className="mt-1 text-xs text-muted">
+      <p className="text-xs text-muted">
         In line with {sc.references} published prices (typical {s.currency} {sc.median})
       </p>
     );
-  return <p className="mt-1 text-xs text-muted">Too few published prices to compare</p>;
+  return <p className="text-xs text-muted">Too few published prices to compare</p>;
 }
 
 export function PricesTab({ onChanged }: { onChanged: () => void }) {
@@ -463,34 +479,34 @@ export function PricesTab({ onChanged }: { onChanged: () => void }) {
       >
         {(rows) => (
           <DataTable
+            records
             caption="Pending price submissions"
-            columns={["Product", "Submission", "Where", "By", "Actions"]}
+            columns={["Product and price", "Check", "Where", "By", "Actions"]}
           >
             <tbody>
               {rows.map((s) => (
                 <tr key={s.id}>
-                  <td className={td}>{s.product}</td>
                   <td className={td}>
-                    {s.kind === "new_price"
-                      ? `${s.currency} ${s.amount} (${s.price_type})`
-                      : `Reports as incorrect: ${s.target}`}
+                    {s.product}
+                    <p className="font-semibold text-text">
+                      {s.kind === "new_price"
+                        ? `${s.currency} ${s.amount} (${s.price_type})`
+                        : `Reported as incorrect: ${s.target}`}
+                    </p>
+                  </td>
+                  <td className={`${td} starts-p`}>
                     <Screening s={s} />
-                    {s.note && <p className="text-muted">{s.note}</p>}
+                    {s.note && <p>“{s.note}”</p>}
                     {s.evidence_url && (
-                      <a
-                        className="inline-flex min-h-11 items-center text-primary underline sm:min-h-0"
-                        href={s.evidence_url}
-                        rel="noopener noreferrer nofollow"
-                        target="_blank"
-                      >
-                        Evidence
-                      </a>
+                      <p>
+                        <SafeLink href={s.evidence_url} label="Evidence" />
+                      </p>
                     )}
                   </td>
                   <td className={td}>{[s.city, s.region, s.country].filter(Boolean).join(", ")}</td>
                   <td className={td}>
                     {s.submitted_by}
-                    <p className="text-xs text-muted">{fmt(s.created_at)}</p>
+                    <p>{fmt(s.created_at)}</p>
                   </td>
                   <td className={`${td} row-actions space-x-2 lg:whitespace-nowrap`}>
                     <Button loading={busy === s.id} onClick={() => decide(s, "approve", "")}>
@@ -572,26 +588,36 @@ export function QuestionReportsTab({ onChanged }: { onChanged: () => void }) {
         hint="Students can report a mistake from inside an exam."
       >
         {(rows) => (
-          <ul className="space-y-2">
-            {rows.map((r) => (
-              <li key={r.id} className="card p-3 text-sm">
-                <p className="font-medium">{r.question}</p>
-                {flags.get(r.id) && flags.get(r.id)!.category !== "ok" && (
-                  <p className="mt-1 text-xs text-warn">
-                    Triage: {flags.get(r.id)!.category.replaceAll("_", " ")}
-                    {flags.get(r.id)!.escalate ? " (veterinarian reviewer needed)" : ""} ·{" "}
-                    {flags.get(r.id)!.reasons.join("; ")}
-                  </p>
-                )}
-                <p className="mt-1">{r.message}</p>
-                <p className="mt-1 text-xs text-muted">
-                  {r.reporter}, {fmt(r.created_at)}
-                </p>
-                <Button variant="secondary" className="mt-2" onClick={() => resolve(r)}>
-                  Mark resolved
-                </Button>
-              </li>
-            ))}
+          <ul className={ROWS}>
+            {rows.map((r) => {
+              const flag = flags.get(r.id);
+              return (
+                <li key={r.id} className={ROW}>
+                  <div className="min-w-0 [overflow-wrap:anywhere]">
+                    <p className="font-medium">{r.question}</p>
+                    <p>{r.message}</p>
+                    {flag && flag.category !== "ok" && (
+                      <p className="text-xs text-warn">
+                        {words(flag.category)}
+                        {flag.escalate ? " (veterinarian reviewer needed)" : ""}:{" "}
+                        {flag.reasons.join("; ")}
+                      </p>
+                    )}
+                    <p className="text-xs text-muted">
+                      {r.reporter} · {fmt(r.created_at)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className={ROW_BUTTON}
+                    aria-label={`Resolve: ${r.question}`}
+                    onClick={() => resolve(r)}
+                  >
+                    Resolve
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         )}
       </ListShell>
@@ -618,18 +644,26 @@ export function AuditLogTab() {
         <DataTable
           rows={rows.length}
           caption="Most recent audit log entries"
-          columns={["When", "Who", "Action", "Object", "Reason"]}
+          records
+          columns={["Change", "Reason", "Who", "When"]}
         >
           <tbody>
-            {rows.map((a) => (
-              <tr key={a.id}>
-                <td className={td}>{fmt(a.at)}</td>
-                <td className={td}>{a.actor ?? "system"}</td>
-                <td className={td}>{a.action}</td>
-                <td className={td}>{a.object}</td>
-                <td className={td}>{a.reason}</td>
-              </tr>
-            ))}
+            {rows.map((a) => {
+              const [type, ...id] = a.object.split(" ");
+              return (
+                <tr key={a.id}>
+                  <td className={td}>
+                    {words(a.action)}
+                    <p className="text-xs text-muted">
+                      {type.includes(".") ? modelName(type) : type} {id.join(" ")}
+                    </p>
+                  </td>
+                  <td className={td}>{a.reason}</td>
+                  <td className={td}>{a.actor ?? "system"}</td>
+                  <td className={td}>{fmt(a.at)}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </DataTable>
       )}

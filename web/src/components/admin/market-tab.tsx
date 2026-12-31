@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { Button, Field, TextInput } from "@/components/ui/forms";
 import { apiFetch, apiSend } from "@/lib/client-api";
 import { CrudSection, type FieldDef } from "./crud-section";
+import { words } from "./labels";
+import { ROWS, ROW_BUTTON, SubHead } from "./parts";
 import { ListShell, errText, fmt, useList } from "./tabs";
 
 interface Retailer extends Record<string, unknown> {
@@ -46,36 +48,48 @@ const STATUS = [
   ["removed", "Removed"],
 ] as const;
 
+const KINDS = [
+  ["online", "Online shop"],
+  ["offline", "Physical store"],
+  ["both", "Online and physical"],
+  ["clinic", "Vet or clinic"],
+] as const;
+
 function PackFinder() {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<{ id: number; label: string }[]>([]);
   return (
-    <div className="space-y-1">
-      <Field id="pack-find" label="Pack finder" hint="Type 2+ letters of a brand name">
-        <TextInput
-          id="pack-find"
-          type="search"
-          value={q}
-          onChange={(e) => {
-            setQ(e.target.value);
-            if (e.target.value.trim().length >= 2)
-              apiFetch<{ results: { id: number; label: string }[] }>(
-                `/staff/lookups/packs/?q=${encodeURIComponent(e.target.value.trim())}`,
-              ).then((r) => setHits(r?.results ?? []));
-            else setHits([]);
-          }}
-        />
-      </Field>
-      {hits.length > 0 && (
-        <ul className="text-xs">
-          {hits.map((h) => (
-            <li key={h.id}>
-              <span className="font-mono">{h.id}</span> {h.label}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <details className="card text-sm">
+      <summary className="fold flex min-h-11 cursor-pointer items-center px-3 font-medium">
+        Find a product pack ID
+      </summary>
+      <div className="space-y-1 border-t border-border p-3">
+        <Field id="pack-find" label="Brand name" hint="Type 2 letters or more">
+          <TextInput
+            id="pack-find"
+            type="search"
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              if (e.target.value.trim().length >= 2)
+                apiFetch<{ results: { id: number; label: string }[] }>(
+                  `/staff/lookups/packs/?q=${encodeURIComponent(e.target.value.trim())}`,
+                ).then((r) => setHits(r?.results ?? []));
+              else setHits([]);
+            }}
+          />
+        </Field>
+        {hits.length > 0 && (
+          <ul className="text-xs">
+            {hits.map((h) => (
+              <li key={h.id}>
+                <span className="font-mono">{h.id}</span> {h.label}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </details>
   );
 }
 
@@ -97,26 +111,42 @@ function StoreBrands() {
   const [note, setNote] = useState<string | null>(null);
   return (
     <section className="space-y-2" aria-label="Local brands">
-      <h3 className="font-semibold">Local brands to match</h3>
-      <p className="text-sm text-muted">
-        Names from store lists that fit no product record. Match one and it shows on that
-        product&apos;s page for every store that sells it.
-      </p>
+      <SubHead
+        title="Local brands to match"
+        help="Names from store lists that fit no product record. Match one and it shows on that product's page for every store that sells it."
+      />
       {note && <p role="status">{note}</p>}
       <ListShell list={list} empty="Nothing to match.">
         {(rows) => (
-          <ul className="grid gap-3 md:grid-cols-2">
+          <ul className={ROWS}>
             {rows.map((b) => (
-              <li key={b.id} className="card space-y-2 p-3 text-sm [overflow-wrap:anywhere]">
-                <p>
-                  <span className="font-medium">{b.brand}</span> · {b.country} · {b.stores}{" "}
-                  {b.stores === 1 ? "store" : "stores"}
-                  <span className="block text-muted">
-                    {[b.contains, b.maker, b.pack].filter(Boolean).join(" · ") ||
-                      "No other details given"}
-                  </span>
-                </p>
-                {open === b.id ? (
+              <li key={b.id} className="px-3 py-2 [overflow-wrap:anywhere]">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="min-w-0">
+                    <span className="text-[0.9375rem] font-medium">{b.brand}</span>
+                    <span className="block text-[0.8125rem] leading-[1.125rem] text-muted">
+                      {[
+                        b.contains,
+                        b.maker,
+                        b.pack,
+                        b.country,
+                        `${b.stores} ${b.stores === 1 ? "store" : "stores"}`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </p>
+                  <button
+                    type="button"
+                    className={ROW_BUTTON}
+                    aria-expanded={open === b.id}
+                    aria-label={`${open === b.id ? "Close" : "Match"} ${b.brand}`}
+                    onClick={() => setOpen(open === b.id ? null : b.id)}
+                  >
+                    {open === b.id ? "Close" : "Match"}
+                  </button>
+                </div>
+                {open === b.id && (
                   <BrandMatch
                     brand={b}
                     onDone={(name) => {
@@ -125,10 +155,6 @@ function StoreBrands() {
                       list.reload();
                     }}
                   />
-                ) : (
-                  <Button variant="secondary" onClick={() => setOpen(b.id)}>
-                    Match
-                  </Button>
                 )}
               </li>
             ))}
@@ -210,12 +236,7 @@ export function MarketTab({ admin }: { admin: boolean }) {
       name: "kind",
       label: "Type",
       type: "select",
-      options: [
-        ["online", "Online shop"],
-        ["offline", "Physical store"],
-        ["both", "Online and physical"],
-        ["clinic", "Vet or clinic"],
-      ],
+      options: KINDS,
     },
     { name: "address", label: "Address" },
     { name: "phone", label: "Phone" },
@@ -224,11 +245,11 @@ export function MarketTab({ admin }: { admin: boolean }) {
     { name: "integrates_stock", label: "Retailer syncs stock itself", type: "checkbox" },
   ];
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <section className="space-y-2" aria-label="Retailers">
-        <h3 className="font-semibold">Stores and clinics</h3>
         <CrudSection<Retailer>
           path="/staff/retailers"
+          title="Stores and clinics"
           caption="Retailers"
           empty="No stores yet. Owners add theirs on the My store page."
           newLabel="Add a store"
@@ -250,16 +271,17 @@ export function MarketTab({ admin }: { admin: boolean }) {
               ),
             },
             { header: "Where", render: (r) => [r.city, r.country_iso2].filter(Boolean).join(", ") },
-            { header: "Type", render: (r) => r.kind },
+            { header: "Type", render: (r) => KINDS.find(([k]) => k === r.kind)?.[1] ?? r.kind },
             {
               header: "Stock list",
               render: (r) => `${r.items} items, ${r.share_stock ? "shared" : "private"}`,
             },
-            { header: "Status", render: (r) => r.status },
+            { header: "Status", render: (r) => words(r.status) },
           ]}
           actions={[
             {
               label: "Approve",
+              main: true,
               show: (r) => r.status === "pending",
               run: (r) => apiSend("PATCH", `/staff/retailers/${r.id}/`, { status: "approved" }),
             },
@@ -270,15 +292,11 @@ export function MarketTab({ admin }: { admin: boolean }) {
       <StoreBrands />
 
       <section className="space-y-2" aria-label="Offers">
-        <h3 className="font-semibold">Offers and stock</h3>
-        <p className="text-sm text-muted">
-          Only approved and verified offers from approved retailers are public. Stock is shown only
-          if checked within 14 days; otherwise it reads Unknown. Never set a stock state you have
-          not confirmed with the retailer.
-        </p>
-        <PackFinder />
         <CrudSection<Offer>
           path="/staff/offers"
+          title="Offers and stock"
+          help="Only approved and verified offers from approved retailers are public. Stock is shown only if checked within 14 days; otherwise it reads Unknown."
+          notice="Never set a stock state you have not confirmed with the retailer."
           caption="Retailer offers"
           empty="No offers yet."
           newLabel="Add an offer"
@@ -290,7 +308,7 @@ export function MarketTab({ admin }: { admin: boolean }) {
               name: "pack",
               label: "Product pack ID",
               type: "number",
-              hint: "Find it by brand name in the pack finder below",
+              hint: "See “Find a product pack ID” on this page",
             },
             { name: "amount", label: "Price", type: "number" },
             { name: "currency", label: "Currency (ISO 4217)" },
@@ -305,6 +323,7 @@ export function MarketTab({ admin }: { admin: boolean }) {
                 ["limited", "Limited"],
                 ["out_of_stock", "Out of stock"],
               ],
+              hint: "Only what the retailer has confirmed",
             },
             { name: "stock_checked_at", label: "Stock last checked (ISO date-time)" },
             { name: "listing_url", label: "Listing link (https)", type: "url" },
@@ -327,27 +346,28 @@ export function MarketTab({ admin }: { admin: boolean }) {
               header: "Stock",
               render: (r) => (
                 <>
-                  {r.effective_stock}
+                  {words(r.effective_stock)}
                   {r.stock_checked_at && (
                     <p className="text-xs text-muted">checked {fmt(r.stock_checked_at)}</p>
                   )}
                 </>
               ),
             },
-            { header: "State", render: (r) => `${r.status}${r.verified ? ", verified" : ""}` },
+            {
+              header: "State",
+              render: (r) => `${words(r.status)}${r.verified ? ", verified" : ""}`,
+            },
           ]}
         />
+        <PackFinder />
       </section>
 
       {admin && (
         <section className="space-y-2" aria-label="Exchange rates">
-          <h3 className="font-semibold">Indicative exchange rates</h3>
-          <p className="text-sm text-muted">
-            Entered by an admin from a source you note here. VetSphere never fetches or invents
-            rates; without a rate, no conversion is shown.
-          </p>
           <CrudSection<Fx>
             path="/staff/fx-rates"
+            title="Exchange rates"
+            help="Indicative only. Entered by an admin from a source you note here. VetSphere never fetches or invents rates; without a rate, no conversion is shown."
             caption="Exchange rates"
             empty="No rates entered. Prices show in local currency only."
             newLabel="Add a rate"
@@ -359,7 +379,7 @@ export function MarketTab({ admin }: { admin: boolean }) {
             ]}
             columns={[
               { header: "Currency", render: (r) => r.currency },
-              { header: "USD per unit", render: (r) => r.usd_per_unit },
+              { header: "USD per unit", render: (r) => r.usd_per_unit, unit: " USD per unit" },
               { header: "As of", render: (r) => fmt(r.as_of) },
               { header: "Source", render: (r) => r.source_note },
             ]}

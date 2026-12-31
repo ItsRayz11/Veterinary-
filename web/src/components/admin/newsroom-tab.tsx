@@ -1,12 +1,15 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Button, Field, Select, Skeleton, TextInput } from "@/components/ui/forms";
 import { Modal } from "@/components/ui/modal";
 import { Alert, DataTable, EmptyState, td } from "@/components/ui/primitives";
 import { apiFetch, apiSend } from "@/lib/client-api";
+import { HelpTip } from "@/components/ui/help-tip";
+import { RowMenu } from "@/components/ui/row-menu";
 import { CrudSection, type FieldDef } from "./crud-section";
+import { CountTile, ROW, ROWS, TILES } from "./parts";
+import { isHttp } from "./pipeline-ui";
 import { ListShell, errText, fmt, useList } from "./tabs";
 
 /* The whole automatic newsroom on one screen: what came in, what each AI step did and cost, what
@@ -99,7 +102,7 @@ const KIND: Record<string, string> = {
 };
 const MODELS = [
   ["claude-opus-5-6", "Claude Opus 5.6 (best, dearest)"],
-  ["claude-sonnet-5-6", "Claude Sonnet 5.6 (about half the price)"],
+  ["claude-sonnet-5-6", "Claude Sonnet 5.6 (about half price)"],
   ["claude-haiku-5-5", "Claude Haiku 5.5 (cheapest)"],
 ] as const;
 const FLOW = ["new", "read", "sorted", "published"];
@@ -113,7 +116,7 @@ export function NewsroomTab({ isAdmin, isModerator }: { isAdmin: boolean; isMode
   const [status, setStatus] = useState("");
   return (
     <div className="space-y-4">
-      <div role="group" aria-label="Newsroom views" className="flex gap-2">
+      <div role="group" aria-label="Newsroom views" className="flex flex-wrap gap-2">
         {VIEWS.filter((v) => isAdmin || v === "Status" || v === "Items").map((v) => (
           <button
             key={v}
@@ -180,7 +183,7 @@ function StatusView({ isAdmin, show }: { isAdmin: boolean; show: (status: string
   const budget = Number(data.budget_usd);
   const spent = Number(data.spent_usd);
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {error && <Alert tone="danger">{error}</Alert>}
       {!data.enabled && (
         <Alert tone="info" title="The newsroom is off">
@@ -200,17 +203,23 @@ function StatusView({ isAdmin, show }: { isAdmin: boolean; show: (status: string
         </section>
       )}
 
-      <dl className="card grid gap-4 p-4 text-sm sm:grid-cols-3">
-        <div>
+      <dl className="card grid gap-x-6 gap-y-1.5 px-3 py-2 text-sm sm:grid-cols-3">
+        <div className="flex justify-between gap-3 sm:block">
           <dt className="text-muted">Last run</dt>
-          <dd className="mt-1 font-medium">
+          <dd className="text-right font-medium sm:text-left">
             {data.last_run_at ? fmt(data.last_run_at) : "Has not run yet"}
+            {data.last_note && (
+              <span className="block text-[0.8125rem] font-normal text-muted">
+                {data.last_note}
+              </span>
+            )}
           </dd>
-          {data.last_note && <dd className="mt-1 text-muted">{data.last_note}</dd>}
         </div>
-        <div>
+        <div className="flex justify-between gap-3 sm:block">
           <dt className="text-muted">Claude API key</dt>
-          <dd className="mt-1 font-medium">
+          <dd
+            className={`text-right font-medium sm:text-left ${data.runner_has_key === false ? "text-danger" : ""}`}
+          >
             {data.runner_has_key === null
               ? "Known after the first run"
               : data.runner_has_key
@@ -218,15 +227,15 @@ function StatusView({ isAdmin, show }: { isAdmin: boolean; show: (status: string
                 : "Missing in the last run"}
           </dd>
         </div>
-        <div>
+        <div className="flex flex-wrap justify-between gap-x-3 sm:block">
           <dt className="text-muted">Spent this month</dt>
-          <dd className="mt-1 font-medium">
+          <dd className="font-medium">
             {usd(data.spent_usd)} of {usd(data.budget_usd)}
           </dd>
-          <dd className="mt-2">
+          <dd className="w-full">
             <progress
               aria-label="Share of the monthly budget used"
-              className="h-2 w-full accent-primary"
+              className="block h-1.5 w-full accent-primary"
               max={budget || 1}
               value={Math.min(spent, budget || 1)}
             />
@@ -238,17 +247,10 @@ function StatusView({ isAdmin, show }: { isAdmin: boolean; show: (status: string
         <h3 id="nr-flow" className="font-medium">
           From website to page, last {data.days} days
         </h3>
-        <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {flow.map((s, i) => (
+        <ul className={TILES}>
+          {[...flow, ...rest].map((s) => (
             <li key={s.status}>
-              <CountButton {...s} onClick={() => show(s.status)} arrow={i < flow.length - 1} />
-            </li>
-          ))}
-        </ol>
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {rest.map((s) => (
-            <li key={s.status}>
-              <CountButton {...s} onClick={() => show(s.status)} />
+              <CountTile label={s.label} value={s.count} onClick={() => show(s.status)} />
             </li>
           ))}
         </ul>
@@ -270,6 +272,7 @@ function StatusView({ isAdmin, show }: { isAdmin: boolean; show: (status: string
           <EmptyState title="No AI calls yet.">They start once an AI key is added.</EmptyState>
         ) : (
           <DataTable
+            records
             caption="Claude API calls by step"
             columns={["Step", "Model", "Calls", "Failed", "Average time", "Cost"]}
           >
@@ -278,9 +281,15 @@ function StatusView({ isAdmin, show }: { isAdmin: boolean; show: (status: string
                 <tr key={`${c.stage}-${c.model}`}>
                   <td className={td}>{STEP[c.stage] ?? c.stage}</td>
                   <td className={td}>{c.model}</td>
-                  <td className={td}>{c.calls.toLocaleString()}</td>
-                  <td className={`${td} ${c.failed ? "text-danger" : ""}`}>{c.failed}</td>
-                  <td className={td}>{c.seconds} s</td>
+                  <td className={td} data-unit=" calls">
+                    {c.calls.toLocaleString()}
+                  </td>
+                  <td className={td} data-unit=" failed">
+                    <span className={c.failed ? "text-danger" : ""}>{c.failed}</span>
+                  </td>
+                  <td className={td} data-unit=" on average">
+                    {c.seconds} s
+                  </td>
                   <td className={td}>{usd(c.cost_usd)}</td>
                 </tr>
               ))}
@@ -288,8 +297,8 @@ function StatusView({ isAdmin, show }: { isAdmin: boolean; show: (status: string
           </DataTable>
         )}
         {data.call_errors.length > 0 && (
-          <details className="card p-4 text-sm">
-            <summary className="cursor-pointer font-medium">
+          <details className="card px-3 pb-1 text-sm">
+            <summary className="fold flex min-h-11 cursor-pointer items-center font-medium">
               Latest API errors ({data.call_errors.length})
             </summary>
             <ul className="mt-2 space-y-2">
@@ -318,11 +327,11 @@ function StatusView({ isAdmin, show }: { isAdmin: boolean; show: (status: string
             {data.countries.map((c) => (
               <li
                 key={c.iso2 || "INT"}
-                className="flex flex-wrap items-center justify-between gap-3 p-4"
+                className="flex items-center justify-between gap-3 px-3 py-1.5"
               >
                 <span>
                   <span className="font-medium">{c.name}</span>
-                  <span className="block text-muted">
+                  <span className="block text-[0.8125rem] leading-[1.125rem] text-muted">
                     {c.on} of {c.total} websites on
                     {c.broken > 0 && `, ${c.broken} failed at the last visit`}
                   </span>
@@ -330,6 +339,7 @@ function StatusView({ isAdmin, show }: { isAdmin: boolean; show: (status: string
                 {isAdmin && (
                   <Button
                     variant="secondary"
+                    className="shrink-0"
                     loading={busy === (c.iso2 || "INT")}
                     onClick={() => toggle(c.iso2, c.on ? "pause" : "resume")}
                     aria-label={`${c.on ? "Pause" : "Turn on"} ${c.name}`}
@@ -343,34 +353,6 @@ function StatusView({ isAdmin, show }: { isAdmin: boolean; show: (status: string
         )}
       </section>
     </div>
-  );
-}
-
-function CountButton({
-  label,
-  count,
-  onClick,
-  arrow = false,
-}: {
-  label: string;
-  count: number;
-  onClick: () => void;
-  arrow?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="card card-link flex h-full w-full items-start justify-between gap-2 p-3 text-left"
-    >
-      <span>
-        <span className="block text-xl font-medium tabular-nums">{count.toLocaleString()}</span>
-        <span className="text-sm text-muted">{label}</span>
-      </span>
-      {arrow && (
-        <ArrowRight size={16} aria-hidden="true" className="mt-1.5 hidden text-muted sm:block" />
-      )}
-    </button>
   );
 }
 
@@ -435,29 +417,31 @@ function ItemsView({
     <div className="space-y-3">
       <form
         role="search"
-        className="grid items-end gap-3 sm:grid-cols-[14rem_1fr_auto]"
+        className="grid grid-cols-[1fr_auto] items-end gap-2 sm:grid-cols-[14rem_1fr_auto]"
         onSubmit={(e) => {
           e.preventDefault();
           setQuery(search.trim());
           setPage(1);
         }}
       >
-        <Field id="nr-status" label="Status">
-          <Select
-            id="nr-status"
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
-              setPage(1);
-            }}
-          >
-            {STATUS_OPTIONS.map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        <div className="col-span-2 sm:col-span-1">
+          <Field id="nr-status" label="Status">
+            <Select
+              id="nr-status"
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value);
+                setPage(1);
+              }}
+            >
+              {STATUS_OPTIONS.map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
         <Field id="nr-q" label="Title or website">
           <TextInput
             id="nr-q"
@@ -478,59 +462,57 @@ function ItemsView({
         hint="Items appear after the first daily run."
       >
         {(rows) => (
-          <ul className="card divide-y divide-border text-sm">
+          <ul className={ROWS}>
             {rows.map((r) => (
-              <li key={r.id} className="space-y-1 p-4">
-                <p className="break-words font-medium">{r.title || r.url}</p>
-                <p className="text-muted">
-                  {[
-                    r.status_label,
-                    r.kind,
-                    r.clinical ? "clinical" : "",
-                    r.source,
-                    fmt(r.found_at),
-                    Number(r.cost_usd) ? usd(r.cost_usd, 3) : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-                {r.reason && <p className="break-words">{r.reason}</p>}
-                {r.link_ok === false && (
-                  <p className="text-danger">The original page did not open at the last check.</p>
-                )}
-                <p className="flex flex-wrap gap-x-4">
-                  {r.public_path && (
-                    <a href={r.public_path} className={ACTION}>
-                      View on the site
-                    </a>
+              <li key={r.id} className={ROW}>
+                <div className="min-w-0 [overflow-wrap:anywhere]">
+                  <p className="text-[0.9375rem] font-medium leading-5">{r.title || r.url}</p>
+                  <p className="text-[0.8125rem] leading-[1.125rem] text-muted">
+                    {[
+                      r.status_label,
+                      KIND[r.kind] ?? r.kind,
+                      r.clinical ? "clinical" : "",
+                      r.source,
+                      fmt(r.found_at),
+                      Number(r.cost_usd) ? usd(r.cost_usd, 3) : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  {r.reason && <p className="text-[0.8125rem] leading-[1.125rem]">{r.reason}</p>}
+                  {r.link_ok === false && (
+                    <p className="text-[0.8125rem] leading-[1.125rem] text-danger">
+                      The original page did not open at the last check.
+                    </p>
                   )}
-                  <a href={r.url} target="_blank" rel="noopener noreferrer" className={ACTION}>
-                    Original
-                  </a>
-                  <button type="button" className={ACTION} onClick={() => open(r.id)}>
-                    History
-                  </button>
-                  {isModerator && ["failed", "rejected", "skipped"].includes(r.status) && (
-                    <button
-                      type="button"
-                      className={ACTION}
-                      disabled={busy === r.id}
-                      onClick={() => act(r, "retry")}
-                    >
-                      Try again
-                    </button>
-                  )}
-                  {isModerator && r.status === "published" && (
-                    <button
-                      type="button"
-                      className={`${ACTION} text-danger`}
-                      disabled={busy === r.id}
-                      onClick={() => act(r, "take-down")}
-                    >
-                      Take down
-                    </button>
-                  )}
-                </p>
+                </div>
+                <RowMenu
+                  label={`Actions for ${r.title || r.url}`}
+                  items={[
+                    ...(r.public_path ? [{ label: "View on the site", href: r.public_path }] : []),
+                    ...(isHttp(r.url) ? [{ label: "Original page", href: r.url }] : []),
+                    { label: "History", onClick: () => void open(r.id) },
+                    ...(isModerator && ["failed", "rejected", "skipped"].includes(r.status)
+                      ? [
+                          {
+                            label: "Try again",
+                            disabled: busy === r.id,
+                            onClick: () => void act(r, "retry"),
+                          },
+                        ]
+                      : []),
+                    ...(isModerator && r.status === "published"
+                      ? [
+                          {
+                            label: "Take down",
+                            danger: true,
+                            disabled: busy === r.id,
+                            onClick: () => void act(r, "take-down"),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
               </li>
             ))}
           </ul>
@@ -590,7 +572,6 @@ function ItemsView({
     </div>
   );
 }
-const ACTION = "inline-flex min-h-11 items-center text-primary underline disabled:opacity-50";
 
 const SOURCE_FIELDS: FieldDef[] = [
   { name: "name", label: "Name" },
@@ -635,7 +616,8 @@ function SourcesView() {
       newLabel="Add a website"
       empty="No websites yet."
       caption="Newsroom websites"
-      intro="Visited once a day, only where the site's robots.txt allows it. Websites that failed most often come first."
+      title="Websites"
+      help="Visited once a day, only where the site's robots.txt allows it. Websites that failed most often come first."
       columns={[
         {
           header: "Website",
@@ -644,7 +626,7 @@ function SourcesView() {
               <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline">
                 {s.name}
               </a>
-              <span className="block text-xs text-muted">{s.country_name}</span>
+              <p className="text-xs text-muted">{s.country_name}</p>
             </>
           ),
         },
@@ -652,20 +634,24 @@ function SourcesView() {
           header: "State",
           render: (s) => (
             <>
-              {!s.enabled
-                ? "Off"
-                : s.last_error
-                  ? `Failed ${s.consecutive_failures} time(s)`
-                  : s.last_ok_at
-                    ? "Working"
-                    : "Not visited yet"}
-              <span className="block text-xs text-muted">
-                {s.last_error || (s.last_ok_at ? fmt(s.last_ok_at) : "")}
-              </span>
+              {!s.enabled ? (
+                "Off"
+              ) : s.last_error ? (
+                <span className="text-danger">
+                  Failed {s.consecutive_failures} time{s.consecutive_failures === 1 ? "" : "s"}
+                </span>
+              ) : s.last_ok_at ? (
+                "Working"
+              ) : (
+                "Not visited yet"
+              )}
+              {(s.last_error || s.last_ok_at) && (
+                <p className="text-xs text-muted">{s.last_error || fmt(s.last_ok_at!)}</p>
+              )}
             </>
           ),
         },
-        { header: "Published", render: (s) => s.published },
+        { header: "Published", render: (s) => s.published, unit: " published" },
       ]}
     />
   );
@@ -681,13 +667,9 @@ interface Settings {
   check_model: string;
 }
 const NUMBERS = [
-  [
-    "monthly_budget_usd",
-    "Monthly budget (USD)",
-    "A hard stop: no call is made that could go past it.",
-  ],
-  ["max_articles_per_day", "Articles per day, at most", "Jobs and scholarships are not counted."],
-  ["max_items_per_run", "Pages sorted by AI per day, at most", ""],
+  ["monthly_budget_usd", "Monthly budget (USD)", "A hard stop: no call can go past it."],
+  ["max_articles_per_day", "Articles a day, max", "Jobs and scholarships are not counted."],
+  ["max_items_per_run", "Pages sorted by AI a day, max", ""],
 ] as const;
 const MODEL_FIELDS = [
   ["sort_model", "Sorting"],
@@ -722,7 +704,7 @@ function SettingsView() {
     }
   }
   return (
-    <form onSubmit={save} className="card max-w-2xl space-y-4 p-4">
+    <form onSubmit={save} className="card max-w-2xl space-y-3 p-3">
       <label className="flex min-h-11 items-center gap-3 font-medium">
         <input
           type="checkbox"
@@ -733,33 +715,40 @@ function SettingsView() {
         Collect and publish automatically
       </label>
       <p className="text-sm text-text-2">
-        Jobs, scholarships, admissions, events and news go live without a person. Anything clinical
-        is written but stays hidden until a vet approves it under Articles &amp; topics.
+        Clinical items stay hidden until a vet approves them; the rest go live on their own.{" "}
+        <HelpTip label="About automatic publishing">
+          Jobs, scholarships, admissions, events and news go live without a person. Anything
+          clinical is written but waits for a vet&apos;s approval under Articles &amp; topics.
+        </HelpTip>
       </p>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="flex flex-wrap items-start gap-3">
         {NUMBERS.map(([k, label, hint]) => (
-          <Field key={k} id={`nr-${k}`} label={label} hint={hint}>
-            <TextInput
-              id={`nr-${k}`}
-              type="number"
-              min={0}
-              step={k === "monthly_budget_usd" ? "0.01" : 1}
-              required
-              value={form[k]}
-              onChange={(e) => set(k, e.target.value)}
-            />
-          </Field>
+          <div key={k} className="min-w-0 flex-1 basis-[8.5rem]">
+            <Field id={`nr-${k}`} label={label} hint={hint}>
+              <TextInput
+                id={`nr-${k}`}
+                type="number"
+                min={0}
+                step={k === "monthly_budget_usd" ? "0.01" : 1}
+                required
+                value={form[k]}
+                onChange={(e) => set(k, e.target.value)}
+              />
+            </Field>
+          </div>
         ))}
         {MODEL_FIELDS.map(([k, label]) => (
-          <Field key={k} id={`nr-${k}`} label={`${label} model`}>
-            <Select id={`nr-${k}`} value={form[k]} onChange={(e) => set(k, e.target.value)}>
-              {MODELS.map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l}
-                </option>
-              ))}
-            </Select>
-          </Field>
+          <div key={k} className="min-w-0 basis-full sm:flex-1 sm:basis-48">
+            <Field id={`nr-${k}`} label={`${label} model`}>
+              <Select id={`nr-${k}`} value={form[k]} onChange={(e) => set(k, e.target.value)}>
+                {MODELS.map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
         ))}
       </div>
       {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
