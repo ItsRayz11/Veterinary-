@@ -13,7 +13,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Skeleton } from "@/components/ui/forms";
+import { SessionSkeleton } from "@/components/session-skeleton";
 import { Alert } from "@/components/ui/primitives";
 import { apiFetch, apiSend } from "@/lib/client-api";
 import { STAFF_ROLES, notifyAuthChanged, useUser } from "@/lib/use-user";
@@ -102,7 +102,7 @@ export function AdminPanel() {
     return () => desktop.removeEventListener("change", onChange);
   }, []);
 
-  if (user === undefined) return <Skeleton className="h-32 w-full" />;
+  if (user === undefined) return <SessionSkeleton className="h-32 w-full" />;
   if (staff && user.mfa_enabled && !user.mfa_verified)
     return (
       <>

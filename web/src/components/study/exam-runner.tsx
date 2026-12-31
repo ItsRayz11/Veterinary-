@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { SessionSkeleton } from "@/components/session-skeleton";
 import { Button, Field, Skeleton, TextInput } from "@/components/ui/forms";
 import { Alert, DataTable, td } from "@/components/ui/primitives";
 import { ClientApiError, apiFetch, apiSend } from "@/lib/client-api";
@@ -30,7 +31,7 @@ export function ExamRunner({ id }: { id: number }) {
     };
   }, [user, id, reloads]);
 
-  if (user === undefined) return <Skeleton className="h-40 w-full" />;
+  if (user === undefined) return <SessionSkeleton className="h-40 w-full" />;
   if (user === null)
     return (
       <Alert tone="info">

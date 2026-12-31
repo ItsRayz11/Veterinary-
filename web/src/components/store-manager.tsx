@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { SessionSkeleton } from "@/components/session-skeleton";
 import { ItemForm, type StockItem } from "@/components/store-item-form";
 import { StoreImport } from "@/components/store-import";
 import { Button, Field, Select, Skeleton, TextInput } from "@/components/ui/forms";
@@ -69,7 +70,7 @@ export function StoreManager() {
     };
   }, [signedIn, version]);
 
-  if (user === undefined) return <Skeleton className="h-32 w-full" />;
+  if (user === undefined) return <SessionSkeleton className="h-32 w-full" />;
   if (!user)
     return (
       <div className="space-y-3">

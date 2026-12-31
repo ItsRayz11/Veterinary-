@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { SessionSkeleton } from "@/components/session-skeleton";
 import { Button, Skeleton } from "@/components/ui/forms";
 import { Alert, EmptyState } from "@/components/ui/primitives";
 import { apiFetch, apiSend } from "@/lib/client-api";
@@ -36,7 +37,7 @@ export function Flashcards() {
     };
   }, [user]);
 
-  if (user === undefined) return <Skeleton className="h-40 w-full" />;
+  if (user === undefined) return <SessionSkeleton className="h-40 w-full" />;
   if (user === null)
     return (
       <Alert tone="info">

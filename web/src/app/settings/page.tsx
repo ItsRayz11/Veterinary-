@@ -4,7 +4,8 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, Skeleton } from "@/components/ui/forms";
+import { SessionSkeleton } from "@/components/session-skeleton";
+import { Button } from "@/components/ui/forms";
 import { Alert } from "@/components/ui/primitives";
 import { SecuritySettings } from "@/components/security-settings";
 import { NotificationSettings } from "@/components/notification-settings";
@@ -40,7 +41,7 @@ function Row({ href, label }: { href: string; label: string }) {
 
 function Account() {
   const user = useUser();
-  if (user === undefined) return <Skeleton className="h-24 w-full" />;
+  if (user === undefined) return <SessionSkeleton className="h-24 w-full" />;
   if (!user)
     return (
       <Alert tone="info">

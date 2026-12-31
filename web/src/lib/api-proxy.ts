@@ -39,6 +39,26 @@ export function upstreamHeaders(incoming: Headers, secret: string | undefined): 
   return out;
 }
 
+/** Django's session cookie (SESSION_COOKIE_NAME, left at its default in the API settings). */
+const SESSION_COOKIE = "sessionid";
+
+/**
+ * True when a "who is signed in?" request can only be answered "nobody": it carries no session cookie.
+ * The proxy then answers it itself, so signed-out visitors and crawlers neither wait for the API to
+ * wake nor wake it.
+ */
+export function isSignedOutCheck(
+  method: string,
+  pathname: string,
+  hasCookie: (name: string) => boolean,
+): boolean {
+  return (
+    method === "GET" &&
+    pathname.replace(/\/+$/, "") === "/api/v1/auth/session" &&
+    !hasCookie(SESSION_COOKIE)
+  );
+}
+
 /** Django routes end with "/", Next strips it, so it is re-added here (query string kept). */
 export function upstreamUrl(apiUrl: string, pathname: string, search: string): string {
   return `${apiUrl.replace(/\/+$/, "")}${pathname.replace(/\/+$/, "")}/${search}`;

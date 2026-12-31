@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clientIp, upstreamHeaders, upstreamUrl } from "./api-proxy";
+import { clientIp, isSignedOutCheck, upstreamHeaders, upstreamUrl } from "./api-proxy";
 
 const h = (o: Record<string, string>) => new Headers(o);
 
@@ -63,5 +63,19 @@ describe("upstreamUrl", () => {
     expect(upstreamUrl("http://api.test/", "/api/v1/search/", "?q=enro")).toBe(
       "http://api.test/api/v1/search/?q=enro",
     );
+  });
+});
+
+describe("isSignedOutCheck", () => {
+  const none = () => false;
+  it("is true only for the session question without a session cookie", () => {
+    expect(isSignedOutCheck("GET", "/api/v1/auth/session", none)).toBe(true);
+    expect(isSignedOutCheck("GET", "/api/v1/auth/session/", none)).toBe(true);
+  });
+  it("lets the API answer anyone with a session cookie, and every other request", () => {
+    expect(isSignedOutCheck("GET", "/api/v1/auth/session", (n) => n === "sessionid")).toBe(false);
+    expect(isSignedOutCheck("POST", "/api/v1/auth/session", none)).toBe(false);
+    expect(isSignedOutCheck("GET", "/api/v1/auth/me", none)).toBe(false);
+    expect(isSignedOutCheck("GET", "/api/v1/search", none)).toBe(false);
   });
 });

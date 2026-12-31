@@ -3,6 +3,7 @@
 import { ChevronDown, Plus } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { SessionSkeleton } from "@/components/session-skeleton";
 import { NotificationSettings } from "@/components/notification-settings";
 import { ScheduleStarter } from "@/components/schedule-starter";
 import { KINDS, RecordForm, type SavedRecord } from "@/components/record-form";
@@ -64,7 +65,7 @@ export function RecordsList() {
     };
   }, [signedIn, view, q, page, version]);
 
-  if (user === undefined) return <Skeleton className="h-32 w-full" />;
+  if (user === undefined) return <SessionSkeleton className="h-32 w-full" />;
   if (!user)
     return (
       <Alert tone="info">
