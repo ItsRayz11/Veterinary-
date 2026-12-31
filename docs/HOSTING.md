@@ -69,6 +69,9 @@ GitHub turns off scheduled workflows in a public repository after 60 days withou
   and make sure its API reads are cached.
 - A page nobody has opened since the last deploy needs the API. If it is asleep the visitor sees the
   error page, which reloads itself every 20 s, four times at most (`src/app/error.tsx`).
+- The proxy answers `/auth/session` itself when there is no session cookie (`src/proxy.ts`), so signed-out
+  visitors never wait for the API. A visitor's first tap, scroll or key press calls `/api/v1/health` once
+  (at most every 10 minutes, `src/components/wake-api.tsx`) to start waking it. Loading a page does not.
 - Do not add Vercel crons or keep-alive pings. Scheduled work goes in a GitHub workflow.
 - The web project shares its Vercel team with one other project. Add no further projects there, and if either one's usage is projected above 50 % of a limit, move one of them to its own team.
 - After each deploy that changes data fetching, check Vercel's Usage page after 1 and 7 days.

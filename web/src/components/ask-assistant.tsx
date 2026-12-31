@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { SessionSkeleton } from "@/components/session-skeleton";
 import { Alert, EmptyState } from "@/components/ui/primitives";
-import { Button, Field, Skeleton, TextInput } from "@/components/ui/forms";
+import { Button, Field, TextInput } from "@/components/ui/forms";
 import { ClientApiError, apiSend } from "@/lib/client-api";
 import { useUser } from "@/lib/use-user";
 
@@ -42,7 +43,7 @@ export function AskAssistant() {
     }
   }
 
-  if (user === undefined) return <Skeleton className="h-24 w-full" />;
+  if (user === undefined) return <SessionSkeleton className="h-24 w-full" />;
   if (user === null)
     return (
       <Alert tone="info">

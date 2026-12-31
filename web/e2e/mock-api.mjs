@@ -20,7 +20,8 @@ const json = (res, status, body) => {
 
 createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://mock");
-  if (url.pathname === "/health") return json(res, 200, { ok: true });
+  if (url.pathname === "/health" || url.pathname.startsWith("/api/v1/health"))
+    return json(res, 200, { ok: true });
   if (req.method !== "GET")
     return json(res, 405, { detail: "Method not allowed (mock API is read-only)." });
 

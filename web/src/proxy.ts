@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { upstreamHeaders, upstreamUrl } from "@/lib/api-proxy";
+import { isSignedOutCheck, upstreamHeaders, upstreamUrl } from "@/lib/api-proxy";
 
 /**
  * Same-origin bridge to the Django API (so browser code never needs CORS and cookies stay
@@ -10,6 +10,8 @@ import { upstreamHeaders, upstreamUrl } from "@/lib/api-proxy";
 export function proxy(request: NextRequest) {
   const apiUrl = process.env.API_URL ?? "http://127.0.0.1:8000";
   const { pathname, search } = request.nextUrl;
+  if (isSignedOutCheck(request.method, pathname, (name) => request.cookies.has(name)))
+    return NextResponse.json({ user: null }, { headers: { "Cache-Control": "private, no-store" } });
   return NextResponse.rewrite(new URL(upstreamUrl(apiUrl, pathname, search)), {
     request: { headers: upstreamHeaders(request.headers, process.env.WEB_PROXY_SECRET) },
   });

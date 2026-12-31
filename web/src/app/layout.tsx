@@ -4,6 +4,7 @@ import { AdsProvider } from "@/components/ads";
 import { AppShell } from "@/components/app-shell";
 import { ErrorReporter } from "@/components/error-reporter";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
+import { WakeApi } from "@/components/wake-api";
 import { adsConfig } from "@/lib/ads";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
@@ -66,6 +67,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <AppShell>{children}</AppShell>
         </AdsProvider>
         <ServiceWorkerRegister />
+        <WakeApi />
         <ErrorReporter />
       </body>
     </html>
