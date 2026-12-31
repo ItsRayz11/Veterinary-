@@ -9,9 +9,18 @@ export const PHONE_ROWS = 12;
  * Keeps a long table short on phones: the first rows, then a button for the rest. Every row is in
  * the page either way, and wider screens always show the whole table.
  */
-export function CollapsibleRows({ count, children }: { count: number; children: ReactNode }) {
+export function CollapsibleRows({
+  count,
+  limit = PHONE_ROWS,
+  children,
+}: {
+  count: number;
+  /** Lists up to this long are never shortened. */
+  limit?: number;
+  children: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
-  if (count <= PHONE_ROWS) return children;
+  if (count <= limit) return children;
   return (
     <div>
       <div className={open ? "" : "rows-collapsed"}>{children}</div>

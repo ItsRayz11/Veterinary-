@@ -35,6 +35,9 @@ export interface OutputDef {
 export interface CalcDef {
   slug: string;
   title: string;
+  /** One line for the calculators list; must fit a 375px phone without wrapping. */
+  short: string;
+  /** The full explanation, shown on the calculator's own page. */
   description: string;
   fields: FieldDef[];
   /** Outputs of optional fields appear only when the result has them. */
@@ -52,6 +55,7 @@ export const CALCULATORS: CalcDef[] = [
   {
     slug: "dilution",
     title: "Dilution",
+    short: "Stock and diluent for a target strength",
     description: "How much stock solution and diluent make a target concentration (C1V1 = C2V2).",
     fields: [
       {
@@ -82,6 +86,7 @@ export const CALCULATORS: CalcDef[] = [
   {
     slug: "dehydration-deficit",
     title: "Dehydration deficit",
+    short: "Deficit from weight and dehydration",
     description: "Fluid deficit from body weight and estimated dehydration percentage.",
     fields: [
       { name: "weight", label: "Body weight", kind: "weight" },
@@ -103,6 +108,7 @@ export const CALCULATORS: CalcDef[] = [
   {
     slug: "daily-fluid-need",
     title: "Daily fluid volume",
+    short: "mL per day and per hour",
     description: "Volume per day and per hour from body weight and a fluid rate.",
     fields: [
       { name: "weight", label: "Body weight", kind: "weight" },
@@ -122,6 +128,7 @@ export const CALCULATORS: CalcDef[] = [
   {
     slug: "infusion-rate",
     title: "Infusion rate",
+    short: "Pump rate in mL/h",
     description: "Pump rate in mL/h for a volume given over a set time.",
     fields: [
       { name: "volume_ml", label: "Volume (mL)", kind: "number" },
@@ -133,6 +140,7 @@ export const CALCULATORS: CalcDef[] = [
   {
     slug: "drip-rate",
     title: "Drip rate",
+    short: "Drops per minute, gravity set",
     description: "Drops per minute for a gravity giving set.",
     fields: [
       { name: "volume_ml", label: "Volume (mL)", kind: "number" },
@@ -153,6 +161,7 @@ export const CALCULATORS: CalcDef[] = [
   {
     slug: "cri",
     title: "CRI pump rate",
+    short: "Pump rate for a mcg/kg/min dose",
     description: "Constant-rate infusion pump rate for a mcg/kg/min dose.",
     fields: [
       { name: "weight", label: "Body weight", kind: "weight" },
@@ -179,6 +188,7 @@ export const CALCULATORS: CalcDef[] = [
   {
     slug: "flock-water-dose",
     title: "Flock drinking-water dose",
+    short: "Medicine for a flock's drinking water",
     description:
       "Medication concentration and product quantity for a flock treated via drinking water.",
     fields: [
@@ -210,6 +220,7 @@ export const CALCULATORS: CalcDef[] = [
   {
     slug: "withdrawal-date",
     title: "Withdrawal end date",
+    short: "Earliest release date after treatment",
     description: "Earliest release date from the last treatment and the label's withdrawal period.",
     fields: [
       { name: "last_treatment", label: "Last treatment", kind: "datetime" },
@@ -235,6 +246,7 @@ export const CALCULATORS: CalcDef[] = [
   {
     slug: "energy-need",
     title: "Energy and food",
+    short: "Daily energy and grams of food",
     description: "Resting energy for a dog or cat, the daily need, and grams of food.",
     fields: [
       { name: "weight", label: "Body weight", kind: "weight" },
@@ -273,6 +285,7 @@ export const CALCULATORS: CalcDef[] = [
   {
     slug: "body-surface-area",
     title: "Body surface area",
+    short: "m² from weight, and mg/m² dose",
     description: "Square metres from body weight for dogs and cats, and the total of a mg/m² dose.",
     fields: [
       {
@@ -312,6 +325,7 @@ export const CALCULATORS: CalcDef[] = [
   {
     slug: "fluid-additive",
     title: "Fluid additive",
+    short: "Concentrate to add to a fluid bag",
     description: "How much concentrate, such as dextrose, to add to a bag of fluid.",
     fields: [
       { name: "bag_volume_ml", label: "Fluid in the bag (mL)", kind: "number" },
@@ -337,6 +351,7 @@ export const CALCULATORS: CalcDef[] = [
   {
     slug: "potassium-rate",
     title: "Potassium rate",
+    short: "Per kg and hour, against your maximum",
     description: "Potassium given per kg and hour, checked against the maximum you set.",
     fields: [
       { name: "weight", label: "Body weight", kind: "weight" },
@@ -371,6 +386,7 @@ export const CALCULATORS: CalcDef[] = [
   {
     slug: "transfusion-volume",
     title: "Transfusion volume",
+    short: "Donor blood to reach a target PCV",
     description: "Donor blood needed to bring a patient's PCV up to a target.",
     fields: [
       { name: "weight", label: "Body weight", kind: "weight" },
@@ -406,21 +422,21 @@ export const SPECIAL = {
   dose: {
     slug: "dose-calculator",
     title: "Dose",
-    description: "mg/kg to total mg and mL",
+    short: "mg/kg to total mg and mL",
   },
   sheet: {
     slug: "dose-sheet",
     title: "Dose sheet",
-    description: "One weight, all your medicines at once, ready to print",
+    short: "One weight, all medicines, printable",
   },
   units: {
     slug: "unit-converter",
     title: "Unit converter",
-    description: "Weight, volume, temperature, length and laboratory units",
+    short: "Weight, volume, temperature, lab units",
   },
 } as const;
 
-type Listed = Pick<CalcDef, "slug" | "title" | "description">;
+type Listed = Pick<CalcDef, "slug" | "title" | "short">;
 const pick = (...slugs: string[]): Listed[] =>
   slugs.map((s) => CALCULATORS.find((c) => c.slug === s)!);
 

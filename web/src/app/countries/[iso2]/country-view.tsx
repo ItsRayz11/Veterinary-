@@ -6,7 +6,7 @@ import { ProductTable } from "@/components/product-table";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Breadcrumbs } from "@/components/ui/primitives";
 import type { CategoryName } from "@/components/ui/icons";
-import { CountryHero, FeatureCard } from "@/components/ui/visual";
+import { CountryHero, LinkList } from "@/components/ui/visual";
 
 interface CountryDetail {
   iso2: string;
@@ -113,13 +113,7 @@ export async function CountryView({
               we are allowed to use. These work for every country today:
             </p>
           </div>
-          <ul className="grid gap-2 sm:grid-cols-3 sm:gap-3">
-            {ANY_COUNTRY.map((t) => (
-              <li key={t.href}>
-                <FeatureCard layout="row" {...t} />
-              </li>
-            ))}
-          </ul>
+          <LinkList columns={3} items={ANY_COUNTRY} />
         </section>
       ) : (
         <>

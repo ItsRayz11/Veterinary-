@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { ingredientLine, readableName } from "@/lib/short-names";
 import type { Brand } from "@/lib/api";
 import { DataTable, td } from "@/components/ui/primitives";
 import { StatusLine } from "@/components/status-line";
@@ -100,7 +101,7 @@ export function ProductTable({
               </td>
               <td className={td}>
                 <Link className="text-primary underline" href={`/drugs/${p.generic}`}>
-                  {p.generic_name}
+                  <GenericName name={p.generic_name} />
                 </Link>
                 {p.listing_kind === "application" && (
                   <span className="text-muted"> · application</span>
@@ -146,5 +147,18 @@ export function ProductTable({
         </nav>
       )}
     </div>
+  );
+}
+
+/** Phones name the first ingredients of a long combination; wider tables have room for all. */
+function GenericName({ name }: { name: string }) {
+  const full = readableName(name);
+  const short = ingredientLine(name);
+  if (short === full) return full;
+  return (
+    <>
+      <span className="sm:hidden">{short}</span>
+      <span className="max-sm:hidden">{full}</span>
+    </>
   );
 }

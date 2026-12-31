@@ -103,7 +103,7 @@ export function Section({
 }) {
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-28">
-      <h2 id={`${id}-h`} className="mb-4 flex items-center gap-2 text-lg font-medium">
+      <h2 id={`${id}-h`} className="mb-2.5 flex items-center gap-2 text-lg font-medium">
         {category && <CategoryIcon category={category} size={18} className="text-muted" />}
         {title}
       </h2>
@@ -162,16 +162,11 @@ export const td = "border-b border-border px-3 py-2 align-top";
 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="flex items-start gap-3 rounded-[var(--radius-lg)] border border-dashed border-border bg-surface p-5 text-sm">
-      <FileSearch
-        size={22}
-        strokeWidth={1.5}
-        aria-hidden="true"
-        className="mt-0.5 shrink-0 text-muted"
-      />
+    <div className="flex items-start gap-3 rounded-[var(--radius-lg)] border border-dashed border-border bg-surface px-4 py-3 text-sm">
+      <FileSearch size={20} strokeWidth={1.5} aria-hidden="true" className=" shrink-0 text-muted" />
       <div>
         <p className="font-medium">{title}</p>
-        {children && <p className="mt-1 text-muted">{children}</p>}
+        {children && <p className="text-muted">{children}</p>}
       </div>
     </div>
   );

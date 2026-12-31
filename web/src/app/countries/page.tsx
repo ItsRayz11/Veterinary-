@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { apiGet } from "@/lib/api";
 import { Flag } from "@/components/ui/flag";
 import { Breadcrumbs, EmptyState, PageHeader } from "@/components/ui/primitives";
-import { FeatureCard } from "@/components/ui/visual";
+import { LinkList } from "@/components/ui/visual";
 
 // Cached and rebuilt at most hourly: crawlers and visitors are served the saved page, so
 // they never wake the API or use function CPU (docs/HOSTING.md).
@@ -33,24 +33,17 @@ export default async function CountriesIndex() {
       {rows.length === 0 ? (
         <EmptyState title="No countries available." />
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {rows.map((c) => (
-            <li key={c.iso2}>
-              <FeatureCard
-                layout="row"
-                href={`/countries/${c.iso2}`}
-                category="countries"
-                title={c.name}
-                desc={
-                  size(c)
-                    ? `${size(c).toLocaleString("en")} ${c.registrations ? "registrations" : "applications"}`
-                    : "Product list in preparation"
-                }
-                lead={<Flag iso2={c.iso2} className="h-10 w-14" />}
-              />
-            </li>
-          ))}
-        </ul>
+        <LinkList
+          columns={2}
+          items={rows.map((c) => ({
+            href: `/countries/${c.iso2}`,
+            title: c.name,
+            desc: size(c)
+              ? `${size(c).toLocaleString("en")} ${c.registrations ? "registrations" : "applications"}`
+              : "Product list in preparation",
+            lead: <Flag iso2={c.iso2} className="h-7 w-10 shrink-0" />,
+          }))}
+        />
       )}
     </div>
   );

@@ -1,6 +1,5 @@
-import { PageTitle } from "@/components/ui/visual";
+import { LinkList, PageTitle } from "@/components/ui/visual";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { apiGet } from "@/lib/api";
 import { Breadcrumbs, EmptyState } from "@/components/ui/primitives";
 
@@ -32,18 +31,16 @@ export default async function LessonsPage() {
         <EmptyState title="No lessons yet.">Lessons appear here as they are published.</EmptyState>
       ) : (
         [...bySubject.entries()].map(([subject, items]) => (
-          <section key={subject} aria-label={subject} className="space-y-1">
-            <h2 className="font-semibold">{subject}</h2>
-            <ul className="space-y-1 text-sm">
-              {items.map((l) => (
-                <li key={l.slug}>
-                  <Link className="text-primary underline" href={`/study/lessons/${l.slug}`}>
-                    {l.title}
-                  </Link>{" "}
-                  <span className="text-muted">({l.topic})</span>
-                </li>
-              ))}
-            </ul>
+          <section key={subject} aria-label={subject} className="space-y-2">
+            <h2 className="text-lg font-medium">{subject}</h2>
+            <LinkList
+              columns={2}
+              items={items.map((l) => ({
+                href: `/study/lessons/${l.slug}`,
+                title: l.title,
+                desc: l.topic,
+              }))}
+            />
           </section>
         ))
       )}

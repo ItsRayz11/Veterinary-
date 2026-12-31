@@ -71,11 +71,9 @@ export default async function CompanyPage({ params }: PageProps<"/companies/[slu
                 Website
               </a>
             </>
-          )}
-        </p>
-        <div className="flex flex-wrap items-center gap-1">
+          )}{" "}
           <StatusLine status={c.status} what="company" />
-        </div>
+        </p>
         {c.verified_profile && <p className="text-xs text-ok">Verified company profile</p>}
         {c.description && <p className="text-sm">{c.description}</p>}
       </header>

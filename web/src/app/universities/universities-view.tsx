@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { apiGet, apiGetAll, type UniversityBrief } from "@/lib/api";
 import { Flag } from "@/components/ui/flag";
 import { Breadcrumbs, EmptyState, PageHeader } from "@/components/ui/primitives";
-import { UniversityCard } from "@/components/ui/university-card";
+import { UniversityList } from "@/components/ui/university-list";
 import { LinkChips } from "@/components/ui/visual";
 
 export const metadata: Metadata = {
@@ -52,19 +52,13 @@ export async function UniversitiesView({
         <EmptyState title="No universities listed for this selection yet." />
       ) : (
         [...byCountry.entries()].map(([name, list]) => (
-          <section key={name} aria-label={name} className="space-y-3">
+          <section key={name} aria-label={name} className="space-y-2">
             <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
               <Flag iso2={list[0].country} name={name} className="h-5 w-7" />
               {name}
               <span className="text-sm font-normal text-muted">({list.length})</span>
             </h2>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {list.map((u) => (
-                <li key={u.slug}>
-                  <UniversityCard uni={u} />
-                </li>
-              ))}
-            </ul>
+            <UniversityList items={list} />
           </section>
         ))
       )}

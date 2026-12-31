@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ApiError, apiGet } from "@/lib/api";
 import { SearchBox } from "@/components/search-box";
+import { brandLine, ingredientLine } from "@/lib/short-names";
 import { CategoryIcon, type CategoryName } from "@/components/ui/icons";
 import { Alert, EmptyState } from "@/components/ui/primitives";
 
@@ -69,7 +70,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
             items={results.generics.map((g) => ({
               href: `/drugs/${g.slug}`,
               main: g.name,
-              sub: g.brands?.length ? `Brands: ${g.brands.join(", ")}` : undefined,
+              sub: g.brands?.length ? `Brands: ${brandLine(g.brands)}` : undefined,
             }))}
           />
           <Group
@@ -78,7 +79,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
             items={results.products.map((p) => ({
               href: `/products/${p.slug}`,
               main: p.name,
-              sub: `${p.generic} · ${p.manufacturer}`,
+              sub: `${ingredientLine(p.generic)} · ${p.manufacturer}`,
             }))}
           />
           <Group
@@ -121,13 +122,14 @@ function Group({
           <li key={i.href}>
             <Link
               href={i.href}
-              className="flex min-h-12 items-center gap-3 px-4 py-2.5 hover:bg-surface-2 active:bg-surface-2"
+              className="flex min-h-12 items-center px-3 py-2 hover:bg-surface-2 active:bg-surface-2"
             >
-              <CategoryIcon category={category} size={16} className="shrink-0 text-muted" />
               <span className="min-w-0">
-                <span className="font-medium">{i.main}</span>
+                <span className="text-[0.9375rem] font-medium leading-5">{i.main}</span>
                 {i.sub && (
-                  <span className="block text-sm text-muted sm:ml-2 sm:inline">{i.sub}</span>
+                  <span className="block text-[0.8125rem] leading-[1.125rem] text-muted sm:ml-2 sm:inline">
+                    {i.sub}
+                  </span>
                 )}
               </span>
             </Link>

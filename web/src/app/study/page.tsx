@@ -3,7 +3,7 @@ import { BookList, type Book } from "@/components/study/book-list";
 import { StudyHub } from "@/components/study/study-hub";
 import type { Subject } from "@/components/study/types";
 import type { CategoryName } from "@/components/ui/icons";
-import { CalculatorCard, FeatureCard, PageTitle, SectionHeader } from "@/components/ui/visual";
+import { CalculatorList, LinkList, PageTitle, SectionHeader } from "@/components/ui/visual";
 import { apiList } from "@/lib/api";
 import { CALCULATORS } from "@/lib/calc/registry";
 
@@ -63,10 +63,12 @@ export default async function StudyPage() {
       ready: papers.length > 0,
     },
   ];
-  const ready = tools.filter((t) => t.ready);
+  const ready = tools
+    .filter((t) => t.ready)
+    .map(({ href, title, category }) => ({ href, title, category }));
 
   return (
-    <div className="space-y-10 sm:space-y-12">
+    <div className="space-y-7 sm:space-y-10">
       <header className="space-y-2">
         <PageTitle category="study">Study</PageTitle>
         <p className="max-w-xl text-text-2">
@@ -94,13 +96,7 @@ export default async function StudyPage() {
       {ready.length > 0 && (
         <section aria-labelledby="revise-h">
           <SectionHeader id="revise-h" title="Revise" />
-          <ul className="grid gap-2 sm:grid-cols-2 sm:gap-3">
-            {ready.map((t) => (
-              <li key={t.href}>
-                <FeatureCard layout="row" href={t.href} category={t.category} title={t.title} />
-              </li>
-            ))}
-          </ul>
+          <LinkList columns={2} items={ready} />
         </section>
       )}
 
@@ -110,13 +106,7 @@ export default async function StudyPage() {
           title="Practise calculations"
           action={{ href: "/calculators", label: "All calculators" }}
         />
-        <ul className="grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4">
-          {PRACTICE.map((c) => (
-            <li key={c.slug}>
-              <CalculatorCard href={`/calculators/${c.slug}`} slug={c.slug} title={c.title} />
-            </li>
-          ))}
-        </ul>
+        <CalculatorList columns={2} items={PRACTICE} />
       </section>
     </div>
   );

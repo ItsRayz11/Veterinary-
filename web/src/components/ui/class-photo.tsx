@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 import credits from "@/lib/image-credits.json";
 import { IconChip } from "./icons";
 
@@ -50,19 +49,5 @@ export function ClassPhoto({
         className="object-cover"
       />
     </span>
-  );
-}
-
-export function ClassCard({ slug, name, count }: { slug: string; name: string; count: number }) {
-  return (
-    <Link href={`/classes/${slug}`} className="card card-link group block h-full overflow-hidden">
-      <ClassPhoto slug={slug} sizes="(min-width: 1024px) 22vw, 50vw" decorative />
-      <span className="block p-3">
-        <span className="block font-medium [overflow-wrap:anywhere]">{name}</span>
-        <span className="tabular block text-sm text-muted">
-          {count} {count === 1 ? "medicine" : "medicines"}
-        </span>
-      </span>
-    </Link>
   );
 }

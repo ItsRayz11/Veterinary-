@@ -107,11 +107,6 @@ export async function DrugView({
           <IconChip category="medicines" size="lg" />
           <h1 className="text-[30px] sm:text-[40px]">{g.name}</h1>
         </div>
-        {g.drug_class && (
-          <div>
-            <MetadataBadge tone="teal">{g.drug_class}</MetadataBadge>
-          </div>
-        )}
         <p className="text-sm text-muted empty:hidden">
           {[
             g.ingredients.length > 1 ? g.ingredients.join(" + ") : null,
@@ -120,12 +115,13 @@ export async function DrugView({
             .filter(Boolean)
             .join(" · ") || (g.drug_class ? null : "Generic medicine")}
         </p>
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {g.drug_class && <MetadataBadge tone="teal">{g.drug_class}</MetadataBadge>}
           <StatusLine status={g.status} what="medicine" />
+          <SaveButton
+            item={{ kind: "drugs", slug: g.slug, name: g.name, note: g.drug_class ?? undefined }}
+          />
         </div>
-        <SaveButton
-          item={{ kind: "drugs", slug: g.slug, name: g.name, note: g.drug_class ?? undefined }}
-        />
       </header>
       <RelatedResources
         items={[

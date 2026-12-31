@@ -3,6 +3,7 @@ import { apiGet } from "@/lib/api";
 import { CLASS_PHOTOS, ClassPhoto } from "@/components/ui/class-photo";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Breadcrumbs, EmptyState } from "@/components/ui/primitives";
+import { brandLine } from "@/lib/short-names";
 import { LinkChips, LinkList } from "@/components/ui/visual";
 
 // Built on first visit, then cached and rebuilt at most hourly (on-demand ISR, docs/HOSTING.md).
@@ -44,12 +45,12 @@ export default async function ClassPage({ params }: PageProps<"/classes/[slug]">
   const photo = CLASS_PHOTOS[c.slug];
   const facts = [
     [c.generics.length, "medicines"],
-    [c.brand_count ?? 0, "brand names"],
+    [c.brand_count ?? 0, "brands"],
     [c.company_count ?? 0, "companies"],
-    [c.countries?.length ?? 0, "countries"],
+    [new Set(c.countries).size, "countries"],
   ].filter(([n]) => n) as [number, string][];
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <Breadcrumbs
         items={[
           { label: "Home", href: "/" },
@@ -62,10 +63,10 @@ export default async function ClassPage({ params }: PageProps<"/classes/[slug]">
         <div className="space-y-4">
           <h1 className="text-[30px] sm:text-[40px]">{c.name}</h1>
           {facts.length > 0 && (
-            <dl className="flex flex-wrap gap-x-8 gap-y-3">
+            <dl className="grid grid-cols-[repeat(auto-fit,minmax(4rem,1fr))] gap-x-2 gap-y-3 sm:flex sm:gap-x-6">
               {facts.map(([n, label]) => (
                 <div key={label} className="flex flex-col-reverse">
-                  <dt className="text-sm text-muted">{label}</dt>
+                  <dt className="text-xs text-muted sm:text-sm">{label}</dt>
                   <dd className="tabular text-xl font-medium">{n.toLocaleString("en-US")}</dd>
                 </div>
               ))}
@@ -77,7 +78,7 @@ export default async function ClassPage({ params }: PageProps<"/classes/[slug]">
             slug={c.slug}
             sizes="(min-width: 640px) 24rem, 100vw"
             priority
-            className="aspect-[16/9] rounded-[var(--radius-lg)]"
+            className="h-32 rounded-[var(--radius-lg)] sm:aspect-[16/9] sm:h-auto"
           />
           {photo && (
             <span className="absolute bottom-2 right-2 rounded-full bg-surface">
@@ -106,18 +107,15 @@ export default async function ClassPage({ params }: PageProps<"/classes/[slug]">
         <EmptyState title="No drugs in this class yet." />
       ) : (
         <LinkList
+          columns={2}
+          collapse
           items={c.generics.map((g) => ({
             href: `/drugs/${g.slug}`,
             title: g.name,
             desc:
               [
                 g.drug_class !== c.name && g.drug_class,
-                g.brands?.length &&
-                  `Brands: ${g.brands.join(", ")}${
-                    (g.brand_count ?? 0) > g.brands.length
-                      ? ` and ${g.brand_count! - g.brands.length} more`
-                      : ""
-                  }`,
+                brandLine(g.brands ?? [], g.brand_count, 24),
               ]
                 .filter(Boolean)
                 .join(" · ") || undefined,

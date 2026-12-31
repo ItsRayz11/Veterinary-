@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { apiGet } from "@/lib/api";
 import type { PastPaper } from "@/components/study/types";
 import { Breadcrumbs, EmptyState } from "@/components/ui/primitives";
-import { DocumentCard, MetadataBadge } from "@/components/ui/visual";
+import { PaperList } from "@/components/study/paper-list";
+import { PageTitle } from "@/components/ui/visual";
 
 // Cached and rebuilt at most hourly: crawlers and visitors are served the saved page, so
 // they never wake the API or use function CPU (docs/HOSTING.md).
@@ -12,34 +13,33 @@ export const metadata: Metadata = { title: "Past papers" };
 
 export default async function PastPapersPage() {
   const papers = await apiGet<PastPaper[]>("/study/past-papers/");
+  // One section per exam, in the order the API lists them.
+  const exams = new Map<string, PastPaper[]>();
+  for (const p of papers) {
+    const key = JSON.stringify([p.exam_type, p.university]);
+    exams.set(key, [...(exams.get(key) ?? []), p]);
+  }
   return (
     <div className="space-y-4">
       <Breadcrumbs items={[{ label: "Study", href: "/study" }, { label: "Past papers" }]} />
-      <h1 className="text-[30px] sm:text-[40px]">Past papers</h1>
-      <p className="text-sm text-muted">Each paper opens on its publisher&apos;s own site.</p>
+      <PageTitle category="papers" help="Each paper opens on its publisher's own site.">
+        Past papers
+      </PageTitle>
       {papers.length === 0 ? (
         <EmptyState title="No past papers indexed yet.">
           Entries are added only with a legal source link and licence note.
         </EmptyState>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {papers.map((p) => (
-            <li key={p.url}>
-              <DocumentCard
-                href={p.url}
-                title={p.course}
-                source={p.university}
-                note={p.license_note}
-                badges={
-                  <>
-                    <MetadataBadge tone="blue">{p.exam_type}</MetadataBadge>
-                    <MetadataBadge>{p.year}</MetadataBadge>
-                  </>
-                }
-              />
-            </li>
-          ))}
-        </ul>
+        [...exams].map(([key, list]) => {
+          const { exam_type, university } = list[0];
+          return (
+            <section key={key} className="space-y-1">
+              <h2 className="text-lg font-medium">{exam_type || university}</h2>
+              {exam_type && <p className="text-sm text-text-2">{university}</p>}
+              <PaperList papers={list} label={`${exam_type || university} papers`} />
+            </section>
+          );
+        })
       )}
     </div>
   );

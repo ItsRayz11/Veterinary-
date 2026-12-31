@@ -1,4 +1,3 @@
-import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { DilutionDemo } from "@/components/dilution-demo";
@@ -45,7 +44,7 @@ const TOOLS: Entry[] = [
   {
     href: "/calculators/dose-calculator",
     title: "Dose calculator",
-    desc: "Dose rate and body weight to total mg and mL",
+    desc: "mg/kg to total mg and mL",
     category: "calculators",
   },
   {
@@ -57,13 +56,13 @@ const TOOLS: Entry[] = [
   {
     href: "/ask",
     title: "Ask the reference",
-    desc: "Answers from our records, with citations",
+    desc: "Answers with their sources",
     category: "ask",
   },
   {
     href: "/calculators",
     title: "All calculators",
-    desc: "Fluids, infusion, CRI, flock water dose, withdrawal date",
+    desc: "Fluids, CRI, flock dose, withdrawal",
     category: "calculators",
   },
 ];
@@ -141,7 +140,7 @@ export default async function Home() {
   ];
 
   return (
-    <div className="space-y-14 sm:space-y-20">
+    <div className="space-y-9 sm:space-y-16">
       <section aria-labelledby="hero-h" className="space-y-7 sm:space-y-10 sm:pt-6">
         <div className="rise relative z-10 grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-end lg:gap-x-14">
           <h1 id="hero-h" className="text-[40px] sm:text-[56px] lg:text-[72px]">
@@ -166,7 +165,7 @@ export default async function Home() {
 
       <section aria-labelledby="tools-h">
         <SectionHeader id="tools-h" title="Clinical tools" />
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           <DilutionDemo />
           <LinkList items={TOOLS} />
         </div>
@@ -214,27 +213,15 @@ export default async function Home() {
             action={{ href: "/countries", label: "All countries" }}
           />
           {live.length > 0 && (
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {live.map((c) => (
-                <li key={c.iso2} className="only:sm:col-span-2">
-                  <Link
-                    href={`/countries/${c.iso2}`}
-                    className="card card-link group flex items-center gap-4 p-4 sm:p-5"
-                  >
-                    <Flag iso2={c.iso2} className="h-8 w-12 shrink-0 rounded-[3px]" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-medium">{c.name}</span>
-                      <span className="tabular block text-sm text-muted">{listSize(c)}</span>
-                    </span>
-                    <ArrowRight
-                      size={16}
-                      aria-hidden="true"
-                      className="shrink-0 text-muted transition-transform duration-150 group-hover:translate-x-0.5"
-                    />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <LinkList
+              columns={live.length > 1 ? 2 : 1}
+              items={live.map((c) => ({
+                href: `/countries/${c.iso2}`,
+                title: c.name,
+                desc: listSize(c),
+                lead: <Flag iso2={c.iso2} className="h-7 w-10 shrink-0 rounded-[3px]" />,
+              }))}
+            />
           )}
           {upcoming.length > 0 && (
             <div className={live.length ? "mt-5" : ""}>

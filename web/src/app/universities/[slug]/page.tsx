@@ -7,7 +7,8 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { Flag } from "@/components/ui/flag";
 import { Breadcrumbs, Section } from "@/components/ui/primitives";
 import { UniversityImageBox } from "@/components/ui/university-card";
-import { DocumentCard, MetadataBadge, RelatedResources } from "@/components/ui/visual";
+import { PaperList } from "@/components/study/paper-list";
+import { RelatedResources } from "@/components/ui/visual";
 import { SITE_URL } from "@/lib/site";
 
 // Built on first visit, then cached and rebuilt at most hourly (on-demand ISR, docs/HOSTING.md).
@@ -63,7 +64,7 @@ export default async function UniversityPage({ params }: PageProps<"/universitie
 
       <header className="glass overflow-hidden rounded-[var(--radius-xl)]">
         <div className="grid md:grid-cols-[1fr_20rem]">
-          <div className="space-y-3 p-5 sm:p-8">
+          <div className="space-y-3 p-4 sm:p-8">
             <h1 className="text-[30px] sm:text-[40px]">
               {u.name}{" "}
               {u.status.is_unverified_import && (
@@ -121,7 +122,8 @@ export default async function UniversityPage({ params }: PageProps<"/universitie
               )}
             </div>
           </div>
-          <div className="relative min-h-44 bg-surface-2">
+          {/* Without a picture the empty frame only fills the wider layout. */}
+          <div className={`relative min-h-44 bg-surface-2 ${u.image ? "" : "hidden md:block"}`}>
             <UniversityImageBox uni={u} sizes="(min-width: 768px) 20rem, 100vw" priority />
           </div>
         </div>
@@ -159,7 +161,7 @@ export default async function UniversityPage({ params }: PageProps<"/universitie
       </header>
 
       {u.summary && (
-        <Section id="about" title={`About ${u.name}`} category="universities">
+        <Section id="about" title="About" category="universities">
           <p className="max-w-3xl text-sm leading-relaxed">{u.summary}</p>
           <p className="mt-2 text-xs text-muted">
             Summary from{" "}
@@ -180,32 +182,24 @@ export default async function UniversityPage({ params }: PageProps<"/universitie
 
       {u.past_papers.length > 0 && (
         <Section id="papers" title="Past papers and study resources" category="papers">
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {u.past_papers.map((p) => (
-              <li key={p.url}>
-                <DocumentCard
-                  href={p.url}
-                  title={p.course}
-                  source={u.name}
-                  note={p.license_note}
-                  badges={
-                    <>
-                      {p.exam_type && <MetadataBadge tone="blue">{p.exam_type}</MetadataBadge>}
-                      {p.degree && <MetadataBadge>{p.degree}</MetadataBadge>}
-                      <MetadataBadge>{p.year}</MetadataBadge>
-                    </>
-                  }
+          <div className="space-y-4">
+            {[...new Set(u.past_papers.map((p) => p.exam_type))].map((type) => (
+              <div key={type} className="space-y-2">
+                {type && <h3 className="text-base font-medium">{type}</h3>}
+                <PaperList
+                  label={type || "Past papers"}
+                  papers={u.past_papers.filter((p) => p.exam_type === type)}
                 />
-              </li>
+              </div>
             ))}
-          </ul>
+          </div>
         </Section>
       )}
 
       <RelatedResources
         items={[
           { href: "/study/past-papers", label: "All past papers", category: "papers" },
-          { href: "/study", label: "Mock exams", category: "mocktests" },
+          { href: "/study", label: "Study", category: "study" },
           { href: `/countries/${u.country}`, label: u.country_name, category: "countries" },
           { href: "/scholarships", label: "Scholarships", category: "scholarships" },
         ]}
