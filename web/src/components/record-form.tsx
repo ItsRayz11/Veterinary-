@@ -91,21 +91,23 @@ export function RecordForm({
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2" noValidate>
+    <form onSubmit={submit} className="pair-grid sm:grid-cols-2" noValidate>
       {error && (
-        <div className="sm:col-span-2">
+        <div className="col-span-full">
           <Alert tone="danger">{error.message}</Alert>
         </div>
       )}
-      <Field id="r-title" label="Title" error={error?.fields.title}>
-        <TextInput
-          id="r-title"
-          name="title"
-          defaultValue={draft?.title ?? ""}
-          maxLength={160}
-          error={error?.fields.title}
-        />
-      </Field>
+      <div className="col-span-full">
+        <Field id="r-title" label="Title" error={error?.fields.title}>
+          <TextInput
+            id="r-title"
+            name="title"
+            defaultValue={draft?.title ?? ""}
+            maxLength={160}
+            error={error?.fields.title}
+          />
+        </Field>
+      </div>
       {!draft && (
         <Field id="r-kind" label="Type">
           <Select id="r-kind" name="kind" defaultValue="follow_up">
@@ -119,7 +121,7 @@ export function RecordForm({
       )}
       <Field id="r-species" label="Animal type" error={error?.fields.species}>
         <Select id="r-species" value={species} onChange={(e) => setSpecies(e.target.value)}>
-          <option value="">Choose an animal</option>
+          <option value="">Choose</option>
           {animals.map((s) => (
             <option key={s.slug} value={s.slug}>
               {s.name}
@@ -145,7 +147,7 @@ export function RecordForm({
       <Field id="r-remind" label="Remind me on" error={error?.fields.remind_on}>
         <TextInput id="r-remind" name="remind_on" type="date" error={error?.fields.remind_on} />
       </Field>
-      <div className="space-y-2 sm:col-span-2">
+      <div className="space-y-2 col-span-full">
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <input
             type="checkbox"
@@ -156,7 +158,7 @@ export function RecordForm({
           Repeat this reminder
         </label>
         {repeats && (
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="pair-grid sm:grid-cols-3">
             <Field id="r-every" label="Every" error={error?.fields.repeat_every}>
               <TextInput
                 id="r-every"
@@ -175,35 +177,37 @@ export function RecordForm({
                 <option value="year">Years</option>
               </Select>
             </Field>
-            <Field
-              id="r-left"
-              label="Repeats after the first"
-              hint="Leave empty to repeat until you delete it."
-            >
-              <TextInput
+            <div className="max-sm:col-span-full">
+              <Field
                 id="r-left"
-                name="repeat_left"
-                type="number"
-                min={0}
-                max={1000}
+                label="Repeats after the first"
                 hint="Leave empty to repeat until you delete it."
-              />
-            </Field>
+              >
+                <TextInput
+                  id="r-left"
+                  name="repeat_left"
+                  type="number"
+                  min={0}
+                  max={1000}
+                  hint="Leave empty to repeat until you delete it."
+                />
+              </Field>
+            </div>
           </div>
         )}
       </div>
-      <div className="sm:col-span-2">
+      <div className="col-span-full">
         <Field id="r-notes" label="Notes">
           <textarea
             id="r-notes"
             name="notes"
-            rows={3}
+            rows={2}
             maxLength={4000}
             className="neo-inset w-full rounded-[var(--radius-md)] border border-border px-3 py-2 text-sm focus:border-primary"
           />
         </Field>
       </div>
-      <div className="flex gap-2 sm:col-span-2">
+      <div className="flex gap-2 col-span-full">
         <Button type="submit" loading={busy}>
           Save
         </Button>

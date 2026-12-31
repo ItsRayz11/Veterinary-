@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/forms";
 import { Alert } from "@/components/ui/primitives";
 import { apiSend } from "@/lib/client-api";
+import { ROW, ROWS, ROW_BUTTON } from "./parts";
 import { ListShell, errText, fmt, useList } from "./tabs";
 
 interface Row {
@@ -33,33 +33,37 @@ export function ErrorsTab() {
   return (
     <div className="space-y-3">
       {error && <Alert tone="danger">{error}</Alert>}
-      <p className="text-sm text-muted">
-        Errors reported by visitors&apos; browsers, grouped by cause. Emails, tokens and query
-        strings are removed before anything is stored. An error that comes back after being resolved
-        reopens.
-      </p>
       <ListShell list={list} empty="No open errors reported.">
         {(rows) => (
-          <ul className="space-y-2">
+          <ul className={ROWS}>
             {rows.map((r) => (
-              <li key={r.id} className="card p-3 text-sm">
-                <p className="font-medium">{r.message}</p>
-                <p className="text-xs text-muted">
-                  {r.count} time{r.count === 1 ? "" : "s"} · {r.path || "unknown page"} · last{" "}
-                  {fmt(r.last_seen)}
-                  {r.release && ` · release ${r.release}`}
-                </p>
-                {r.stack && (
-                  <details className="mt-1">
-                    <summary className="cursor-pointer py-2 text-xs">Stack</summary>
-                    <pre className="mt-1 whitespace-pre-wrap text-xs [overflow-wrap:anywhere]">
-                      {r.stack}
-                    </pre>
-                  </details>
-                )}
-                <Button variant="secondary" className="mt-2" onClick={() => resolve(r.id)}>
-                  Mark resolved
-                </Button>
+              <li key={r.id} className={ROW}>
+                <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  <p className="font-medium">{r.message}</p>
+                  <p className="text-xs text-muted">
+                    {r.count} time{r.count === 1 ? "" : "s"} · {r.path || "unknown page"} · last{" "}
+                    {fmt(r.last_seen)}
+                    {r.release && ` · release ${r.release}`}
+                  </p>
+                  {r.stack && (
+                    <details>
+                      <summary className="fold flex min-h-11 cursor-pointer items-center text-xs text-text-2 lg:min-h-8">
+                        Technical details
+                      </summary>
+                      <pre className="whitespace-pre-wrap text-xs [overflow-wrap:anywhere]">
+                        {r.stack}
+                      </pre>
+                    </details>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className={ROW_BUTTON}
+                  aria-label={`Resolve: ${r.message}`}
+                  onClick={() => resolve(r.id)}
+                >
+                  Resolve
+                </button>
               </li>
             ))}
           </ul>

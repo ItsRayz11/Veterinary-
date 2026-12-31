@@ -4,8 +4,10 @@ import { useState, type ReactNode } from "react";
 import { Button, Field, Select, TextInput } from "@/components/ui/forms";
 import { Modal } from "@/components/ui/modal";
 import { Alert, DataTable, td } from "@/components/ui/primitives";
+import { RowMenu, type RowMenuItem } from "@/components/ui/row-menu";
 import { apiSend } from "@/lib/client-api";
 import { ModelPicker } from "./model-picker";
+import { ROW_BUTTON, SubHead } from "./parts";
 import { ListShell, errText, useList } from "./tabs";
 
 export interface FieldDef {
@@ -26,6 +28,10 @@ export interface FieldDef {
 export interface Column<R> {
   header: string;
   render: (row: R) => ReactNode;
+  /** The word phones show after the value, where the column heading is not visible. */
+  unit?: string;
+  /** Left out on phones: a detail that the Edit form also shows. */
+  wide?: boolean;
 }
 export interface RowAction<R> {
   label: string;
@@ -35,10 +41,17 @@ export interface RowAction<R> {
   run?: (row: R) => Promise<unknown>;
   show?: (row: R) => boolean;
   danger?: boolean;
+  /** The next step for this record: a button on the row instead of a line in its menu. */
+  main?: boolean;
   confirm?: string;
 }
 
 type Row = { id: number } & Record<string, unknown>;
+
+/** Numbers and short choices share a row on phones; everything else takes the full width. */
+const isShort = (f: FieldDef) =>
+  !f.hint &&
+  (f.type === "number" || (f.type === "select" && !!f.options?.every(([, l]) => l.length <= 18)));
 
 /** One reusable list + create/edit modal + row actions for admin resources backed by the API. */
 export function CrudSection<R extends Row>({
@@ -49,10 +62,12 @@ export function CrudSection<R extends Row>({
   newLabel,
   empty,
   caption,
+  title,
+  help,
   canEdit = true,
   canCreate = true,
   defaults = {},
-  intro,
+  notice: standing,
   dynamicOptions = {},
   onFieldChange,
   onCreated,
@@ -64,10 +79,14 @@ export function CrudSection<R extends Row>({
   newLabel?: string;
   empty: string;
   caption: string;
+  /** Heading of this list; its explanation goes behind (?) and "add" sits beside it. */
+  title?: string;
+  help?: ReactNode;
   canEdit?: boolean;
   canCreate?: boolean;
   defaults?: Record<string, unknown>;
-  intro?: ReactNode;
+  /** One line that must stay in sight, such as a rule or a limit. */
+  notice?: ReactNode;
   /** Options for select fields that depend on other data (e.g. a list of providers). */
   dynamicOptions?: Record<string, readonly (readonly [string, string])[]>;
   /** Extra values to fill in when a field changes (e.g. provider presets). Only on create. */
@@ -128,45 +147,68 @@ export function CrudSection<R extends Row>({
     }
   }
 
+  const add = canCreate && newLabel && (
+    <Button onClick={() => open("new")} variant="secondary">
+      {newLabel}
+    </Button>
+  );
+  const tools = (r: R) => {
+    const shown = actions.filter((a) => !a.show || a.show(r));
+    const main = shown.find((a) => a.main);
+    const items: RowMenuItem[] = [
+      ...(canEdit ? [{ label: "Edit", onClick: () => open(r) }] : []),
+      ...shown
+        .filter((a) => a !== main)
+        .map((a) => ({
+          label: a.label,
+          danger: a.danger,
+          disabled: busy === `${a.label}-${r.id}`,
+          onClick: () => void act(a, r),
+        })),
+    ];
+    return (
+      <>
+        {main && (
+          <button
+            type="button"
+            disabled={busy === `${main.label}-${r.id}`}
+            className={`${ROW_BUTTON} row-main sm:w-28`}
+            onClick={() => act(main, r)}
+          >
+            {main.label}
+          </button>
+        )}
+        <RowMenu
+          label={`Actions for ${r.name ?? r.title ?? r.task ?? r.kind ?? r.id}`}
+          items={items}
+        />
+      </>
+    );
+  };
+
   return (
-    <div className="space-y-3">
-      {intro && <div className="text-sm text-muted">{intro}</div>}
+    <div className="space-y-2">
+      {title ? <SubHead title={title} help={help} action={add} /> : add}
+      {standing && <p className="text-sm text-text-2">{standing}</p>}
       {error && !editing && <Alert tone="danger">{error}</Alert>}
       {notice && <Alert tone="info">{notice}</Alert>}
-      {canCreate && newLabel && (
-        <Button onClick={() => open("new")} variant="secondary">
-          {newLabel}
-        </Button>
-      )}
       <ListShell list={list} empty={empty}>
         {(rows) => (
-          <DataTable caption={caption} columns={[...columns.map((c) => c.header), "Actions"]}>
+          <DataTable records caption={caption} columns={[...columns.map((c) => c.header), ""]}>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
                   {columns.map((c) => (
-                    <td key={c.header} className={`${td} break-words`}>
+                    <td
+                      key={c.header}
+                      className={`${td} break-words sm:max-lg:px-2 ${c.wide ? "wide-only" : ""}`}
+                      data-unit={c.unit}
+                    >
                       {c.render(r)}
                     </td>
                   ))}
-                  <td className={`${td} row-actions space-x-3`}>
-                    {canEdit && (
-                      <button className="text-primary underline" onClick={() => open(r)}>
-                        Edit
-                      </button>
-                    )}
-                    {actions
-                      .filter((a) => !a.show || a.show(r))
-                      .map((a) => (
-                        <button
-                          key={a.label}
-                          disabled={busy === `${a.label}-${r.id}`}
-                          className={`underline disabled:opacity-50 ${a.danger ? "text-danger" : "text-primary"}`}
-                          onClick={() => act(a, r)}
-                        >
-                          {a.label}
-                        </button>
-                      ))}
+                  <td className={`${td} row-tools text-right whitespace-nowrap sm:!px-1`}>
+                    {tools(r)}
                   </td>
                 </tr>
               ))}
@@ -180,8 +222,12 @@ export function CrudSection<R extends Row>({
         title={editing === "new" ? (newLabel ?? "New") : "Edit"}
         onClose={() => setEditing(null)}
       >
-        <div className="space-y-3">
-          {error && <Alert tone="danger">{error}</Alert>}
+        <div className="flex flex-wrap items-end gap-3">
+          {error && (
+            <div className="basis-full">
+              <Alert tone="danger">{error}</Alert>
+            </div>
+          )}
           {fields
             .filter((f) => (editing === "new" ? !f.editOnly : !f.createOnly))
             .map((f) => {
@@ -196,7 +242,10 @@ export function CrudSection<R extends Row>({
               const suggestions = f.suggestionsFor ? f.suggestionsFor(form) : f.suggestions;
               if (f.type === "checkbox")
                 return (
-                  <label key={f.name} className="flex min-h-11 items-center gap-2 text-sm">
+                  <label
+                    key={f.name}
+                    className="flex min-h-11 basis-full items-center gap-2 text-sm"
+                  >
                     <input
                       type="checkbox"
                       checked={!!v}
@@ -208,49 +257,51 @@ export function CrudSection<R extends Row>({
                   </label>
                 );
               return (
-                <Field key={f.name} id={id} label={f.label} hint={f.hint}>
-                  {f.type === "select" ? (
-                    <Select id={id} value={String(v ?? "")} onChange={(e) => set(e.target.value)}>
-                      {(f.options ?? dynamicOptions[f.name])?.map(([val, lab]) => (
-                        <option key={val} value={val}>
-                          {lab}
-                        </option>
-                      ))}
-                    </Select>
-                  ) : f.type === "model" ? (
-                    <ModelPicker
-                      id={id}
-                      value={String(v ?? "")}
-                      onChange={set}
-                      models={suggestions ?? []}
-                    />
-                  ) : f.type === "textarea" ? (
-                    <textarea
-                      id={id}
-                      value={String(v ?? "")}
-                      rows={4}
-                      onChange={(e) => set(e.target.value)}
-                      className="neo-inset w-full rounded-lg border border-border px-3 py-2 text-sm"
-                    />
-                  ) : (
-                    <>
-                      <TextInput
+                <div key={f.name} className={isShort(f) ? "min-w-0 flex-1 basis-32" : "basis-full"}>
+                  <Field id={id} label={f.label} hint={f.hint}>
+                    {f.type === "select" ? (
+                      <Select id={id} value={String(v ?? "")} onChange={(e) => set(e.target.value)}>
+                        {(f.options ?? dynamicOptions[f.name])?.map(([val, lab]) => (
+                          <option key={val} value={val}>
+                            {lab}
+                          </option>
+                        ))}
+                      </Select>
+                    ) : f.type === "model" ? (
+                      <ModelPicker
                         id={id}
-                        type={f.type === "number" ? "number" : f.type === "url" ? "url" : "text"}
                         value={String(v ?? "")}
-                        list={suggestions ? `${id}-list` : undefined}
-                        onChange={(e) => set(e.target.value)}
+                        onChange={set}
+                        models={suggestions ?? []}
                       />
-                      {suggestions && (
-                        <datalist id={`${id}-list`}>
-                          {suggestions.map((m) => (
-                            <option key={m} value={m} />
-                          ))}
-                        </datalist>
-                      )}
-                    </>
-                  )}
-                </Field>
+                    ) : f.type === "textarea" ? (
+                      <textarea
+                        id={id}
+                        value={String(v ?? "")}
+                        rows={4}
+                        onChange={(e) => set(e.target.value)}
+                        className="neo-inset w-full rounded-lg border border-border px-3 py-2 text-sm"
+                      />
+                    ) : (
+                      <>
+                        <TextInput
+                          id={id}
+                          type={f.type === "number" ? "number" : f.type === "url" ? "url" : "text"}
+                          value={String(v ?? "")}
+                          list={suggestions ? `${id}-list` : undefined}
+                          onChange={(e) => set(e.target.value)}
+                        />
+                        {suggestions && (
+                          <datalist id={`${id}-list`}>
+                            {suggestions.map((m) => (
+                              <option key={m} value={m} />
+                            ))}
+                          </datalist>
+                        )}
+                      </>
+                    )}
+                  </Field>
+                </div>
               );
             })}
         </div>

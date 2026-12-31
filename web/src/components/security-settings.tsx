@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Alert } from "@/components/ui/primitives";
 import { Button, Field, TextInput } from "@/components/ui/forms";
+import { HelpTip } from "@/components/ui/help-tip";
 import { ClientApiError, apiFetch, apiSend } from "@/lib/client-api";
 import { notifyAuthChanged } from "@/lib/use-user";
 
@@ -24,6 +25,7 @@ export function SecuritySettings() {
   const [codes, setCodes] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [manage, setManage] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -77,13 +79,65 @@ export function SecuritySettings() {
       });
     };
 
-  if (!status) return error ? <Alert tone="danger">{error}</Alert> : null;
+  if (!status)
+    return error ? (
+      <div className="p-3">
+        <Alert tone="danger">{error}</Alert>
+      </div>
+    ) : null;
+
+  const code = (id: string, label: string, button: ReactNode) => (
+    <div className="flex items-end gap-2">
+      <div className="min-w-0 flex-1">
+        <Field id={id} label={label}>
+          <TextInput
+            id={id}
+            name="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            required
+          />
+        </Field>
+      </div>
+      {button}
+    </div>
+  );
+  const left = status.recovery_codes_left;
 
   return (
-    <section aria-labelledby="mfa-h" className="space-y-3 card p-4">
-      <h2 id="mfa-h" className="font-semibold">
-        Two-factor authentication
-      </h2>
+    <section aria-labelledby="mfa-h" className="space-y-3 px-4 py-2.5">
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 id="mfa-h" className="text-[0.9375rem] font-medium leading-5">
+            Two-factor sign-in{" "}
+            <HelpTip label="About two-factor sign-in">
+              Optional. Asks for a code from your phone each time you sign in. Works with Google
+              Authenticator, Authy, Microsoft Authenticator and 1Password.
+            </HelpTip>
+          </h2>
+          <p className="text-[0.8125rem] leading-[1.125rem] text-muted">
+            {status.enabled
+              ? `On. ${left} recovery code${left === 1 ? "" : "s"} left.`
+              : "Optional. A code from your phone when you sign in."}
+          </p>
+        </div>
+        {!status.enabled && !setup && (
+          <Button variant="secondary" className="shrink-0" loading={busy} onClick={start}>
+            Set up<span className="sr-only"> two-factor</span>
+          </Button>
+        )}
+        {status.enabled && !codes && (
+          <Button
+            variant="secondary"
+            className="shrink-0"
+            aria-expanded={manage}
+            onClick={() => setManage(!manage)}
+          >
+            {manage ? "Close" : "Manage"}
+            <span className="sr-only"> two-factor</span>
+          </Button>
+        )}
+      </div>
       {error && <Alert tone="danger">{error}</Alert>}
 
       {codes && (
@@ -100,92 +154,51 @@ export function SecuritySettings() {
         </Alert>
       )}
 
-      {!status.enabled && !setup && (
-        <>
-          <p className="text-sm text-muted">
-            Optional. Asks for a code from your phone each time you sign in. Works with Google
-            Authenticator, Authy, Microsoft Authenticator and 1Password.
-          </p>
-          <Button loading={busy} onClick={start}>
-            Set up two-factor
-          </Button>
-        </>
-      )}
-
       {setup && (
-        <form onSubmit={confirm} className="space-y-3" noValidate>
+        <form onSubmit={confirm} className="space-y-3 pb-1.5" noValidate>
           <p className="text-sm">
-            In your authenticator app choose &ldquo;enter a setup key&rdquo; and type this key (or
-            open the link on your phone), then enter the 6-digit code it shows.
+            In your authenticator app choose &ldquo;enter a setup key&rdquo; and type this key, or{" "}
+            <a className="text-primary underline" href={setup.otpauth_uri}>
+              open it in the app
+            </a>{" "}
+            on your phone.
           </p>
           <p className="break-all rounded bg-surface-2 p-2 font-mono text-sm">{setup.secret}</p>
-          <p className="text-sm">
-            <a className="text-primary underline" href={setup.otpauth_uri}>
-              Open in authenticator app
-            </a>
-          </p>
-          <Field id="mfa-code" label="6-digit code">
-            <TextInput
-              id="mfa-code"
-              name="code"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              required
-            />
-          </Field>
-          <Button type="submit" loading={busy}>
-            Turn on two-factor
-          </Button>
+          {code(
+            "mfa-code",
+            "6-digit code it shows",
+            <Button type="submit" loading={busy}>
+              Turn on
+            </Button>,
+          )}
         </form>
       )}
 
-      {status.enabled && !codes && (
-        <div className="space-y-4">
-          <p className="text-sm">
-            <strong>On.</strong> {status.recovery_codes_left} recovery code
-            {status.recovery_codes_left === 1 ? "" : "s"} left.
-          </p>
+      {status.enabled && !codes && manage && (
+        <div className="space-y-3 pb-1.5">
           <form
             onSubmit={withCode("/auth/mfa/recovery", (r) => {
               setStatus(r);
               setCodes(r.recovery_codes ?? null);
             })}
-            className="space-y-2"
             noValidate
           >
-            <Field id="mfa-regen" label="New recovery codes (enter a current code to confirm)">
-              <TextInput
-                id="mfa-regen"
-                name="code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                required
-              />
-            </Field>
-            <Button variant="secondary" type="submit" loading={busy}>
-              Make new recovery codes
-            </Button>
+            {code(
+              "mfa-regen",
+              "Current code, to get new recovery codes",
+              <Button variant="secondary" type="submit" loading={busy}>
+                New codes
+              </Button>,
+            )}
           </form>
-          <form
-            onSubmit={withCode("/auth/mfa/disable", (r) => setStatus(r))}
-            className="space-y-2"
-            noValidate
-          >
-            <Field
-              id="mfa-off"
-              label="Turn off (enter a current code or a recovery code to confirm)"
-            >
-              <TextInput
-                id="mfa-off"
-                name="code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                required
-              />
-            </Field>
-            <Button variant="danger" type="submit" loading={busy}>
-              Turn off two-factor
-            </Button>
+          <form onSubmit={withCode("/auth/mfa/disable", (r) => setStatus(r))} noValidate>
+            {code(
+              "mfa-off",
+              "Current or recovery code, to turn it off",
+              <Button variant="danger" type="submit" loading={busy}>
+                Turn off
+              </Button>,
+            )}
           </form>
         </div>
       )}

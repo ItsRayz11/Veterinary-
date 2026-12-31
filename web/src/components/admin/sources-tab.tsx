@@ -155,7 +155,6 @@ export function SourcesTab() {
         enabled: true,
         robots_status: "unknown",
       }}
-      intro="Where VetSphere gets its data. Use official APIs, feeds, permitted files, partner feeds or manual uploads only. Nothing here is shown to the public, and imported records are checked before they are published."
       fields={FIELDS}
       columns={[
         {
@@ -169,7 +168,7 @@ export function SourcesTab() {
             </>
           ),
         },
-        { header: "Method", render: (r) => `${r.method} · priority ${r.priority}` },
+        { header: "Method", render: (r) => `${r.method} · priority ${r.priority}`, wide: true },
         {
           header: "Status",
           render: (r) => (
@@ -195,8 +194,9 @@ export function SourcesTab() {
         },
         {
           header: "Terms",
+          wide: true,
           render: (r) =>
-            `${r.terms_confirmed ? "Confirmed" : "Not confirmed"} · robots ${r.robots_status}`,
+            `Terms ${r.terms_confirmed ? "confirmed" : "not confirmed"} · robots ${r.robots_status}`,
         },
       ]}
       actions={[
@@ -207,6 +207,7 @@ export function SourcesTab() {
         {
           label: "Confirm terms",
           post: "confirm-terms",
+          main: true,
           show: (r) => !r.terms_confirmed,
           confirm: "Confirm you have read the publisher's terms and automated access is permitted?",
         },
@@ -225,11 +226,13 @@ export function SourcesTab() {
         {
           label: "Approve field mapping",
           post: "approve-mapping",
+          main: true,
           show: (r) => r.terms_confirmed && !r.mapping_approved_at && r.can_import,
           confirm: "You have compared a sample of staged records with the source file?",
         },
         {
           label: "Approve first batch and publish",
+          main: true,
           show: (r) => !!r.mapping_approved_at && !r.first_batch_approved_at,
           confirm:
             "Publish the valid staged records as official listings (not clinically reviewed)? " +
@@ -248,6 +251,7 @@ export function SourcesTab() {
         {
           label: "Release held sync",
           post: "release-hold",
+          main: true,
           show: (r) => !!r.held_reason,
           confirm: "Accept the new file even though it differs a lot from the last one?",
         },

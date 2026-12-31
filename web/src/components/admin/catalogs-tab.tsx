@@ -6,6 +6,8 @@ import { Alert } from "@/components/ui/primitives";
 import { apiSend } from "@/lib/client-api";
 import { readGlb } from "@/lib/glb-upload";
 import { CrudSection } from "./crud-section";
+import { words } from "./labels";
+import { SubHead } from "./parts";
 import { errText, fmt } from "./tabs";
 
 interface Supplier extends Record<string, unknown> {
@@ -90,7 +92,7 @@ function GuideUpload({ onSaved }: { onSaved: () => void }) {
     }
   }
   return (
-    <form onSubmit={submit} className="card space-y-3 p-4">
+    <form onSubmit={submit} className="card space-y-3 p-3">
       {error && <Alert tone="danger">{error}</Alert>}
       <Field id="g-title" label="Title">
         <TextInput id="g-title" name="title" required maxLength={160} />
@@ -130,11 +132,11 @@ function GuideUpload({ onSaved }: { onSaved: () => void }) {
 export function CatalogsTab({ admin }: { admin: boolean }) {
   const [uploads, setUploads] = useState(0);
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-2">
+    <div className="grid items-start gap-5">
       <section className="min-w-0 space-y-2" aria-label="Suppliers">
-        <h3 className="font-semibold">Suppliers</h3>
         <CrudSection<Supplier>
           path="/staff/suppliers"
+          title="Suppliers"
           caption="Suppliers"
           empty="No suppliers yet. A company applies from the public 3D catalogs page."
           canCreate={false}
@@ -147,18 +149,16 @@ export function CatalogsTab({ admin }: { admin: boolean }) {
           columns={[
             { header: "Supplier", render: (r) => r.name },
             { header: "Account", render: (r) => r.owner },
-            { header: "Status", render: (r) => r.status },
+            { header: "Status", render: (r) => words(r.status) },
           ]}
         />
       </section>
 
       <section className="min-w-0 space-y-2" aria-label="3D models">
-        <h3 className="font-semibold">3D models</h3>
-        <p className="text-sm text-muted">
-          Uploads are scanned on arrival (structure, external links, scripts, compressed-mesh
-          extensions, plus ClamAV or VirusTotal when configured) and blocked if unsafe. Approval
-          needs a clean scan and the supplier&rsquo;s rights confirmation; still look at each model.
-        </p>
+        <SubHead
+          title="3D models"
+          help="Uploads are scanned on arrival (structure, external links, scripts, compressed-mesh extensions, plus ClamAV or VirusTotal when configured) and blocked if unsafe. Approval needs a clean scan and the supplier's rights confirmation; still look at each model."
+        />
         <GuideUpload onSaved={() => setUploads((n) => n + 1)} />
         <CrudSection<Catalog>
           key={uploads}
@@ -195,7 +195,7 @@ export function CatalogsTab({ admin }: { admin: boolean }) {
               header: "Status",
               render: (r) => (
                 <>
-                  {r.status}
+                  {words(r.status)}
                   {r.rights_confirmed ? "" : " (rights not confirmed)"}
                   {r.price_amount && (
                     <p className="text-xs text-muted">
@@ -210,7 +210,7 @@ export function CatalogsTab({ admin }: { admin: boolean }) {
               render: (r) => (
                 <>
                   <span className={r.scan_status === "clean" ? "" : "text-warn"}>
-                    {r.scan_status}
+                    {`Scan ${r.scan_status}`}
                   </span>
                   {r.scan_detail && <p className="text-xs text-muted">{r.scan_detail}</p>}
                 </>
@@ -235,14 +235,11 @@ export function CatalogsTab({ admin }: { admin: boolean }) {
       </section>
 
       <section className="min-w-0 space-y-2" aria-label="Plans">
-        <h3 className="font-semibold">Plans</h3>
-        <p className="text-sm text-muted">
-          Prices are shown to visitors, but online payment is not switched on: visitors can only
-          send an enquiry. Payment providers, tax, invoicing and refund rules must be configured and
-          tested before any charge is taken.
-        </p>
         <CrudSection<Plan>
           path="/staff/catalog-plans"
+          title="Plans"
+          help="Payment providers, tax, invoicing and refund rules must be configured and tested before any charge is taken."
+          notice="Online payment is off: visitors see these prices and can only send an enquiry."
           caption="Plans"
           empty="No plans yet."
           newLabel="Add a plan"
@@ -267,16 +264,16 @@ export function CatalogsTab({ admin }: { admin: boolean }) {
           ]}
           columns={[
             { header: "Plan", render: (r) => r.name },
-            { header: "Price", render: (r) => `${r.currency} ${r.amount} (${r.kind})` },
-            { header: "Shown", render: (r) => (r.active ? "Yes" : "No") },
+            { header: "Price", render: (r) => `${r.currency} ${r.amount} (${words(r.kind)})` },
+            { header: "Visitors", render: (r) => (r.active ? "Shown" : "Hidden") },
           ]}
         />
       </section>
 
       <section className="min-w-0 space-y-2" aria-label="Enquiries">
-        <h3 className="font-semibold">Enquiries</h3>
         <CrudSection<Lead>
           path="/staff/leads"
+          title="Enquiries"
           caption="Enquiries"
           empty="No enquiries yet."
           canCreate={false}
@@ -304,11 +301,12 @@ export function CatalogsTab({ admin }: { admin: boolean }) {
                 </>
               ),
             },
-            { header: "Status", render: (r) => `${r.status} · ${fmt(r.created_at)}` },
+            { header: "Status", render: (r) => `${words(r.status)} · ${fmt(r.created_at)}` },
           ]}
           actions={[
             {
               label: "Mark contacted",
+              main: true,
               show: (r) => r.status === "new",
               run: (r) => apiSend("POST", `/staff/leads/${r.id}/contacted/`, {}),
             },

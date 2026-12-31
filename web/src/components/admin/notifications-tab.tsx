@@ -107,35 +107,30 @@ export function NotificationsTab({ isAdmin }: { isAdmin: boolean }) {
         </Alert>
       )}
 
-      <NotificationSettings
-        showUnavailable
-        onChange={load}
-        description="Get the daily digest on this device: failed or missed scheduled jobs, held imports, broken sources, unusual prices and new errors. Turn it on separately on each phone or computer you use."
-      />
+      <div className="card">
+        <NotificationSettings
+          showUnavailable
+          onChange={load}
+          title="Daily digest on this device"
+          description={status.digest_schedule}
+          help="Failed or missed scheduled jobs, held imports, broken sources, unusual prices and new errors. Turn it on separately on each phone or computer you use."
+        />
+      </div>
 
-      <section aria-labelledby="notify-status-h" className="card space-y-3 p-4 text-sm">
-        <h2 id="notify-status-h" className="text-base font-semibold">
-          Delivery
-        </h2>
-        <dl className="grid gap-2 sm:grid-cols-2">
-          <div>
-            <dt className="text-xs text-muted">Your devices receiving notifications</dt>
-            <dd className="text-lg font-medium">{status.devices}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted">Daily digest</dt>
-            <dd>{status.digest_schedule}</dd>
-          </div>
-        </dl>
-        {note && <Alert tone={note.tone === "ok" ? "ok" : note.tone}>{note.text}</Alert>}
-        <div className="flex flex-wrap gap-2">
+      <section aria-label="Delivery" className="space-y-3 text-sm">
+        {note && <Alert tone={note.tone}>{note.text}</Alert>}
+        <p>
+          <strong>{status.devices}</strong> of your devices {status.devices === 1 ? "gets" : "get"}{" "}
+          notifications.
+        </p>
+        <div className="pair-grid sm:flex">
           <Button
             variant="secondary"
             loading={busy === "test"}
             disabled={!status.server_enabled || busy !== null}
             onClick={sendTest}
           >
-            Send me a test notification
+            Send me a test
           </Button>
           {isAdmin && (
             <Button
@@ -144,7 +139,7 @@ export function NotificationsTab({ isAdmin }: { isAdmin: boolean }) {
               disabled={busy !== null}
               onClick={sendDigest}
             >
-              Send today&apos;s digest now
+              Send today&apos;s digest
             </Button>
           )}
         </div>

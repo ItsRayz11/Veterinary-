@@ -7,6 +7,9 @@ import { Alert, DataTable, td } from "@/components/ui/primitives";
 import { apiFetch, apiSend } from "@/lib/client-api";
 import { CrudSection, type FieldDef } from "./crud-section";
 import { ModelPicker } from "./model-picker";
+import { HelpTip } from "@/components/ui/help-tip";
+import { words } from "./labels";
+import { SubHead } from "./parts";
 import { fmt, useList } from "./tabs";
 
 interface Provider extends Record<string, unknown> {
@@ -84,7 +87,7 @@ const PROVIDER_FIELDS: FieldDef[] = [
     options: [
       ["openai", "OpenAI API"],
       ["openrouter", "OpenRouter"],
-      ["agentrouter", "AgentRouter (free coding-tool service; see warning above)"],
+      ["agentrouter", "AgentRouter (free coding-tool service; check its terms)"],
     ],
   },
   {
@@ -104,6 +107,12 @@ const PROVIDER_FIELDS: FieldDef[] = [
   { name: "rate_limit_per_minute", label: "Rate limit (calls/minute)", type: "number" },
   { name: "enabled", label: "Enabled", type: "checkbox" },
 ];
+
+const PROVIDER_NAMES: Record<string, string> = {
+  openai: "OpenAI",
+  openrouter: "OpenRouter",
+  agentrouter: "AgentRouter",
+};
 
 const TASKS = [
   ["tagging", "Tagging / deduplication hints"],
@@ -282,7 +291,7 @@ export function AiTab() {
   const [tick, setTick] = useState(0);
   const [keyFor, setKeyFor] = useState<Provider | null>(null);
   const provOptions: [string, string][] = (providers.rows ?? []).flatMap((p) => [
-    [String(p.id), p.kind] as [string, string],
+    [String(p.id), PROVIDER_NAMES[p.kind] ?? p.kind] as [string, string],
   ]);
 
   // Load each keyed provider's model list once so searching is instant.
@@ -300,22 +309,19 @@ export function AiTab() {
   }, [rowsKey]);
 
   return (
-    <div className="space-y-8">
-      <Alert tone="info" title="AI is optional and server-side">
-        Keys are read from the server environment and are never shown here. AI only assists: drafts
-        and suggestions stay unpublished, and dosages, treatments and regulatory claims always go to
-        a qualified reviewer. Spend figures are estimates from token counts, not provider invoices.
-      </Alert>
-      <Alert tone="warn" title="AgentRouter: check its terms before using it here">
-        As we read agentrouter.org/docs, it is a free service for developer coding tools and its
-        terms restrict batch or synthetic content, bulk marketing/SEO text and general single-turn
-        Q&A, with quotas and suspension at its discretion. VetSphere&apos;s server-side tasks may
-        fall under those limits, so prefer OpenAI or OpenRouter for production unless AgentRouter
-        confirms in writing that this use is allowed.
+    <div className="space-y-5">
+      <Alert tone="warn">
+        AgentRouter: its terms may not allow this use. Prefer OpenAI or OpenRouter.{" "}
+        <HelpTip label="About AgentRouter's terms">
+          As we read agentrouter.org/docs, it is a free service for developer coding tools and its
+          terms restrict batch or synthetic content, bulk marketing/SEO text and general single-turn
+          Q&amp;A, with quotas and suspension at its discretion. VetSphere&apos;s server-side tasks
+          may fall under those limits, so prefer OpenAI or OpenRouter for production unless
+          AgentRouter confirms in writing that this use is allowed.
+        </HelpTip>
       </Alert>
 
       <section className="space-y-2" aria-label="Providers">
-        <h3 className="font-semibold">Providers</h3>
         <CrudSection<Provider>
           key={tick}
           path="/staff/ai/providers"
@@ -330,11 +336,15 @@ export function AiTab() {
             rate_limit_per_minute: 30,
           }}
           onFieldChange={presetFor}
-          intro="After you save, the key dialog opens: paste your key there and this provider's models load into a dropdown."
+          title="Providers"
+          help="After you save, the key dialog opens: paste your key there and this provider's models load into a dropdown. Keys stay on the server and are never shown again."
           onCreated={(row) => setKeyFor(row)}
           fields={providerFields(modelsFor)}
           columns={[
-            { header: "Provider", render: (r) => `${r.kind}${r.enabled ? "" : " (off)"}` },
+            {
+              header: "Provider",
+              render: (r) => `${PROVIDER_NAMES[r.kind] ?? r.kind}${r.enabled ? "" : " (off)"}`,
+            },
             {
               header: "Key / connection",
               render: (r) => (
@@ -352,11 +362,21 @@ export function AiTab() {
             {
               header: "Spend (est.)",
               render: (r) => `$${r.spend_this_month_usd} of $${r.monthly_budget_usd}`,
+              unit: " spent (est.)",
             },
           ]}
           actions={[
             {
               label: "API key and model",
+              main: true,
+              show: (r) => !r.key_present,
+              run: async (r) => {
+                setKeyFor(r);
+              },
+            },
+            {
+              label: "API key and model",
+              show: (r) => r.key_present,
               run: async (r) => {
                 setKeyFor(r);
               },
@@ -395,16 +415,13 @@ export function AiTab() {
       )}
 
       <section className="space-y-2" aria-label="Task routing">
-        <h3 className="font-semibold">Task routing</h3>
-        <p className="text-xs text-muted">
-          Use low-cost models for tagging, stronger ones for extraction and drafting. Calculations,
-          price comparisons and permissions are always plain code, never AI.
-        </p>
         <CrudSection<Route>
           path="/staff/ai/routes"
           caption="Task routing"
           empty="No task routes yet."
           newLabel="Route a task"
+          title="Task routing"
+          help="Use low-cost models for tagging, stronger ones for extraction and drafting. Calculations, price comparisons and permissions are always plain code, never AI."
           dynamicOptions={{
             provider: provOptions,
             fallback_provider: [["", "No fallback"], ...provOptions],
@@ -430,19 +447,19 @@ export function AiTab() {
             { name: "enabled", label: "Enabled", type: "checkbox" },
           ]}
           columns={[
-            { header: "Task", render: (r) => r.task },
+            { header: "Task", render: (r) => words(r.task) },
             {
               header: "Provider / model",
               render: (r) =>
                 `${provOptions.find(([id]) => id === String(r.provider))?.[1] ?? r.provider} / ${r.model}`,
             },
-            { header: "On", render: (r) => (r.enabled ? "Yes" : "No") },
+            { header: "State", render: (r) => (r.enabled ? "On" : "Off") },
           ]}
         />
       </section>
 
       <section className="space-y-2" aria-label="Usage">
-        <h3 className="font-semibold">Usage this month</h3>
+        <SubHead title="Usage this month" />
         {usage === undefined ? (
           <Skeleton className="h-16 w-full" />
         ) : usage === null ? (
@@ -456,16 +473,21 @@ export function AiTab() {
               (estimate). {usage.note}
             </p>
             <DataTable
+              records
               caption="Usage by task"
               columns={["Task", "Model", "Calls", "Tokens", "Est. cost"]}
             >
               <tbody>
                 {usage.by_task.map((u) => (
                   <tr key={`${u.task}-${u.model}`}>
-                    <td className={td}>{u.task}</td>
+                    <td className={td}>{words(u.task)}</td>
                     <td className={td}>{u.model}</td>
-                    <td className={td}>{u.calls}</td>
-                    <td className={td}>{u.tokens}</td>
+                    <td className={td} data-unit=" calls">
+                      {u.calls.toLocaleString()}
+                    </td>
+                    <td className={td} data-unit=" tokens">
+                      {u.tokens.toLocaleString()}
+                    </td>
                     <td className={td}>${u.cost_usd}</td>
                   </tr>
                 ))}

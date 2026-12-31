@@ -122,6 +122,7 @@ export function DataTable({
   columns,
   rows = 0,
   compact = false,
+  records = false,
   children,
 }: {
   caption: string;
@@ -129,14 +130,16 @@ export function DataTable({
   rows?: number;
   /** On phones, runs the cells after the first together on one line instead of one labelled line each. */
   compact?: boolean;
+  /** On phones, a staff list: name, then all other values on the next lines (see .stack-rows). */
+  records?: boolean;
   children: ReactNode;
 }) {
   const labels = Object.fromEntries(columns.map((c, i) => [`--c${i + 1}`, JSON.stringify(c)]));
   return (
     <CollapsibleRows count={rows}>
-      <div className="card relative overflow-hidden sm:max-h-[70vh] sm:overflow-auto">
+      <div className="card relative overflow-hidden [container-type:inline-size] sm:max-h-[70vh] sm:overflow-auto">
         <table
-          className={`data-table stack-table ${compact ? "stack-compact" : ""} w-full border-collapse text-left text-sm sm:min-w-[32rem]`}
+          className={`data-table stack-table ${compact ? "stack-compact" : ""} ${records ? "stack-rows" : "sm:min-w-[32rem]"} w-full border-collapse text-left text-sm`}
           style={labels as CSSProperties}
         >
           <caption className="sr-only">{caption}</caption>

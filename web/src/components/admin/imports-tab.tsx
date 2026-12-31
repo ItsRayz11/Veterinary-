@@ -4,6 +4,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Button, Field, Select, TextInput } from "@/components/ui/forms";
 import { Alert, DataTable, EmptyState, td } from "@/components/ui/primitives";
 import { apiFetch, apiSend } from "@/lib/client-api";
+import { words } from "./labels";
+import { ROW_BUTTON, SubHead } from "./parts";
 import { ListShell, errText, fmt, useList } from "./tabs";
 
 interface Batch {
@@ -53,7 +55,11 @@ export function ImportsTab({ onChanged }: { onChanged: () => void }) {
         hint="The official lists import themselves (see Source registry). Use the form above only for a product list you have as a file."
       >
         {(rows) => (
-          <DataTable caption="Import batches" columns={["Batch", "Source", "Rows", "Status", ""]}>
+          <DataTable
+            records
+            caption="Import batches"
+            columns={["Batch", "Source", "Rows", "Status", ""]}
+          >
             <tbody>
               {rows.map((b) => (
                 <tr key={b.id}>
@@ -67,13 +73,15 @@ export function ImportsTab({ onChanged }: { onChanged: () => void }) {
                   </td>
                   <td className={td}>
                     {Object.entries(b.counts)
-                      .map(([k, n]) => `${n} ${k}`)
+                      .map(([k, n]) => `${n.toLocaleString()} ${k}`)
                       .join(", ")}
                   </td>
-                  <td className={td}>{b.status}</td>
-                  <td className={`${td} row-actions`}>
+                  <td className={td}>{words(b.status)}</td>
+                  <td className={`${td} row-tools text-right`}>
                     <button
-                      className="text-primary underline"
+                      type="button"
+                      className={`${ROW_BUTTON} row-only`}
+                      aria-label={`${open === b.id ? "Hide" : "Review"} batch ${b.id}`}
                       onClick={() => setOpen(open === b.id ? null : b.id)}
                     >
                       {open === b.id ? "Hide" : "Review"}
@@ -144,16 +152,18 @@ function ImportForm({ onStaged }: { onStaged: (id: number) => void }) {
   }
 
   return (
-    <details className="card p-4">
-      <summary className="cursor-pointer font-semibold">Import a product list (CSV)</summary>
-      <form onSubmit={submit} className="mt-3 space-y-3" noValidate>
+    <details className="card">
+      <summary className="fold flex min-h-11 cursor-pointer items-center px-3 text-sm font-semibold">
+        Import a product list (CSV)
+      </summary>
+      <form onSubmit={submit} className="space-y-3 border-t border-border p-3" noValidate>
         <p className="text-sm text-muted">
           Columns: <code>{TEMPLATE}</code> (the last two optional). Rows are staged for review;
           nothing becomes public from an import. Only import files whose terms allow it and record
           those terms below.
         </p>
         {error && <Alert tone="danger">{error}</Alert>}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="pair-grid items-end sm:grid-cols-2">
           <Field id="imp-country" label="Country">
             <Select id="imp-country" name="country" required defaultValue="">
               <option value="">Choose</option>
@@ -181,7 +191,7 @@ function ImportForm({ onStaged }: { onStaged: (id: number) => void }) {
           <Field id="imp-url" label="Source URL">
             <TextInput id="imp-url" name="url" type="url" />
           </Field>
-          <Field id="imp-license" label="Licence / terms note (required)">
+          <Field id="imp-license" label="Licence note (required)">
             <TextInput id="imp-license" name="license_note" required />
           </Field>
         </div>
@@ -265,22 +275,23 @@ function BatchReview({ id, onChanged }: { id: number; onChanged: () => void }) {
   if (!data) return error ? <Alert tone="danger">{error}</Alert> : null;
   return (
     <section aria-label={`Batch ${id} rows`} className="space-y-3">
-      <h3 className="font-semibold">Batch #{id}</h3>
+      <SubHead
+        title={`Batch #${id}`}
+        help="Approving creates unreviewed catalogue records linked to this source. They stay hidden until reviewed in the Review queue."
+        action={
+          <Button variant="secondary" onClick={approveClean}>
+            Approve next 50 clean rows
+          </Button>
+        }
+      />
       {error && <Alert tone="danger">{error}</Alert>}
       {info && <Alert tone="ok">{info}</Alert>}
-      <p className="text-sm text-muted">
-        Approving creates unreviewed catalogue records linked to this source. They stay hidden until
-        reviewed in the Review queue.
-      </p>
       <div className="flex flex-wrap items-end gap-3">
-        <Button variant="secondary" onClick={approveClean}>
-          Approve the next 50 clean pending rows
-        </Button>
         <Field id={`filter-${id}`} label="Show rows">
           <Select id={`filter-${id}`} value={filter} onChange={(e) => setFilter(e.target.value)}>
             {["pending", "error", "duplicate", "approved", "rejected"].map((s) => (
               <option key={s} value={s}>
-                {s} ({data.counts[s] ?? 0})
+                {words(s)} ({data.counts[s] ?? 0})
               </option>
             ))}
           </Select>
@@ -295,6 +306,7 @@ function BatchReview({ id, onChanged }: { id: number; onChanged: () => void }) {
         <EmptyState title={`No ${filter} rows in this batch.`} />
       ) : (
         <DataTable
+          records
           rows={data.rows.length}
           caption={`Rows in batch ${id}`}
           columns={["Brand", "Generic (match)", "Manufacturer (match)", "Status", ""]}
@@ -311,24 +323,28 @@ function BatchReview({ id, onChanged }: { id: number; onChanged: () => void }) {
                 </td>
                 <td className={td}>
                   {r.generic_name}
-                  <p className="text-xs text-muted">{r.generic_match ?? "new generic"}</p>
+                  <p className="text-xs text-muted">
+                    {r.generic_match ? `matches ${r.generic_match}` : "new generic"}
+                  </p>
                 </td>
                 <td className={td}>
                   {r.manufacturer}
-                  <p className="text-xs text-muted">{r.company_match ?? "new company"}</p>
+                  <p className="text-xs text-muted">
+                    {r.company_match ? `matches ${r.company_match}` : "new company"}
+                  </p>
                 </td>
                 <td className={td}>
-                  {r.status}
+                  {words(r.status)}
                   {r.message && <p className="text-xs text-muted">{r.message}</p>}
                 </td>
                 <td className={`${td} row-actions space-x-2 lg:whitespace-nowrap`}>
                   {r.status === "pending" && (
-                    <button className="text-primary underline" onClick={() => act(r, "approve")}>
+                    <button type="button" className={ROW_BUTTON} onClick={() => act(r, "approve")}>
                       Approve
                     </button>
                   )}
                   {["pending", "duplicate", "error"].includes(r.status) && (
-                    <button className="text-primary underline" onClick={() => act(r, "reject")}>
+                    <button type="button" className={ROW_BUTTON} onClick={() => act(r, "reject")}>
                       Reject
                     </button>
                   )}

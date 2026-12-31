@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/forms";
 import { Alert } from "@/components/ui/primitives";
 import { apiSend } from "@/lib/client-api";
 import { CrudSection, type FieldDef } from "./crud-section";
+import { words } from "./labels";
+import { SubHead } from "./parts";
 import { errText, fmt } from "./tabs";
 
 interface ArticleRow extends Record<string, unknown> {
@@ -90,15 +92,15 @@ export function ContentTab() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <section className="space-y-2" aria-label="Articles">
-        <h3 className="font-semibold">Articles</h3>
         <CrudSection<ArticleRow>
           path="/staff/articles"
           caption="Articles"
           empty="No articles yet. Write one or wait for contributor submissions."
           newLabel="Write an article"
-          intro="You can always write, edit and publish manually. Contributor submissions arrive as In review. Clinical articles need a veterinarian reviewer or admin and cited references. Editing a published article sends it back for review."
+          title="Articles"
+          help="You can always write, edit and publish manually. Contributor submissions arrive as In review. Clinical articles need a veterinarian reviewer or admin and cited references. Editing a published article sends it back for review."
           fields={ARTICLE_FIELDS}
           columns={[
             {
@@ -107,7 +109,7 @@ export function ContentTab() {
                 <>
                   <span className="font-medium">{r.title}</span>
                   <p className="text-xs text-muted">
-                    {r.author} · r{r.revision}
+                    {r.author} · version {r.revision}
                     {r.medical && " · clinical"}
                     {r.ai_assisted && " · AI-assisted"}
                   </p>
@@ -118,7 +120,7 @@ export function ContentTab() {
               header: "Status",
               render: (r) => (
                 <>
-                  {r.status}
+                  {words(r.status)}
                   {r.publish_at && <p className="text-xs text-muted">{fmt(r.publish_at)}</p>}
                   {r.reject_reason && <p className="text-xs text-danger">{r.reject_reason}</p>}
                 </>
@@ -126,7 +128,13 @@ export function ContentTab() {
             },
           ]}
           actions={[
-            { label: "Publish", post: "publish", show: (r) => r.status !== "published" },
+            {
+              label: "Publish",
+              post: "publish",
+              main: true,
+              show: (r) => r.status !== "published",
+            },
+
             {
               label: "Schedule",
               post: "schedule",
@@ -168,16 +176,15 @@ export function ContentTab() {
       </section>
 
       <section className="space-y-2" aria-label="Topic ideas">
-        <h3 className="font-semibold">Editorial assistant: topic ideas</h3>
-        <p className="text-sm text-muted">
-          Ideas are labelled by what they rest on. Trend ideas use real Wikipedia page-view counts
-          and appear only after an admin approves the Wikimedia source in the source registry.
-          Accepting an idea with &ldquo;Draft with AI&rdquo; creates an unpublished, AI-assisted,
-          clinical-flagged draft and needs a configured AI provider.
-        </p>
-        <Button variant="secondary" loading={busy} onClick={suggest}>
-          Find new topic ideas
-        </Button>
+        <SubHead
+          title="Topic ideas"
+          help="Ideas are labelled by what they rest on. Trend ideas use real Wikipedia page-view counts and appear only after an admin approves the Wikimedia source in the source registry. “Draft with AI” creates an unpublished, AI-assisted, clinical-flagged draft and needs a configured AI provider."
+          action={
+            <Button variant="secondary" loading={busy} onClick={suggest}>
+              Find new ideas
+            </Button>
+          }
+        />
         {note && <Alert tone="info">{note}</Alert>}
         <CrudSection<TopicRow>
           key={version}
@@ -190,7 +197,7 @@ export function ContentTab() {
             { header: "Idea", render: (r) => r.title },
             { header: "Based on", render: (r) => r.basis_label },
             { header: "Why", render: (r) => r.rationale },
-            { header: "Status", render: (r) => r.status },
+            { header: "Status", render: (r) => words(r.status) },
           ]}
           actions={[
             {

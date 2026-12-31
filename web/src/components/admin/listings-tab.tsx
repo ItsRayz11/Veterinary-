@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/forms";
 import { Alert, DataTable, td } from "@/components/ui/primitives";
 import { apiSend } from "@/lib/client-api";
+import { SafeLink } from "./pipeline-ui";
 import { ListShell, errText, fmt, useList } from "./tabs";
 
 interface Row {
@@ -42,9 +43,8 @@ export function ListingsTab({ onChanged }: { onChanged: () => void }) {
   return (
     <div className="space-y-3">
       {error && <Alert tone="danger">{error}</Alert>}
-      <p className="text-sm text-muted">
-        Check that the link goes to a real posting, that nobody asks applicants to pay, and that the
-        details match. Listings sent back by user reports also appear here.
+      <p className="text-sm text-text-2">
+        Check that the link is real, the details match and nobody is asked to pay.
       </p>
       <ListShell
         list={list}
@@ -53,33 +53,34 @@ export function ListingsTab({ onChanged }: { onChanged: () => void }) {
       >
         {(rows) => (
           <DataTable
+            records
             caption="Listings waiting for moderation"
-            columns={["Listing", "Details", "By", "Actions"]}
+            columns={["Listing", "By", "Description", "Actions"]}
           >
             <tbody>
               {rows.map((r) => (
                 <tr key={`${r.kind}-${r.id}`}>
                   <td className={td}>
-                    <p className="font-medium">{r.title}</p>
+                    <SafeLink href={r.apply_url} label={r.title} wrap className="font-medium" />
                     <p className="text-xs text-muted">
-                      {r.kind} · {r.organization} · {r.country_name ?? "no country"}
+                      {r.kind === "jobs" ? "Job" : "Scholarship"} · {r.organization} ·{" "}
+                      {r.country_name ?? "no country"}
+                      {r.closes_on && ` · closes ${r.closes_on}`}
                     </p>
-                    <a
-                      className="text-primary underline"
-                      href={r.apply_url}
-                      rel="noopener noreferrer nofollow"
-                      target="_blank"
-                    >
-                      Open posting
-                    </a>
-                  </td>
-                  <td className={td}>
-                    {r.description.slice(0, 200)}
-                    {r.closes_on && <p className="text-xs text-muted">Closes {r.closes_on}</p>}
                   </td>
                   <td className={td}>
                     {r.submitted_by}
                     <p className="text-xs text-muted">{fmt(r.created_at)}</p>
+                  </td>
+                  <td className={`${td} own-line`}>
+                    {r.description && (
+                      <details>
+                        <summary className="fold flex min-h-11 cursor-pointer items-center text-primary lg:min-h-8">
+                          Read the description
+                        </summary>
+                        <span className="block whitespace-pre-line">{r.description}</span>
+                      </details>
+                    )}
                   </td>
                   <td className={`${td} row-actions space-x-2 lg:whitespace-nowrap`}>
                     <Button onClick={() => decide(r, "approve")}>Approve</Button>

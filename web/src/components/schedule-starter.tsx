@@ -89,13 +89,13 @@ export function ScheduleStarter({
       </div>
     );
   return (
-    <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+    <form onSubmit={submit} className="pair-grid items-end sm:grid-cols-2">
       {error && (
-        <div className="sm:col-span-2">
+        <div className="col-span-full">
           <Alert tone="danger">{error.message}</Alert>
         </div>
       )}
-      <div className="sm:col-span-2">
+      <div className="col-span-full">
         <Field id="cs-plan" label="Schedule">
           <Select id="cs-plan" required value={id} onChange={(e) => setId(e.target.value)}>
             <option value="">Choose</option>
@@ -122,7 +122,7 @@ export function ScheduleStarter({
           <Field id="cs-animal" label="Animal name or tag">
             <TextInput id="cs-animal" name="animal" maxLength={80} autoComplete="off" />
           </Field>
-          <div className="space-y-2 text-sm sm:col-span-2">
+          <div className="space-y-2 text-sm col-span-full">
             <ol className="space-y-1">
               {s.steps.map((x, i) => (
                 <li key={i}>
@@ -152,13 +152,13 @@ export function ScheduleStarter({
           </div>
         </>
       )}
-      <div className="flex gap-2 sm:col-span-2">
+      <div className="flex gap-2 col-span-full">
         <Button type="submit" loading={busy} disabled={!s}>
           Set reminders
         </Button>
         {cancel}
       </div>
-      <div className="sm:col-span-2">{own}</div>
+      <div className="col-span-full">{own}</div>
     </form>
   );
 }

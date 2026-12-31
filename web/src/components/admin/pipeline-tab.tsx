@@ -5,7 +5,9 @@ import { Button, Field, Select, Skeleton, TextInput } from "@/components/ui/form
 import { Alert } from "@/components/ui/primitives";
 import { apiFetch, apiSend } from "@/lib/client-api";
 import { BulkDialog, type BulkSelection } from "./bulk-dialog";
-import { Badge, IMAGE_TONE, RECOMMENDATION_TONE, SOURCE_TONE, type Tone } from "./pipeline-ui";
+import { Badge, IMAGE_TONE, RECOMMENDATION_TONE, SOURCE_TONE } from "./pipeline-ui";
+import { taskName } from "./labels";
+import { CountTile, TILES } from "./parts";
 import { ReviewWorkspace } from "./review-workspace";
 import { errText, fmt } from "./tabs";
 
@@ -58,12 +60,12 @@ interface Facets {
 }
 
 const GROUP_BY = [
-  ["recommendation", "Recommended action"],
+  ["recommendation", "Next step"],
   ["issue", "Issue"],
   ["type", "Record type"],
   ["country", "Country"],
   ["provider", "Source provider"],
-  ["batch", "Import batch (date)"],
+  ["batch", "Import date"],
   ["status", "Review status"],
   ["source", "Source state"],
   ["image", "Image status"],
@@ -75,34 +77,6 @@ const PARAM_OF: Record<string, string> = {
   completeness: "band",
 };
 const param = (by: string) => PARAM_OF[by] ?? by;
-
-function Stat({
-  label,
-  value,
-  tone,
-  hint,
-}: {
-  label: string;
-  value: number | string;
-  tone?: Tone;
-  hint?: string;
-}) {
-  const color =
-    tone === "danger"
-      ? "text-danger"
-      : tone === "warn"
-        ? "text-warn"
-        : tone === "ok"
-          ? "text-ok"
-          : "";
-  return (
-    <div className="card min-w-0 p-3">
-      <span className="block text-xs text-muted">{label}</span>
-      <span className={`mt-1 block text-2xl font-semibold ${color}`}>{value}</span>
-      {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
-    </div>
-  );
-}
 
 function Dashboard({ isAdmin, reloadKey }: { isAdmin: boolean; reloadKey: number }) {
   const [o, setO] = useState<Overview | null>(null);
@@ -125,7 +99,11 @@ function Dashboard({ isAdmin, reloadKey }: { isAdmin: boolean; reloadKey: number
         "POST",
         `/staff/automation/run/${task}`,
       );
-      setMsg(r.status === "ok" ? `${task}: finished.` : `${task}: ${r.error || r.status}`);
+      setMsg(
+        r.status === "ok"
+          ? `${taskName(task)}: finished.`
+          : `${taskName(task)}: ${r.error || r.status}`,
+      );
       setN((v) => v + 1);
     } catch (e) {
       setMsg(errText(e));
@@ -137,41 +115,33 @@ function Dashboard({ isAdmin, reloadKey }: { isAdmin: boolean; reloadKey: number
   if (!o) return <Skeleton className="h-28 w-full" />;
   return (
     <section aria-label="Automation overview" className="space-y-2">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Imported records (unreviewed)" value={o.total_imported.toLocaleString()} />
-        <Stat label="Awaiting human review" value={o.awaiting_review.toLocaleString()} />
-        <Stat
-          label="Processed automatically"
-          value={o.auto_processed.toLocaleString()}
+      <div className={TILES}>
+        <CountTile label="Imported, unreviewed" value={o.total_imported} />
+        <CountTile label="Awaiting review" value={o.awaiting_review} />
+        <CountTile
+          label="Processed by itself"
+          value={o.auto_processed}
           tone="ok"
-          hint={
-            o.not_yet_processed
-              ? `${o.not_yet_processed} not yet processed`
-              : "queue fully processed"
-          }
+          hint={o.not_yet_processed ? `${o.not_yet_processed} not yet` : undefined}
         />
-        <Stat
-          label="Eligible for safe batch approval"
-          value={o.safe_eligible.toLocaleString()}
-          tone="ok"
-        />
-        <Stat
-          label="Missing or invalid source"
-          value={o.source_problems.toLocaleString()}
+        <CountTile label="Safe to batch approve" value={o.safe_eligible} tone="ok" />
+        <CountTile
+          label="Missing or bad source"
+          value={o.source_problems}
           tone={o.source_problems ? "danger" : undefined}
         />
-        <Stat
+        <CountTile
           label="Possible duplicates"
-          value={o.duplicates.toLocaleString()}
+          value={o.duplicates}
           tone={o.duplicates ? "warn" : undefined}
         />
-        <Stat
+        <CountTile
           label="Images in R2"
-          value={o.images.stored.toLocaleString()}
+          value={o.images.stored}
           hint={`${o.images.pending} waiting · ${o.images.failed} failed · ${o.images.rejected} not permitted`}
           tone={o.images.failed ? "warn" : undefined}
         />
-        <Stat
+        <CountTile
           label="Failed runs (7 days)"
           value={o.failed_imports.runs_7d}
           tone={o.failed_imports.runs_7d ? "danger" : undefined}
@@ -194,13 +164,14 @@ function Dashboard({ isAdmin, reloadKey }: { isAdmin: boolean; reloadKey: number
       )}
       {o.failed_imports.recent.map((r) => (
         <Alert key={r.at} tone="danger">
-          {r.task} failed {fmt(r.at)}: {r.error}
+          {taskName(r.task)} failed {fmt(r.at)}: {r.error}
         </Alert>
       ))}
       {isAdmin && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
           <Button
             variant="secondary"
+            className="!px-2"
             loading={running === "review-pipeline"}
             onClick={() => run("review-pipeline")}
           >
@@ -208,13 +179,14 @@ function Dashboard({ isAdmin, reloadKey }: { isAdmin: boolean; reloadKey: number
           </Button>
           <Button
             variant="secondary"
+            className="!px-2"
             loading={running === "universities-sync"}
             onClick={() => run("universities-sync")}
           >
-            Import next country now
+            Import next country
           </Button>
           {msg && (
-            <span className="text-sm" role="status">
+            <span className="col-span-2 text-sm" role="status">
               {msg}
             </span>
           )}
@@ -225,11 +197,14 @@ function Dashboard({ isAdmin, reloadKey }: { isAdmin: boolean; reloadKey: number
 }
 
 function GroupItems({
+  by,
   filters,
   onOpen,
   isSelected,
   toggle,
 }: {
+  /** The current grouping: what the group already says is not repeated on each record. */
+  by: string;
   filters: Record<string, string>;
   onOpen: (i: Item) => void;
   isSelected: (i: Item) => boolean;
@@ -262,8 +237,8 @@ function GroupItems({
           const [st, stLabel] = SOURCE_TONE[i.source_state] ?? ["muted", i.source_state];
           const [it, itLabel] = IMAGE_TONE[i.image_state] ?? ["muted", i.image_state];
           return (
-            <li key={`${i.model}-${i.id}`} className="flex min-w-0 items-start gap-2 p-2">
-              <label className="-my-1 -ml-1 flex size-11 shrink-0 cursor-pointer items-center justify-center lg:size-8">
+            <li key={`${i.model}-${i.id}`} className="flex min-w-0 items-start gap-1 px-2 py-1">
+              <label className="-ml-1 flex size-11 shrink-0 cursor-pointer items-center justify-center lg:size-8">
                 <input
                   type="checkbox"
                   className="size-5"
@@ -276,22 +251,26 @@ function GroupItems({
                 <button
                   type="button"
                   onClick={() => onOpen(i)}
-                  className="min-h-9 break-words text-left font-medium text-primary underline lg:min-h-0"
+                  className="-mb-2 block w-full break-words py-3 text-left text-[0.9375rem] font-medium leading-5 text-primary hover:underline lg:mb-0 lg:pb-0 lg:pt-1.5"
                 >
                   {i.label}
                 </button>
-                <p className="text-xs text-muted">
+                <p className="text-[0.8125rem] leading-[1.125rem] text-muted">
                   {i.type}
                   {i.country && ` · ${i.country}`} · {i.provider} · {i.completeness}% complete
                 </p>
-                <p className="mt-1 flex flex-wrap gap-1">
-                  <Badge tone={RECOMMENDATION_TONE[i.recommendation] ?? "muted"}>
-                    {i.recommendation_label}
-                  </Badge>
-                  <Badge tone={st}>{stLabel}</Badge>
+                <p className="mt-1 flex flex-wrap gap-1 empty:hidden">
+                  {by !== "recommendation" && (
+                    <Badge tone={RECOMMENDATION_TONE[i.recommendation] ?? "muted"}>
+                      {i.recommendation_label}
+                    </Badge>
+                  )}
+                  {(st !== "ok" || by === "source") && <Badge tone={st}>{stLabel}</Badge>}
                   {i.image_state !== "none" && <Badge tone={it}>{itLabel}</Badge>}
                   {i.duplicates > 0 && (
-                    <Badge tone="warn">{i.duplicates} duplicate candidate(s)</Badge>
+                    <Badge tone="warn">
+                      {i.duplicates} possible duplicate{i.duplicates === 1 ? "" : "s"}
+                    </Badge>
                   )}
                   {i.is_development_data && <Badge tone="warn">development data</Badge>}
                 </p>
@@ -401,14 +380,15 @@ export function PipelineTab({
     <div className="space-y-4">
       <Dashboard isAdmin={isAdmin} reloadKey={version} />
 
-      <section aria-label="Find and filter" className="card space-y-3 p-3">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="sm:col-span-2">
-            <Field id="pl-q" label="Search records" hint="Name, ID, source, country or category">
+      <section aria-label="Find and filter" className="space-y-3">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="col-span-2">
+            <Field id="pl-q" label="Search records">
               <TextInput
                 id="pl-q"
                 type="search"
                 value={search}
+                placeholder="Name, ID, source or country"
                 maxLength={100}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -420,7 +400,7 @@ export function PipelineTab({
               value={filters.scope ?? ""}
               onChange={(e) => setFilter("scope", e.target.value)}
             >
-              <option value="">Waiting for review</option>
+              <option value="">To review</option>
               <option value="all">All records</option>
             </Select>
           </Field>
@@ -435,7 +415,7 @@ export function PipelineTab({
           </Field>
           <Button
             variant="secondary"
-            className="sm:hidden"
+            className="col-span-2 sm:hidden"
             aria-expanded={moreFilters}
             onClick={() => setMoreFilters(!moreFilters)}
           >
@@ -515,7 +495,7 @@ export function PipelineTab({
           if (g.key === "" && by === "issue") delete gf.issue;
           return (
             <details key={g.key || "none"} className="card overflow-hidden">
-              <summary className="flex min-h-11 cursor-pointer items-center gap-2 p-3 text-sm font-medium">
+              <summary className="fold flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 text-sm font-medium">
                 <span className="min-w-0 flex-1 break-words">{g.label}</span>
                 <span className="rounded-full bg-primary/15 px-2 text-xs">
                   {g.count.toLocaleString()}
@@ -535,6 +515,7 @@ export function PipelineTab({
                   </Button>
                 </div>
                 <GroupItems
+                  by={by}
                   filters={gf}
                   onOpen={(i) => setOpening({ model: i.model, id: i.id })}
                   isSelected={(i) => !!filterSel || selected.has(keyOf(i))}
